@@ -24,6 +24,7 @@ import java.util.List;
  */
 public final class BudgetDetailActivity extends FinanceActivity {
     public static final String EXTRA_MONTHLY_ID = "monthly_budget_id";
+    public static final String EXTRA_TARGET_MONTH = "target_month";
 
     private ActivityBudgetDetailBinding binding;
     private String id;
@@ -55,7 +56,14 @@ public final class BudgetDetailActivity extends FinanceActivity {
     @Override
     protected void render() {
         if (book == null) return;
-        MonthlyBudget monthly = book.monthlyBudget(id);
+        MonthlyBudget monthly = id != null ? book.monthlyBudget(id) : null;
+        if (monthly == null) {
+            String targetMonth = getIntent().getStringExtra(EXTRA_TARGET_MONTH);
+            if (targetMonth != null) {
+                monthly = book.monthlyBudgetFor(targetMonth);
+                if (monthly != null) id = monthly.id;
+            }
+        }
         if (monthly == null) { if (!model.saveLoading()) finish(); return; }
         BudgetUsage usage = book.monthlyUsage(monthly);
         long total = book.monthlyTotal(monthly);

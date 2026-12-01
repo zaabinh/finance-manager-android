@@ -25,6 +25,8 @@ import com.example.fintrack.app.home.remote.DashboardApiService;
 import com.example.fintrack.app.home.repository.DashboardRepository;
 import com.example.fintrack.app.notification.provider.DemoNotificationProvider;
 import com.example.fintrack.app.notification.provider.NotificationProvider;
+import com.example.fintrack.app.notification.remote.NotificationApiService;
+import com.example.fintrack.app.notification.repository.NotificationRepository;
 import com.example.fintrack.app.transaction.remote.TransactionApiService;
 import com.example.fintrack.app.user.remote.UserApiService;
 import com.example.fintrack.app.user.repository.UserRepository;
@@ -57,6 +59,7 @@ public class AppContainer {
     private AuthRepository authRepository;
     private UserRepository userRepository;
     private DashboardRepository dashboardRepository;
+    private NotificationRepository notificationRepository;
     private SessionSnapshot financeOrigin;
     private FinanceRepository financeRepository;
     private AnalyticsProvider analyticsProvider;
@@ -97,6 +100,12 @@ public class AppContainer {
         if (dashboardRepository == null)
             dashboardRepository = new DashboardRepository(retrofit().create(DashboardApiService.class), executors.main());
         return dashboardRepository;
+    }
+
+    public synchronized NotificationRepository notificationRepository() {
+        if (notificationRepository == null)
+            notificationRepository = new NotificationRepository(retrofit().create(NotificationApiService.class), executors.main());
+        return notificationRepository;
     }
 
     /**

@@ -15,6 +15,7 @@ public class ErrorMapperTest {
 
     @Test public void backendCodeWinsOverTheHttpStatus() {
         assertEquals(R.string.error_email_not_verified, ErrorMapper.message(http(403, "AUTH_EMAIL_NOT_VERIFIED")));
+        assertEquals(R.string.error_notification_email_unverified, ErrorMapper.message(http(409, "NOTIFICATION_EMAIL_UNVERIFIED")));
         assertEquals(R.string.error_auth_invalid_credentials, ErrorMapper.message(http(401, "AUTH_INVALID_CREDENTIALS")));
         // An unknown username gets the same message as a wrong password.
         assertEquals(R.string.error_auth_invalid_credentials, ErrorMapper.message(http(404, "AUTH_USERNAME_NOT_EXIST")));

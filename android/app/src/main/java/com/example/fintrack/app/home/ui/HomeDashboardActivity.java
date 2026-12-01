@@ -27,6 +27,7 @@ import com.example.fintrack.app.home.viewmodel.DashboardViewModel;
 import com.example.fintrack.app.notification.model.NotificationItem;
 import com.example.fintrack.app.notification.provider.NotificationProvider;
 import com.example.fintrack.app.notification.ui.NotificationActivity;
+import com.example.fintrack.app.notification.viewmodel.NotificationViewModel;
 import com.example.fintrack.app.transaction.ui.TransactionFormActivity;
 import com.example.fintrack.app.transaction.ui.TransactionImportActivity;
 import com.example.fintrack.app.user.viewmodel.UserViewModel;
@@ -43,6 +44,7 @@ public class HomeDashboardActivity extends AppCompatActivity {
     private UserViewModel userViewModel;
     private FinanceViewModel financeModel;
     private DashboardViewModel dashboardModel;
+    private NotificationViewModel notificationModel;
     private SessionSnapshot origin; // phiên đăng nhập lúc mở màn hình
 
     private boolean isBalanceHidden = false;
@@ -63,6 +65,15 @@ public class HomeDashboardActivity extends AppCompatActivity {
         financeModel = new ViewModelProvider(this, FintrackApplication.container(this).viewModelFactory().forFinance(
                 com.example.fintrack.app.finance.data.FinanceRepository.Scope.BUDGETS, null)).get(FinanceViewModel.class);
         dashboardModel = new ViewModelProvider(this, FintrackApplication.container(this).viewModelFactory()).get(DashboardViewModel.class);
+        if (!BuildConfig.USE_MOCK) {
+            notificationModel = new ViewModelProvider(this, FintrackApplication.container(this).viewModelFactory())
+                    .get(NotificationViewModel.class);
+            notificationModel.unreadCount().observe(this, res -> {
+                if (res != null && res.getStatus() == Resource.Status.SUCCESS && res.getData() != null) {
+                    binding.viewNotificationDot.setVisibility(res.getData().unreadCount > 0 ? View.VISIBLE : View.GONE);
+                }
+            });
+        }
 
         setupObservers();
         setupListeners();
@@ -186,12 +197,16 @@ public class HomeDashboardActivity extends AppCompatActivity {
         FinanceUi.navigation(this, R.id.navHome);
     }
 
-    // The bell dot reflects a real source only: unread demo notifications in mock, never in real flavors.
+    // The bell dot reflects a real source only: unread demo notifications in mock, or server unread count in real flavors.
     private void updateNotificationDot() {
-        NotificationProvider provider = FintrackApplication.container(this).notificationProvider();
-        boolean unread = false;
-        if (provider != null) for (NotificationItem item : provider.notifications()) unread |= !item.isRead();
-        binding.viewNotificationDot.setVisibility(unread ? View.VISIBLE : View.GONE);
+        if (BuildConfig.USE_MOCK) {
+            NotificationProvider provider = FintrackApplication.container(this).notificationProvider();
+            boolean unread = false;
+            if (provider != null) for (NotificationItem item : provider.notifications()) unread |= !item.isRead();
+            binding.viewNotificationDot.setVisibility(unread ? View.VISIBLE : View.GONE);
+        } else if (notificationModel != null) {
+            notificationModel.fetchUnreadCount();
+        }
     }
 
     @Override

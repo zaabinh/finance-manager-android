@@ -34,6 +34,7 @@ public final class TransactionFormActivity extends FinanceActivity {
     public static final String EXTRA_PREFILL_WALLET_ID = "prefillWalletId";
     public static final String EXTRA_PREFILL_DESTINATION_WALLET_ID = "prefillDestinationWalletId";
     public static final String EXTRA_PREFILL_AMOUNT_MINOR = "prefillAmountMinor";
+    public static final String EXTRA_PREFILL_LOCAL_DATE = "prefillLocalDate";
     private String id, requestId, category, wallet, destination;
     private TransactionPrefill prefill;
     private long occurredAt = System.currentTimeMillis();
@@ -83,6 +84,22 @@ public final class TransactionFormActivity extends FinanceActivity {
             }
             if (getIntent().hasExtra(EXTRA_NOTE)) {
                 binding.etTransactionNote.setText(getIntent().getStringExtra(EXTRA_NOTE));
+            }
+            String prefillDate = getIntent().getStringExtra(EXTRA_PREFILL_LOCAL_DATE);
+            if (prefillDate != null && !prefillDate.trim().isEmpty()) {
+                try {
+                    java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT);
+                    sdf.setLenient(false);
+                    java.util.Date d = sdf.parse(prefillDate.trim());
+                    if (d != null) {
+                        java.util.Calendar targetCal = java.util.Calendar.getInstance();
+                        targetCal.setTime(d);
+                        java.util.Calendar nowCal = java.util.Calendar.getInstance();
+                        targetCal.set(java.util.Calendar.HOUR_OF_DAY, nowCal.get(java.util.Calendar.HOUR_OF_DAY));
+                        targetCal.set(java.util.Calendar.MINUTE, nowCal.get(java.util.Calendar.MINUTE));
+                        occurredAt = targetCal.getTimeInMillis();
+                    }
+                } catch (java.text.ParseException ignored) { }
             }
         }
         // Wallet IDs are checked against the loaded references in render(); after rotation the form state wins.

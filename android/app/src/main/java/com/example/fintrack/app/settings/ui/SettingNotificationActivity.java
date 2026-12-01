@@ -37,6 +37,7 @@ public class SettingNotificationActivity extends AppCompatActivity {
     private SwitchMaterial switchLimitWarning;
     private SwitchMaterial switchBudgetWarning;
     private SwitchMaterial switchOtherNotifications;
+    private SwitchMaterial switchEmailFinance;
     private View layoutTimePickerRow;
     private View rowBudgetThreshold;
     private View btnSave;
@@ -80,6 +81,7 @@ public class SettingNotificationActivity extends AppCompatActivity {
         switchLimitWarning = binding.switchLimitWarning;
         switchBudgetWarning = binding.switchBudgetWarning;
         switchOtherNotifications = binding.switchOtherNotifications;
+        switchEmailFinance = binding.switchEmailFinance;
         layoutTimePickerRow = binding.layoutTimePickerRow;
         rowBudgetThreshold = binding.rowBudgetThreshold;
         btnSave = binding.btnSaveNotificationSettings;
@@ -153,6 +155,7 @@ public class SettingNotificationActivity extends AppCompatActivity {
         switchLimitWarning.setChecked(settings.isBudgetAlertEnabled());
         switchBudgetWarning.setChecked(settings.isBudgetExceedAlertEnabled());
         switchOtherNotifications.setChecked(settings.isOtherNotificationsEnabled());
+        switchEmailFinance.setChecked(settings.isEmailFinanceEnabled());
         selectedThreshold = settings.getBudgetAlertThresholdPercent();
         String time = settings.getDailyReminderTime();
         if (time != null && !time.trim().isEmpty()) {
@@ -181,7 +184,7 @@ public class SettingNotificationActivity extends AppCompatActivity {
                 switchNotifications.isChecked(), switchDailyReminder.isChecked(),
                 String.format(Locale.ROOT, "%02d:%02d:00", selectedHour, selectedMinute),
                 switchLimitWarning.isChecked(), selectedThreshold, switchBudgetWarning.isChecked(),
-                switchOtherNotifications.isChecked()));
+                switchOtherNotifications.isChecked(), switchEmailFinance.isChecked()));
     }
 
     private void showTimePicker() {
@@ -221,6 +224,7 @@ public class SettingNotificationActivity extends AppCompatActivity {
         switchLimitWarning.setEnabled(enabled);
         switchBudgetWarning.setEnabled(enabled);
         switchOtherNotifications.setEnabled(enabled);
+        switchEmailFinance.setEnabled(enabled);
         setEnabled(layoutTimePickerRow, enabled && switchDailyReminder.isChecked());
         setEnabled(rowBudgetThreshold, enabled && switchLimitWarning.isChecked());
     }

@@ -16,6 +16,7 @@ public final class ErrorMapper {
         if (error == null) return R.string.error_unknown;
         if (error.code != null) switch (error.code) {
             case "AUTH_EMAIL_NOT_VERIFIED": return R.string.error_email_not_verified;
+            case "NOTIFICATION_EMAIL_UNVERIFIED": return R.string.error_notification_email_unverified;
             case "AUTH_USERNAME_ALREADY_EXISTS": return R.string.error_auth_username_already_exists;
             case "AUTH_EMAIL_ALREADY_EXISTS": return R.string.error_auth_email_already_exists;
             case "AUTH_USER_LOCKED": return R.string.error_auth_user_locked;
