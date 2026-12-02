@@ -1,0 +1,127 @@
+
+import {
+  Routes,
+  Route,
+  Navigate,
+  Outlet,
+  Link,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom'
+
+import AdminLayout from '../layouts/AdminLayout'
+import type { SidebarPage } from '../layouts/Sidebar'
+import PagePlaceholder from '../pages/PagePlaceholder'
+
+const pagePaths: Record<SidebarPage, string> = {
+  dashboard: '/dashboard',
+  users: '/users',
+  categories: '/categories',
+  notifications: '/notifications',
+  settings: '/settings',
+}
+
+function AdminRouteLayout() {
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  const activePage =
+    (Object.keys(pagePaths) as SidebarPage[]).find(
+      (page) =>
+        location.pathname === pagePaths[page] ||
+        location.pathname.startsWith(`${pagePaths[page]}/`)
+    ) ?? 'dashboard'
+
+  function handleNavigate(page: SidebarPage) {
+    navigate(pagePaths[page])
+  }
+
+  function handleLogout() {
+    alert('Chức năng đăng xuất sẽ được triển khai sau.')
+  }
+
+  return (
+    <AdminLayout
+      activePage={activePage}
+      onNavigate={handleNavigate}
+      onLogout={handleLogout}
+    >
+      <Outlet />
+    </AdminLayout>
+  )
+}
+
+function NotFoundPage() {
+  return (
+    <main className="flex min-h-screen flex-col items-center justify-center bg-canvas p-6 text-center">
+      <h1 className="text-7xl font-bold text-brand">
+        404
+      </h1>
+
+      <h2 className="mt-4 text-2xl font-semibold text-ink">
+        Không tìm thấy trang
+      </h2>
+
+      <p className="mt-2 text-ink-secondary">
+        Đường dẫn bạn truy cập không tồn tại.
+      </p>
+
+      <Link
+        to="/dashboard"
+        className="mt-6 rounded-control bg-brand px-6 py-3 font-medium text-white transition-colors hover:bg-brand-pressed"
+      >
+        Quay về Tổng quan
+      </Link>
+    </main>
+  )
+}
+
+export default function AppRoutes() {
+  return (
+    <Routes>
+      <Route element={<AdminRouteLayout />}>
+        <Route
+          index
+          element={<Navigate to="/dashboard" replace />}
+        />
+
+        <Route
+          path="dashboard"
+          element={
+            <PagePlaceholder title="Tổng quan hệ thống" />
+          }
+        />
+
+        <Route
+          path="users"
+          element={
+            <PagePlaceholder title="Quản lý người dùng" />
+          }
+        />
+
+        <Route
+          path="categories"
+          element={
+            <PagePlaceholder title="Quản lý danh mục" />
+          }
+        />
+
+        <Route
+          path="notifications"
+          element={
+            <PagePlaceholder title="Quản lý thông báo" />
+          }
+        />
+
+        <Route
+          path="settings"
+          element={
+            <PagePlaceholder title="Cài đặt hệ thống" />
+          }
+        />
+      </Route>
+
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  )
+}

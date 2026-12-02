@@ -1,0 +1,150 @@
+
+import { useEffect, useRef, useState } from 'react'
+import {
+  Search,
+  Bell,
+  ChevronDown,
+  UserRound,
+  LogOut,
+} from 'lucide-react'
+import Input from '../components/ui/Input'
+
+interface HeaderProps {
+  onNotificationClick: () => void
+  onProfileClick: () => void
+  onLogout: () => void
+}
+
+export default function Header({
+  onNotificationClick,
+  onProfileClick,
+  onLogout,
+}: HeaderProps) {
+  const [search, setSearch] = useState('')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(event.target as Node)
+      ) {
+        setMenuOpen(false)
+      }
+    }
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape' && menuOpen) {
+        setMenuOpen(false)
+        triggerRef.current?.focus()
+      }
+    }
+
+    document.addEventListener('mousedown', handleClickOutside)
+    document.addEventListener('keydown', handleEscape)
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleEscape)
+    }
+  }, [menuOpen])
+
+  return (
+    <header className="sticky top-0 z-30 flex min-h-20 items-center justify-between gap-4 border-b border-line bg-surface px-6 py-4">
+
+      <div className="w-full max-w-lg">
+        <Input
+          aria-label="Tìm kiếm"
+          placeholder="Tìm kiếm..."
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          leftIcon={<Search size={20} />}
+        />
+      </div>
+
+      <div className="flex shrink-0 items-center gap-4">
+
+        <button
+          type="button"
+          aria-label="Thông báo"
+          onClick={onNotificationClick}
+          className="relative rounded-control p-2.5 text-ink-secondary transition-colors hover:bg-brand-subtle hover:text-brand focus-visible:outline-2 focus-visible:outline-brand"
+        >
+          <Bell size={23} />
+        </button>
+
+        <div className="relative" ref={menuRef}>
+          <button
+            ref={triggerRef}
+            type="button"
+            aria-label="Tài khoản quản trị viên"
+            aria-expanded={menuOpen}
+            aria-controls="admin-account-menu"
+            onClick={() => setMenuOpen(!menuOpen)}
+            className="flex items-center gap-3 rounded-control p-2 transition-colors hover:bg-surface-alt focus-visible:outline-2 focus-visible:outline-brand"
+          >
+            <div className="flex size-10 items-center justify-center rounded-full bg-brand-subtle text-brand">
+              <UserRound size={22} />
+            </div>
+
+            <span className="text-sm font-semibold text-ink">
+              Admin
+            </span>
+
+            <ChevronDown
+              size={18}
+              className={`text-ink-secondary transition-transform ${
+                menuOpen ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
+
+          {menuOpen && (
+            <div
+              id="admin-account-menu"
+              className="absolute right-0 top-full mt-2 w-60 rounded-card border border-line bg-surface p-2 shadow-lg"
+            >
+              <div className="border-b border-line px-3 py-3">
+                <p className="text-sm font-semibold text-ink">
+                  Quản trị viên
+                </p>
+
+                <p className="mt-1 text-xs text-ink-secondary">
+                  Administrator
+                </p>
+              </div>
+
+              <div className="mt-2 space-y-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false)
+                    onProfileClick()
+                  }}
+                  className="flex w-full items-center gap-3 rounded-control px-3 py-3 text-left text-sm text-ink transition-colors hover:bg-surface-alt"
+                >
+                  <UserRound size={18} />
+                  Tài khoản
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false)
+                    onLogout()
+                  }}
+                  className="flex w-full items-center gap-3 rounded-control px-3 py-3 text-left text-sm text-danger transition-colors hover:bg-danger-bg"
+                >
+                  <LogOut size={18} />
+                  Đăng xuất
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </header>
+  )
+}
