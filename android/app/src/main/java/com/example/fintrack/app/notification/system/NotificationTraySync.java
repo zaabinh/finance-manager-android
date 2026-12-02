@@ -3,6 +3,7 @@ package com.example.fintrack.app.notification.system;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import com.example.fintrack.app.notification.model.NotificationItem;
 import com.example.fintrack.app.notification.remote.NotificationDto;
 
 import java.nio.charset.StandardCharsets;
@@ -65,6 +66,23 @@ public final class NotificationTraySync {
         if (changed) {
             store.saveSeenIds(key, seen);
         }
+    }
+
+    public static void syncDemoUnread(Context context, String userId, List<NotificationItem> items) {
+        if (context == null || items == null || items.isEmpty()) return;
+        java.util.ArrayList<NotificationDto> mapped = new java.util.ArrayList<>(items.size());
+        for (NotificationItem item : items) {
+            if (item == null) continue;
+            NotificationDto dto = new NotificationDto();
+            dto.notificationId = item.getId();
+            dto.type = item.getType();
+            dto.title = item.getTitle();
+            dto.body = item.getBody();
+            dto.readAt = item.isRead() ? "read" : null;
+            dto.target = item.getTarget();
+            mapped.add(dto);
+        }
+        syncUnread(context, userId, mapped);
     }
 
     static String accountKey(String userId) {

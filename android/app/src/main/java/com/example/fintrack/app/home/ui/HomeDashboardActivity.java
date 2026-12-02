@@ -210,7 +210,11 @@ public class HomeDashboardActivity extends AppCompatActivity {
         if (BuildConfig.USE_MOCK) {
             NotificationProvider provider = FintrackApplication.container(this).notificationProvider();
             boolean unread = false;
-            if (provider != null) for (NotificationItem item : provider.notifications()) unread |= !item.isRead();
+            if (provider != null) {
+                java.util.List<NotificationItem> items = provider.notifications();
+                for (NotificationItem item : items) unread |= !item.isRead();
+                NotificationTraySync.syncDemoUnread(this, origin.userId, items);
+            }
             binding.viewNotificationDot.setVisibility(unread ? View.VISIBLE : View.GONE);
         } else if (notificationModel != null) {
             notificationModel.fetchUnreadCount();

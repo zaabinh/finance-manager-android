@@ -40,9 +40,20 @@ public final class DemoNotificationProvider implements NotificationProvider {
         String account = accountKey();
         Set<String> read = account == null ? Collections.emptySet() : store.readIds(account);
         List<NotificationItem> items = new ArrayList<>();
-        items.add(new NotificationItem("n1", "Vượt hạn mức Mua sắm", "18:31", "+300.000 đ", "Hôm nay", R.drawable.ic_receipt, read.contains("n1")));
-        items.add(new NotificationItem("n2", "Hóa đơn & tiện ích đã dùng 88%", "07:31", null, "Hôm nay", R.drawable.ic_receipt, read.contains("n2")));
-        items.add(new NotificationItem("n3", "Nhắc ghi chi tiêu hôm nay", "21:00", null, "Hôm qua", R.drawable.ic_transactions, read.contains("n3")));
+        java.util.Map<String, Object> budgetTarget = new java.util.HashMap<>();
+        budgetTarget.put("screen", "BUDGET_DETAIL");
+        java.util.Map<String, Object> reminderTarget = new java.util.HashMap<>();
+        reminderTarget.put("screen", "TRANSACTION_CREATE");
+
+        items.add(new NotificationItem("n1", "BUDGET_EXCEEDED", "Vượt hạn mức Mua sắm",
+                "Chi tiêu danh mục Mua sắm đã vượt hạn mức tháng này.", "18:31", "+300.000 đ",
+                "Hôm nay", R.drawable.ic_receipt, read.contains("n1"), budgetTarget));
+        items.add(new NotificationItem("n2", "BUDGET_WARNING", "Hóa đơn & tiện ích đã dùng 88%",
+                "Ngân sách Hóa đơn & tiện ích sắp chạm hạn mức.", "07:31", null,
+                "Hôm nay", R.drawable.ic_receipt, read.contains("n2"), budgetTarget));
+        items.add(new NotificationItem("n3", "DAILY_REMINDER", "Nhắc ghi chi tiêu hôm nay",
+                "Đừng quên ghi lại các khoản thu chi hôm nay nhé!", "21:00", null,
+                "Hôm qua", R.drawable.ic_transactions, read.contains("n3"), reminderTarget));
         return items;
     }
 

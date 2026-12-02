@@ -217,8 +217,11 @@ public class NotificationActivity extends AppCompatActivity {
     private void onItemClick(NotificationItem item) {
         if (provider != null) {
             provider.markRead(item.getId());
+            SystemNotificationHelper.cancelNotification(this, item.getId());
             loadMockNotifications();
-            Toast.makeText(this, getString(R.string.notification_selected, item.getTitle()), Toast.LENGTH_SHORT).show();
+            Intent targetIntent = NotificationTargetNavigator.intentFor(this, item.getTarget());
+            if (targetIntent != null) startActivity(targetIntent);
+            else Toast.makeText(this, getString(R.string.notification_selected, item.getTitle()), Toast.LENGTH_SHORT).show();
             return;
         }
         if (viewModel != null) {
