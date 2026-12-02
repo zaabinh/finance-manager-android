@@ -1,4 +1,6 @@
-
+import { useAuth } from '../hooks/useAuth'
+import ProtectedRoute from './ProtectedRoute'
+import LoginPage from '../pages/auth/LoginPage'
 import {
   Routes,
   Route,
@@ -24,6 +26,7 @@ const pagePaths: Record<SidebarPage, string> = {
 function AdminRouteLayout() {
   const location = useLocation()
   const navigate = useNavigate()
+  const { logout } = useAuth()
 
   const activePage =
     (Object.keys(pagePaths) as SidebarPage[]).find(
@@ -36,9 +39,18 @@ function AdminRouteLayout() {
     navigate(pagePaths[page])
   }
 
-  function handleLogout() {
-    alert('Chức năng đăng xuất sẽ được triển khai sau.')
+  
+async function handleLogout() {
+  try {
+    await logout()
+  } catch {
+    alert(
+      'Đã đăng xuất trên trình duyệt, nhưng không thể xác nhận thu hồi phiên trên máy chủ.'
+    )
+  } finally {
+    navigate('/login', { replace: true })
   }
+}
 
   return (
     <AdminLayout
@@ -79,7 +91,15 @@ function NotFoundPage() {
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route element={<AdminRouteLayout />}>
+  <Route path="/login" element={<LoginPage />} />
+
+  <Route
+  element={
+    <ProtectedRoute>
+      <AdminRouteLayout />
+    </ProtectedRoute>
+  }
+>
         <Route
           index
           element={<Navigate to="/dashboard" replace />}

@@ -1,4 +1,4 @@
-
+import { useAuth } from '../hooks/useAuth'
 import { useEffect, useRef, useState } from 'react'
 import {
   Search,
@@ -20,6 +20,12 @@ export default function Header({
   onProfileClick,
   onLogout,
 }: HeaderProps) {
+  const { user } = useAuth()
+  const displayName =
+  user?.displayName?.trim() ||
+  user?.username ||
+  'Quản trị viên'
+
   const [search, setSearch] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -90,7 +96,7 @@ export default function Header({
             </div>
 
             <span className="text-sm font-semibold text-ink">
-              Admin
+              {displayName}
             </span>
 
             <ChevronDown
@@ -108,11 +114,11 @@ export default function Header({
             >
               <div className="border-b border-line px-3 py-3">
                 <p className="text-sm font-semibold text-ink">
-                  Quản trị viên
+                  {displayName}
                 </p>
 
                 <p className="mt-1 text-xs text-ink-secondary">
-                  Administrator
+                  {user?.role === 'ADMIN' ? 'Quản trị viên' : 'Người dùng'}
                 </p>
               </div>
 

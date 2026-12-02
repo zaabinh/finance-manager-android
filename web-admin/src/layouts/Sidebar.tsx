@@ -1,11 +1,6 @@
-
-import {
-  House,
-  Users,
-  Archive,
-  Bell,
-  Settings,
-  UserRound,
+import { useAuth } from '../hooks/useAuth'
+import logoMark from '../assets/logo-mark.svg'
+import { House, Users, Archive, Bell, Settings, UserRound,
 } from 'lucide-react'
 
 const menuItems = [
@@ -47,17 +42,37 @@ export default function Sidebar({
   activePage,
   onNavigate,
 }: SidebarProps) {
+  const { user } = useAuth()
+
+const displayName =
+  user?.displayName?.trim() ||
+  user?.username ||
+  'Quản trị viên'
   return (
     <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col bg-brand text-white">
-      <div className="border-b border-white/20 px-6 py-6">
-        <h1 className="text-3xl font-bold">
-          Đồng
-        </h1>
+      
+<div className="border-b border-white/20 px-5 py-6">
+  <div className="flex items-center gap-3">
+    <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white">
+      <img
+        src={logoMark}
+        alt="Logo Đồng"
+        className="size-11 object-contain"
+      />
+    </div>
 
-        <p className="mt-1 text-xs font-medium tracking-widest text-brand-subtle">
-          ADMIN PORTAL
-        </p>
-      </div>
+    <div>
+      <h1 className="text-3xl font-bold">
+        Đồng
+      </h1>
+
+      <p className="mt-1 text-xs font-medium tracking-widest text-brand-subtle">
+        ADMIN PORTAL
+      </p>
+    </div>
+  </div>
+</div>
+
 
       <nav
         aria-label="Menu quản trị"
@@ -103,11 +118,11 @@ export default function Sidebar({
 
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">
-              Quản trị viên
+              {displayName}
             </p>
 
             <p className="truncate text-xs text-brand-subtle">
-              Administrator
+              {user?.role === 'ADMIN' ? 'Quản trị viên' : 'Người dùng'}
             </p>
           </div>
         </div>
