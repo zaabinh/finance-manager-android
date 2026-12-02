@@ -23,6 +23,8 @@ import com.example.fintrack.app.notification.adapter.NotificationAdapter;
 import com.example.fintrack.app.notification.model.NotificationItem;
 import com.example.fintrack.app.notification.provider.NotificationProvider;
 import com.example.fintrack.app.notification.remote.NotificationDto;
+import com.example.fintrack.app.notification.system.NotificationTraySync;
+import com.example.fintrack.app.notification.system.SystemNotificationHelper;
 import com.example.fintrack.app.notification.util.NotificationTargetNavigator;
 import com.example.fintrack.app.notification.util.NotificationTimeFormatter;
 import com.example.fintrack.app.notification.viewmodel.NotificationViewModel;
@@ -118,6 +120,7 @@ public class NotificationActivity extends AppCompatActivity {
             Resource<?> res = event == null ? null : event.getContentIfNotHandled();
             if (res == null) return;
             if (res.getStatus() == Resource.Status.SUCCESS) {
+                SystemNotificationHelper.cancelAll(this);
                 Toast.makeText(this, R.string.notification_all_marked_read, Toast.LENGTH_SHORT).show();
             } else if (res.getStatus() == Resource.Status.ERROR) {
                 handleRemoteError(res.getError());
@@ -128,6 +131,7 @@ public class NotificationActivity extends AppCompatActivity {
             Resource<String> res = event == null ? null : event.getContentIfNotHandled();
             if (res == null) return;
             if (res.getStatus() == Resource.Status.SUCCESS) {
+                SystemNotificationHelper.cancelNotification(this, res.getData());
                 Toast.makeText(this, R.string.notification_deleted, Toast.LENGTH_SHORT).show();
             } else if (res.getStatus() == Resource.Status.ERROR) {
                 handleRemoteError(res.getError());
@@ -169,6 +173,7 @@ public class NotificationActivity extends AppCompatActivity {
         }
 
         binding.btnRetry.setVisibility(View.GONE);
+        NotificationTraySync.syncUnread(this, origin.userId, state.items);
         long nowMillis = System.currentTimeMillis();
         List<NotificationItem> today = new ArrayList<>();
         List<NotificationItem> yesterday = new ArrayList<>();
@@ -217,7 +222,10 @@ public class NotificationActivity extends AppCompatActivity {
             return;
         }
         if (viewModel != null) {
-            if (!item.isRead()) viewModel.markRead(item.getId());
+            if (!item.isRead()) {
+                viewModel.markRead(item.getId());
+                SystemNotificationHelper.cancelNotification(this, item.getId());
+            }
             Intent targetIntent = NotificationTargetNavigator.intentFor(this, item.getTarget());
             if (targetIntent != null) startActivity(targetIntent);
         }

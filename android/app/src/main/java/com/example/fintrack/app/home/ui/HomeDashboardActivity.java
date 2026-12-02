@@ -26,6 +26,7 @@ import com.example.fintrack.app.home.domain.HomeSummary;
 import com.example.fintrack.app.home.viewmodel.DashboardViewModel;
 import com.example.fintrack.app.notification.model.NotificationItem;
 import com.example.fintrack.app.notification.provider.NotificationProvider;
+import com.example.fintrack.app.notification.system.NotificationTraySync;
 import com.example.fintrack.app.notification.ui.NotificationActivity;
 import com.example.fintrack.app.notification.viewmodel.NotificationViewModel;
 import com.example.fintrack.app.transaction.ui.TransactionFormActivity;
@@ -70,7 +71,14 @@ public class HomeDashboardActivity extends AppCompatActivity {
                     .get(NotificationViewModel.class);
             notificationModel.unreadCount().observe(this, res -> {
                 if (res != null && res.getStatus() == Resource.Status.SUCCESS && res.getData() != null) {
-                    binding.viewNotificationDot.setVisibility(res.getData().unreadCount > 0 ? View.VISIBLE : View.GONE);
+                    boolean hasUnread = res.getData().unreadCount > 0;
+                    binding.viewNotificationDot.setVisibility(hasUnread ? View.VISIBLE : View.GONE);
+                    if (hasUnread) notificationModel.refresh();
+                }
+            });
+            notificationModel.inbox().observe(this, state -> {
+                if (state != null && !state.loading && state.items != null && !state.items.isEmpty()) {
+                    NotificationTraySync.syncUnread(this, origin.userId, state.items);
                 }
             });
         }

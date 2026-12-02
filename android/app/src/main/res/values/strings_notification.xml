@@ -19,4 +19,10 @@
     <string name="notification_delete_message">Bạn có chắc muốn xóa thông báo này không?</string>
     <string name="notification_deleted">Đã xóa thông báo</string>
     <string name="notification_target_unavailable">Nội dung liên kết không còn khả dụng</string>
+    <string name="notif_channel_reminder_name">Nhắc nhở hằng ngày</string>
+    <string name="notif_channel_reminder_desc">Nhắc nhở ghi chép thu chi hằng ngày</string>
+    <string name="notif_channel_budget_name">Cảnh báo ngân sách</string>
+    <string name="notif_channel_budget_desc">Thông báo khi ngân sách gần chạm hoặc vượt hạn mức</string>
+    <string name="notif_daily_local_title">Nhắc ghi chi tiêu hôm nay</string>
+    <string name="notif_daily_local_body">Đừng quên ghi lại các khoản thu chi hôm nay nhé!</string>
 </resources>

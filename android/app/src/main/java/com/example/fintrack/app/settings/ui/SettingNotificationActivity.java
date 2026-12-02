@@ -20,6 +20,7 @@ import com.example.fintrack.R;
 import com.example.fintrack.databinding.ActivitySettingNotificationBinding;
 import com.example.fintrack.app.FintrackApplication;
 import com.example.fintrack.app.core.network.Resource;
+import com.example.fintrack.app.notification.system.DailyReminderScheduler;
 import com.example.fintrack.app.user.remote.NotificationSettingsResponse;
 import com.example.fintrack.app.user.remote.UpdateNotificationSettingsRequest;
 import com.example.fintrack.app.user.viewmodel.UserViewModel;
@@ -173,6 +174,11 @@ public class SettingNotificationActivity extends AppCompatActivity {
         }
         updateValues();
         updateEnabledState();
+        DailyReminderScheduler.schedule(
+                this,
+                settings.isNotificationsEnabled() && settings.isDailyReminderEnabled(),
+                selectedHour,
+                selectedMinute);
     }
 
     private void save() {
