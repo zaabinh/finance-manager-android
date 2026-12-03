@@ -17,7 +17,9 @@ import com.example.fintrack.app.notification.remote.NotificationUnreadCountRespo
 import com.example.fintrack.app.notification.repository.NotificationRepository;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Manages authenticated notification inbox pagination, snapshot-based read-all, single read/delete,
@@ -73,6 +75,8 @@ public class NotificationViewModel extends ViewModel {
 
     private RequestHandle listHandle = RequestHandle.NONE;
     private RequestHandle countHandle = RequestHandle.NONE;
+    private RequestHandle readAllHandle = RequestHandle.NONE;
+    private final List<RequestHandle> actionHandles = new ArrayList<>();
 
     public NotificationViewModel(NotificationRepository repository, SessionStore sessionStore) {
         this.repository = repository;
@@ -136,7 +140,7 @@ public class NotificationViewModel extends ViewModel {
             loadingMore = false;
             if (result.getStatus() == Resource.Status.SUCCESS && result.getData() != null) {
                 NotificationPageResponse data = result.getData();
-                if (data.items != null) items.addAll(data.items);
+                appendUniqueItems(data.items);
                 currentPage = data.page;
                 totalPages = data.totalPages;
                 currentUnread = data.unreadCount;
@@ -176,7 +180,9 @@ public class NotificationViewModel extends ViewModel {
             actionError.setValue(new Event<>(AppError.sessionExpired()));
             return;
         }
-        repository.markRead(notificationId, result -> {
+        RequestHandle[] holder = new RequestHandle[1];
+        holder[0] = repository.markRead(notificationId, result -> {
+            actionHandles.remove(holder[0]);
             if (!sessionStore.isCurrent(origin)) {
                 actionError.setValue(new Event<>(AppError.sessionExpired()));
                 return;
@@ -200,6 +206,7 @@ public class NotificationViewModel extends ViewModel {
                 actionError.setValue(new Event<>(result.getError()));
             }
         });
+        actionHandles.add(holder[0]);
     }
 
     public void markAllRead() {
@@ -209,7 +216,8 @@ public class NotificationViewModel extends ViewModel {
             readAllEvent.setValue(new Event<>(Resource.error(AppError.sessionExpired(), null)));
             return;
         }
-        repository.readAll(snapshotAt, result -> {
+        readAllHandle.cancel();
+        readAllHandle = repository.readAll(snapshotAt, result -> {
             if (!sessionStore.isCurrent(origin)) {
                 readAllEvent.setValue(new Event<>(Resource.error(AppError.sessionExpired(), null)));
                 return;
@@ -233,7 +241,9 @@ public class NotificationViewModel extends ViewModel {
             deleteEvent.setValue(new Event<>(Resource.error(AppError.sessionExpired(), null)));
             return;
         }
-        repository.delete(notificationId, result -> {
+        RequestHandle[] holder = new RequestHandle[1];
+        holder[0] = repository.delete(notificationId, result -> {
+            actionHandles.remove(holder[0]);
             if (!sessionStore.isCurrent(origin)) {
                 deleteEvent.setValue(new Event<>(Resource.error(AppError.sessionExpired(), null)));
                 return;
@@ -247,6 +257,23 @@ public class NotificationViewModel extends ViewModel {
                 deleteEvent.setValue(new Event<>(Resource.error(result.getError(), notificationId)));
             }
         });
+        actionHandles.add(holder[0]);
+    }
+
+    private void appendUniqueItems(List<NotificationDto> incoming) {
+        if (incoming == null || incoming.isEmpty()) return;
+        Set<String> seenIds = new HashSet<>();
+        for (NotificationDto existing : items) {
+            if (existing != null && existing.notificationId != null) {
+                seenIds.add(existing.notificationId);
+            }
+        }
+        for (NotificationDto dto : incoming) {
+            if (dto == null) continue;
+            if (dto.notificationId == null || seenIds.add(dto.notificationId)) {
+                items.add(dto);
+            }
+        }
     }
 
     private void removeLocalItem(String notificationId) {
@@ -276,5 +303,10 @@ public class NotificationViewModel extends ViewModel {
     protected void onCleared() {
         listHandle.cancel();
         countHandle.cancel();
+        readAllHandle.cancel();
+        for (RequestHandle handle : actionHandles) {
+            if (handle != null) handle.cancel();
+        }
+        actionHandles.clear();
     }
 }

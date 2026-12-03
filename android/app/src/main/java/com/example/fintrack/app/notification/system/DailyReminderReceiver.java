@@ -8,10 +8,7 @@ import com.example.fintrack.R;
 import com.example.fintrack.app.FintrackApplication;
 import com.example.fintrack.app.core.session.SessionSnapshot;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -19,6 +16,7 @@ import java.util.Map;
  */
 public class DailyReminderReceiver extends BroadcastReceiver {
     public static final String ACTION_DAILY_REMINDER = "com.example.fintrack.action.DAILY_REMINDER";
+    public static final String EXTRA_USER_ID = "user_id";
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -26,8 +24,9 @@ public class DailyReminderReceiver extends BroadcastReceiver {
         String action = intent.getAction();
 
         SessionSnapshot session = FintrackApplication.container(context).sessionStore().current();
-        if (!session.loggedIn) {
-            DailyReminderScheduler.cancel(context);
+        if (!session.loggedIn || session.userId == null || session.userId.trim().isEmpty()) {
+            DailyReminderScheduler.cancelAlarm(context);
+            SystemNotificationHelper.cancelAll(context);
             return;
         }
 
@@ -38,18 +37,28 @@ public class DailyReminderReceiver extends BroadcastReceiver {
         }
 
         if (ACTION_DAILY_REMINDER.equals(action)) {
-            String today = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new Date());
-            Map<String, Object> target = new HashMap<>();
-            target.put("screen", "TRANSACTION_CREATE");
-            target.put("localDate", today);
+            String scheduledUserId = intent.getStringExtra(EXTRA_USER_ID);
+            if (scheduledUserId != null && !scheduledUserId.equals(session.userId)) {
+                // Stale alarm from a previous account: re-align with the active session.
+                DailyReminderScheduler.rescheduleIfEnabled(context);
+                return;
+            }
 
-            SystemNotificationHelper.showNotification(
-                    context,
-                    "local-daily-" + today,
-                    "DAILY_REMINDER",
-                    context.getString(R.string.notif_daily_local_title),
-                    context.getString(R.string.notif_daily_local_body),
-                    target);
+            String today = DailyReminderScheduler.localDateToday(context, session.userId);
+            if (!DailyReminderScheduler.wasServerReminderSyncedForDate(context, session.userId, today)) {
+                Map<String, Object> target = new HashMap<>();
+                target.put("screen", "TRANSACTION_CREATE");
+                target.put("localDate", today);
+
+                SystemNotificationHelper.showNotification(
+                        context,
+                        DailyReminderScheduler.localReminderNotificationId(today),
+                        "DAILY_REMINDER",
+                        context.getString(R.string.notif_daily_local_title),
+                        context.getString(R.string.notif_daily_local_body),
+                        target);
+                DailyReminderScheduler.markLocalReminderPosted(context, session.userId, today);
+            }
 
             DailyReminderScheduler.rescheduleIfEnabled(context);
         }

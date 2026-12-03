@@ -6,12 +6,16 @@ import android.content.Intent;
 import com.example.fintrack.app.FintrackApplication;
 import com.example.fintrack.app.auth.ui.LoginActivity;
 import com.example.fintrack.app.core.session.SessionSnapshot;
+import com.example.fintrack.app.notification.system.DailyReminderScheduler;
+import com.example.fintrack.app.notification.system.SystemNotificationHelper;
 
 /** The one way a screen leaves for Login once the session it was opened with has ended. */
 public final class SessionExpiry {
     private SessionExpiry() { }
 
     public static void redirectToLogin(Activity activity) {
+        DailyReminderScheduler.cancelAlarm(activity);
+        SystemNotificationHelper.cancelAll(activity);
         activity.startActivity(new Intent(activity, LoginActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         activity.finish();

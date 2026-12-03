@@ -117,10 +117,11 @@ public class NotificationActivity extends AppCompatActivity {
         viewModel.inbox().observe(this, this::renderRemoteState);
 
         viewModel.readAllEvent().observe(this, event -> {
-            Resource<?> res = event == null ? null : event.getContentIfNotHandled();
+            Resource<com.example.fintrack.app.notification.remote.NotificationReadAllResponse> res =
+                    event == null ? null : event.getContentIfNotHandled();
             if (res == null) return;
             if (res.getStatus() == Resource.Status.SUCCESS) {
-                SystemNotificationHelper.cancelAll(this);
+                cancelTrayNotificationsInSnapshot(res.getData() != null ? res.getData().snapshotAt : null);
                 Toast.makeText(this, R.string.notification_all_marked_read, Toast.LENGTH_SHORT).show();
             } else if (res.getStatus() == Resource.Status.ERROR) {
                 handleRemoteError(res.getError());
@@ -173,7 +174,7 @@ public class NotificationActivity extends AppCompatActivity {
         }
 
         binding.btnRetry.setVisibility(View.GONE);
-        NotificationTraySync.syncUnread(this, origin.userId, state.items);
+        NotificationTraySync.syncUnread(this, origin.userId, state.items, userTimeZone);
         long nowMillis = System.currentTimeMillis();
         List<NotificationItem> today = new ArrayList<>();
         List<NotificationItem> yesterday = new ArrayList<>();
@@ -286,6 +287,24 @@ public class NotificationActivity extends AppCompatActivity {
         binding.layoutPopulatedState.setVisibility(isPopulated ? View.VISIBLE : View.GONE);
         binding.layoutEmptyState.setVisibility(isPopulated ? View.GONE : View.VISIBLE);
         binding.btnMarkAllRead.setVisibility(isPopulated ? View.VISIBLE : View.GONE);
+    }
+
+    private void cancelTrayNotificationsInSnapshot(String throughSnapshotAt) {
+        NotificationViewModel.InboxState state = viewModel != null ? viewModel.inbox().getValue() : null;
+        if (state == null || state.items == null) return;
+        String effectiveThrough = throughSnapshotAt != null ? throughSnapshotAt : state.snapshotAt;
+        long throughMillis = NotificationTimeFormatter.parseUtcMillis(effectiveThrough);
+        for (NotificationDto dto : state.items) {
+            if (dto == null || dto.notificationId == null) continue;
+            if (throughMillis < 0) {
+                SystemNotificationHelper.cancelNotification(this, dto.notificationId);
+            } else {
+                long createdMillis = NotificationTimeFormatter.parseUtcMillis(dto.createdAt);
+                if (createdMillis < 0 || createdMillis <= throughMillis) {
+                    SystemNotificationHelper.cancelNotification(this, dto.notificationId);
+                }
+            }
+        }
     }
 
     private void handleRemoteError(AppError error) {

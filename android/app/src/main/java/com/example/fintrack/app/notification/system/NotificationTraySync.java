@@ -5,14 +5,22 @@ import android.content.SharedPreferences;
 
 import com.example.fintrack.app.notification.model.NotificationItem;
 import com.example.fintrack.app.notification.remote.NotificationDto;
+import com.example.fintrack.app.notification.util.NotificationTimeFormatter;
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
 
+import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.Collections;
-import java.util.HashSet;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
+import java.util.TimeZone;
 
 /**
  * Surfaces newly arrived unread server notifications to the Android system tray once per account,
@@ -20,7 +28,11 @@ import java.util.Set;
  */
 public final class NotificationTraySync {
     private static final String PREFS = "fintrack_tray_seen";
+    private static final String ORDERED_PREFIX = "ordered_";
     private static final int MAX_BURST = 3;
+    static final int MAX_SEEN_IDS = 200;
+    private static final Gson GSON = new Gson();
+    private static final Type LIST_TYPE = new TypeToken<ArrayList<String>>() { }.getType();
 
     public interface SeenStore {
         Set<String> seenIds(String accountKey);
@@ -30,27 +42,57 @@ public final class NotificationTraySync {
     private NotificationTraySync() { }
 
     public static void syncUnread(Context context, String userId, List<NotificationDto> items) {
+        syncUnread(context, userId, items, null);
+    }
+
+    public static void syncUnread(Context context, String userId, List<NotificationDto> items, String timeZoneId) {
         if (context == null || items == null || items.isEmpty()) return;
         if (!SystemNotificationHelper.canPostNotifications(context)) return;
 
-        SeenStore store = preferences(context);
+        syncUnreadWithStore(context, userId, items, timeZoneId, preferences(context));
+    }
+
+    static void syncUnreadWithStore(
+            Context context,
+            String userId,
+            List<NotificationDto> items,
+            String timeZoneId,
+            SeenStore store) {
+        if (items == null || items.isEmpty() || store == null) return;
         String key = accountKey(userId);
         if (key == null) return;
 
-        Set<String> seen = new HashSet<>(store.seenIds(key));
+        LinkedHashSet<String> seen = new LinkedHashSet<>(store.seenIds(key));
         int posted = 0;
         boolean changed = false;
 
         for (NotificationDto dto : items) {
             if (dto == null || dto.notificationId == null) continue;
+
+            if ("DAILY_REMINDER".equals(dto.type) && context != null) {
+                String localDate = extractLocalDate(dto, timeZoneId);
+                if (localDate != null) {
+                    DailyReminderScheduler.markServerReminderSynced(context, userId, localDate);
+                }
+            }
+
             if (dto.readAt != null) {
-                SystemNotificationHelper.cancelNotification(context, dto.notificationId);
-                if (seen.add(dto.notificationId)) changed = true;
+                if (context != null) {
+                    SystemNotificationHelper.cancelNotification(context, dto.notificationId);
+                }
+                if (seen.add(dto.notificationId)) {
+                    changed = true;
+                }
                 continue;
             }
-            if (seen.add(dto.notificationId)) {
-                changed = true;
-                if (posted < MAX_BURST) {
+
+            if (seen.contains(dto.notificationId)) {
+                continue;
+            }
+
+            // Chỉ đánh dấu seen khi thực sự hiển thị; các thông báo vượt quá MAX_BURST giữ nguyên để hiển thị sau.
+            if (posted < MAX_BURST) {
+                if (context != null) {
                     SystemNotificationHelper.showNotification(
                             context,
                             dto.notificationId,
@@ -58,19 +100,43 @@ public final class NotificationTraySync {
                             dto.title,
                             dto.body,
                             dto.target);
-                    posted++;
                 }
+                seen.add(dto.notificationId);
+                changed = true;
+                posted++;
             }
         }
 
         if (changed) {
-            store.saveSeenIds(key, seen);
+            store.saveSeenIds(key, trimToMax(seen, MAX_SEEN_IDS));
         }
+    }
+
+    static LinkedHashSet<String> trimToMax(Set<String> ids, int max) {
+        LinkedHashSet<String> ordered = new LinkedHashSet<>(ids);
+        while (ordered.size() > max) {
+            String oldest = ordered.iterator().next();
+            ordered.remove(oldest);
+        }
+        return ordered;
+    }
+
+    private static String extractLocalDate(NotificationDto dto, String timeZoneId) {
+        if (dto.target != null && dto.target.get("localDate") != null) {
+            String targetDate = String.valueOf(dto.target.get("localDate")).trim();
+            if (!targetDate.isEmpty()) return targetDate;
+        }
+        long created = NotificationTimeFormatter.parseUtcMillis(dto.createdAt);
+        if (created < 0) return null;
+        TimeZone zone = NotificationTimeFormatter.resolveTimeZone(timeZoneId);
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT);
+        sdf.setTimeZone(zone);
+        return sdf.format(new Date(created));
     }
 
     public static void syncDemoUnread(Context context, String userId, List<NotificationItem> items) {
         if (context == null || items == null || items.isEmpty()) return;
-        java.util.ArrayList<NotificationDto> mapped = new java.util.ArrayList<>(items.size());
+        ArrayList<NotificationDto> mapped = new ArrayList<>(items.size());
         for (NotificationItem item : items) {
             if (item == null) continue;
             NotificationDto dto = new NotificationDto();
@@ -107,12 +173,25 @@ public final class NotificationTraySync {
 
             @Override
             public Set<String> seenIds(String accountKey) {
-                return new HashSet<>(prefs().getStringSet(accountKey, Collections.emptySet()));
+                SharedPreferences prefs = prefs();
+                String json = prefs.getString(ORDERED_PREFIX + accountKey, null);
+                if (json != null) {
+                    try {
+                        List<String> list = GSON.fromJson(json, LIST_TYPE);
+                        if (list != null) return new LinkedHashSet<>(list);
+                    } catch (Exception ignored) { }
+                }
+                Set<String> legacy = prefs.getStringSet(accountKey, null);
+                return legacy != null ? new LinkedHashSet<>(legacy) : new LinkedHashSet<>();
             }
 
             @Override
             public void saveSeenIds(String accountKey, Set<String> ids) {
-                prefs().edit().putStringSet(accountKey, new HashSet<>(ids)).apply();
+                LinkedHashSet<String> trimmed = trimToMax(ids, MAX_SEEN_IDS);
+                prefs().edit()
+                        .putString(ORDERED_PREFIX + accountKey, GSON.toJson(new ArrayList<>(trimmed)))
+                        .remove(accountKey)
+                        .apply();
             }
         };
     }

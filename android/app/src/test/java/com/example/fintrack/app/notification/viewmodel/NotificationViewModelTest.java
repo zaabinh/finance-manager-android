@@ -79,6 +79,24 @@ public class NotificationViewModelTest {
     }
 
     @Test
+    public void loadNextPageDeduplicatesShiftedItems() {
+        loggedIn("a1");
+        model.refresh();
+        api.<NotificationPageResponse>call("list", 0)
+                .succeed(page(0, 2, 3, "2026-11-10T12:00:00Z", "n1", "n2"));
+
+        model.loadNextPage();
+        api.<NotificationPageResponse>call("list", 1)
+                .succeed(page(1, 2, 3, "2026-11-10T12:00:05Z", "n2", "n3"));
+
+        NotificationViewModel.InboxState s1 = model.inbox().getValue();
+        assertEquals(3, s1.items.size());
+        assertEquals("n1", s1.items.get(0).notificationId);
+        assertEquals("n2", s1.items.get(1).notificationId);
+        assertEquals("n3", s1.items.get(2).notificationId);
+    }
+
+    @Test
     public void markAllReadUsesCapturedSnapshotAt() {
         loggedIn("a1");
         model.refresh();

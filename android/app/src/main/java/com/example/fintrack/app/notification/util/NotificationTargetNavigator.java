@@ -26,14 +26,23 @@ public final class NotificationTargetNavigator {
             return intent;
         }
         if ("BUDGET_DETAIL".equals(screen)) {
+            String budgetId = firstNonNull(
+                    stringValue(target.get("budgetId")),
+                    stringValue(target.get("monthlyBudgetId")));
             String month = stringValue(target.get("month"));
-            if (month != null) {
-                return new Intent(context, BudgetDetailActivity.class)
-                        .putExtra(BudgetDetailActivity.EXTRA_TARGET_MONTH, month);
+            if (budgetId != null || month != null) {
+                Intent intent = new Intent(context, BudgetDetailActivity.class);
+                if (budgetId != null) intent.putExtra(BudgetDetailActivity.EXTRA_MONTHLY_ID, budgetId);
+                if (month != null) intent.putExtra(BudgetDetailActivity.EXTRA_TARGET_MONTH, month);
+                return intent;
             }
             return new Intent(context, BudgetListActivity.class);
         }
         return null;
+    }
+
+    private static String firstNonNull(String first, String second) {
+        return first != null ? first : second;
     }
 
     private static String stringValue(Object raw) {
