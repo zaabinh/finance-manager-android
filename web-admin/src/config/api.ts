@@ -12,6 +12,10 @@ export const API_ENDPOINTS = {
     CHANGE_PASSWORD: '/auth/change-password',
   },
 
+  ADMIN: {
+  DASHBOARD: '/admin/dashboard',
+},
+
   USERS: {
     ME: '/users/me',
   },

@@ -60,6 +60,7 @@ public class SecurityConfig {
                         authorize.requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs",
                                 "/v3/api-docs/**", "/v3/api-docs.yaml").permitAll();
                     }
+                    authorize.requestMatchers("/api/v1/admin/**").hasRole("ADMIN");
                     authorize.anyRequest().authenticated();
                 });
         jwtFilter.ifAvailable(filter -> http.addFilterBefore(filter, UsernamePasswordAuthenticationFilter.class));

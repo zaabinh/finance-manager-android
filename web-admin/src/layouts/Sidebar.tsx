@@ -50,7 +50,7 @@ const displayName =
   'Quản trị viên'
   return (
     <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col bg-brand text-white">
-      
+
 <div className="border-b border-white/20 px-5 py-6">
   <div className="flex items-center gap-3">
     <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white">

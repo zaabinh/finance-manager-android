@@ -1,3 +1,4 @@
+import DashboardPage from '../pages/dashboard/DashboardPage'
 import { useAuth } from '../hooks/useAuth'
 import ProtectedRoute from './ProtectedRoute'
 import LoginPage from '../pages/auth/LoginPage'
@@ -106,10 +107,8 @@ export default function AppRoutes() {
         />
 
         <Route
-          path="dashboard"
-          element={
-            <PagePlaceholder title="Tổng quan hệ thống" />
-          }
+        path="dashboard"
+        element={<DashboardPage />}
         />
 
         <Route

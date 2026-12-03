@@ -1,4 +1,4 @@
-
+import { queryClient } from '../config/queryClient'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 
@@ -89,6 +89,7 @@ export default function AuthProvider({
     let active = true
 
     const unsubscribe = tokenStore.subscribe(() => {
+      queryClient.clear()
       setUser(null)
     })
 
