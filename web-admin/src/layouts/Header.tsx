@@ -1,24 +1,26 @@
 import { useAuth } from '../hooks/useAuth'
 import { useEffect, useRef, useState } from 'react'
 import {
-  Search,
   Bell,
   ChevronDown,
   UserRound,
   LogOut,
 } from 'lucide-react'
-import Input from '../components/ui/Input'
+import HeaderSearch from './HeaderSearch'
+import type { SidebarPage } from './Sidebar'
 
 interface HeaderProps {
   onNotificationClick: () => void
   onProfileClick: () => void
   onLogout: () => void
+  onNavigate: (page: SidebarPage) => void
 }
 
 export default function Header({
   onNotificationClick,
   onProfileClick,
   onLogout,
+  onNavigate,
 }: HeaderProps) {
   const { user } = useAuth()
   const displayName =
@@ -26,7 +28,6 @@ export default function Header({
   user?.username ||
   'Quản trị viên'
 
-  const [search, setSearch] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -60,15 +61,7 @@ export default function Header({
   return (
     <header className="sticky top-0 z-30 flex min-h-20 items-center justify-between gap-4 border-b border-line bg-surface px-6 py-4">
 
-      <div className="w-full max-w-lg">
-        <Input
-          aria-label="Tìm kiếm"
-          placeholder="Tìm kiếm..."
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          leftIcon={<Search size={20} />}
-        />
-      </div>
+      <HeaderSearch onNavigate={onNavigate} />
 
       <div className="flex shrink-0 items-center gap-4">
 

@@ -26,6 +26,7 @@ export default function AdminLayout({
 
       <div className="min-w-0 flex-1">
         <Header
+          onNavigate={onNavigate}
           onNotificationClick={() =>
             onNavigate('notifications')
           }
