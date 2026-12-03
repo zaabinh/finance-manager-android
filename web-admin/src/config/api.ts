@@ -14,6 +14,7 @@ export const API_ENDPOINTS = {
 
   ADMIN: {
   DASHBOARD: '/admin/dashboard',
+  USERS: '/admin/users',
 },
 
   USERS: {

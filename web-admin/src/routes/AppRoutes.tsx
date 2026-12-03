@@ -1,3 +1,5 @@
+import UserDetailsPage from '../pages/users/UserDetailsPage'
+import UserManagementPage from '../pages/users/UserManagementPage'
 import DashboardPage from '../pages/dashboard/DashboardPage'
 import { useAuth } from '../hooks/useAuth'
 import ProtectedRoute from './ProtectedRoute'
@@ -112,10 +114,13 @@ export default function AppRoutes() {
         />
 
         <Route
-          path="users"
-          element={
-            <PagePlaceholder title="Quản lý người dùng" />
-          }
+        path="users"
+        element={<UserManagementPage />}
+        />
+
+        <Route
+        path="users/:id"
+        element={<UserDetailsPage />}
         />
 
         <Route
