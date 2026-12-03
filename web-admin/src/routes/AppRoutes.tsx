@@ -1,3 +1,5 @@
+import CreateNotificationPage from '../pages/notifications/CreateNotificationPage'
+import NotificationPage from '../pages/notifications/NotificationPage'
 import DefaultCategoryPage from '../pages/categories/DefaultCategoryPage'
 import UserDetailsPage from '../pages/users/UserDetailsPage'
 import UserManagementPage from '../pages/users/UserManagementPage'
@@ -119,19 +121,12 @@ export default function AppRoutes() {
         element={<UserManagementPage />}
         />
 
-        <Route
-        path="users/:id"
-        element={<UserDetailsPage />}
-        />
+        <Route path="users/:id" element={<UserDetailsPage />} />
 
         <Route path="categories" element={<DefaultCategoryPage />} />
 
-        <Route
-          path="notifications"
-          element={
-            <PagePlaceholder title="Quản lý thông báo" />
-          }
-        />
+        <Route path="notifications" element={<NotificationPage />} />
+        <Route path="notifications/create" element={<CreateNotificationPage />} />
 
         <Route
           path="settings"
