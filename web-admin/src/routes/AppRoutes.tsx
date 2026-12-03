@@ -1,3 +1,4 @@
+import DefaultCategoryPage from '../pages/categories/DefaultCategoryPage'
 import UserDetailsPage from '../pages/users/UserDetailsPage'
 import UserManagementPage from '../pages/users/UserManagementPage'
 import DashboardPage from '../pages/dashboard/DashboardPage'
@@ -123,12 +124,7 @@ export default function AppRoutes() {
         element={<UserDetailsPage />}
         />
 
-        <Route
-          path="categories"
-          element={
-            <PagePlaceholder title="Quản lý danh mục" />
-          }
-        />
+        <Route path="categories" element={<DefaultCategoryPage />} />
 
         <Route
           path="notifications"

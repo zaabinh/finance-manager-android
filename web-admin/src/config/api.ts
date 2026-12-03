@@ -15,6 +15,7 @@ export const API_ENDPOINTS = {
   ADMIN: {
   DASHBOARD: '/admin/dashboard',
   USERS: '/admin/users',
+  DEFAULT_CATEGORIES: '/admin/default-categories',
 },
 
   USERS: {
