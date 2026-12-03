@@ -70,6 +70,7 @@ public class NotificationViewModel extends ViewModel {
     private long totalPages = 0;
     private long currentUnread = 0;
     private String snapshotAt = null;
+    private String lastReadAllThrough = null;
     private boolean loading = false;
     private boolean loadingMore = false;
 
@@ -88,6 +89,7 @@ public class NotificationViewModel extends ViewModel {
     public LiveData<Event<Resource<NotificationReadAllResponse>>> readAllEvent() { return readAllEvent; }
     public LiveData<Event<Resource<String>>> deleteEvent() { return deleteEvent; }
     public LiveData<Event<AppError>> actionError() { return actionError; }
+    public String getLastReadAllThrough() { return lastReadAllThrough; }
 
     public void refresh() {
         SessionSnapshot origin = sessionStore.current();
@@ -216,8 +218,9 @@ public class NotificationViewModel extends ViewModel {
             readAllEvent.setValue(new Event<>(Resource.error(AppError.sessionExpired(), null)));
             return;
         }
+        final String through = snapshotAt;
         readAllHandle.cancel();
-        readAllHandle = repository.readAll(snapshotAt, result -> {
+        readAllHandle = repository.readAll(through, result -> {
             if (!sessionStore.isCurrent(origin)) {
                 readAllEvent.setValue(new Event<>(Resource.error(AppError.sessionExpired(), null)));
                 return;
@@ -225,7 +228,7 @@ public class NotificationViewModel extends ViewModel {
             if (result.getStatus() == Resource.Status.SUCCESS && result.getData() != null) {
                 NotificationReadAllResponse data = result.getData();
                 currentUnread = data.unreadCount;
-                if (data.snapshotAt != null) snapshotAt = data.snapshotAt;
+                lastReadAllThrough = through;
                 readAllEvent.setValue(new Event<>(result));
                 refresh();
             } else {

@@ -111,6 +111,9 @@ public class NotificationViewModelTest {
         readAll.succeed(resp);
 
         assertNotNull(model.readAllEvent().getValue().getContentIfNotHandled());
+        assertEquals("2026-11-10T12:00:00Z", model.getLastReadAllThrough());
+        // Before refresh completes, snapshotAt must remain the request cutoff, not the read-all response snapshotAt.
+        assertEquals("2026-11-10T12:00:00Z", model.inbox().getValue().snapshotAt);
         // Refresh is triggered after read-all succeeds
         api.<NotificationPageResponse>call("list", 1)
                 .succeed(page(0, 1, 0, "2026-11-10T12:00:10Z", "n1", "n2"));

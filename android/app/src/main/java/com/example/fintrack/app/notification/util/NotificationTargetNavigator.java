@@ -16,6 +16,28 @@ import java.util.Map;
 public final class NotificationTargetNavigator {
     private NotificationTargetNavigator() { }
 
+    public static final class BudgetRoute {
+        public final String monthlyBudgetId;
+        public final String budgetId;
+        public final String month;
+
+        BudgetRoute(String monthlyBudgetId, String budgetId, String month) {
+            this.monthlyBudgetId = monthlyBudgetId;
+            this.budgetId = budgetId;
+            this.month = month;
+        }
+    }
+
+    public static BudgetRoute resolveBudgetRoute(Map<String, Object> target) {
+        if (target == null) return null;
+        String screen = stringValue(target.get("screen"));
+        if (!"BUDGET_DETAIL".equals(screen)) return null;
+        return new BudgetRoute(
+                stringValue(target.get("monthlyBudgetId")),
+                stringValue(target.get("budgetId")),
+                stringValue(target.get("month")));
+    }
+
     public static Intent intentFor(Context context, Map<String, Object> target) {
         if (context == null || target == null) return null;
         String screen = stringValue(target.get("screen"));
@@ -25,24 +47,18 @@ public final class NotificationTargetNavigator {
             if (localDate != null) intent.putExtra(TransactionFormActivity.EXTRA_PREFILL_LOCAL_DATE, localDate);
             return intent;
         }
-        if ("BUDGET_DETAIL".equals(screen)) {
-            String budgetId = firstNonNull(
-                    stringValue(target.get("budgetId")),
-                    stringValue(target.get("monthlyBudgetId")));
-            String month = stringValue(target.get("month"));
-            if (budgetId != null || month != null) {
+        BudgetRoute route = resolveBudgetRoute(target);
+        if (route != null) {
+            if (route.monthlyBudgetId != null || route.budgetId != null || route.month != null) {
                 Intent intent = new Intent(context, BudgetDetailActivity.class);
-                if (budgetId != null) intent.putExtra(BudgetDetailActivity.EXTRA_MONTHLY_ID, budgetId);
-                if (month != null) intent.putExtra(BudgetDetailActivity.EXTRA_TARGET_MONTH, month);
+                if (route.monthlyBudgetId != null) intent.putExtra(BudgetDetailActivity.EXTRA_MONTHLY_ID, route.monthlyBudgetId);
+                if (route.budgetId != null) intent.putExtra(BudgetDetailActivity.EXTRA_BUDGET_ID, route.budgetId);
+                if (route.month != null) intent.putExtra(BudgetDetailActivity.EXTRA_TARGET_MONTH, route.month);
                 return intent;
             }
             return new Intent(context, BudgetListActivity.class);
         }
         return null;
-    }
-
-    private static String firstNonNull(String first, String second) {
-        return first != null ? first : second;
     }
 
     private static String stringValue(Object raw) {

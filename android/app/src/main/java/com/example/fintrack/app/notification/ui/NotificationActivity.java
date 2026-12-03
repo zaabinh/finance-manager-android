@@ -23,6 +23,7 @@ import com.example.fintrack.app.notification.adapter.NotificationAdapter;
 import com.example.fintrack.app.notification.model.NotificationItem;
 import com.example.fintrack.app.notification.provider.NotificationProvider;
 import com.example.fintrack.app.notification.remote.NotificationDto;
+import com.example.fintrack.app.notification.system.DailyReminderScheduler;
 import com.example.fintrack.app.notification.system.NotificationTraySync;
 import com.example.fintrack.app.notification.system.SystemNotificationHelper;
 import com.example.fintrack.app.notification.util.NotificationTargetNavigator;
@@ -108,6 +109,7 @@ public class NotificationActivity extends AppCompatActivity {
                 String tz = res.getData().getTimeZone();
                 if (tz != null && !tz.trim().isEmpty()) {
                     userTimeZone = tz.trim();
+                    DailyReminderScheduler.updateTimeZone(this, origin.userId, userTimeZone);
                     NotificationViewModel.InboxState current = viewModel.inbox().getValue();
                     if (current != null && !current.items.isEmpty()) renderRemoteState(current);
                 }
@@ -121,7 +123,7 @@ public class NotificationActivity extends AppCompatActivity {
                     event == null ? null : event.getContentIfNotHandled();
             if (res == null) return;
             if (res.getStatus() == Resource.Status.SUCCESS) {
-                cancelTrayNotificationsInSnapshot(res.getData() != null ? res.getData().snapshotAt : null);
+                cancelTrayNotificationsInSnapshot(viewModel.getLastReadAllThrough());
                 Toast.makeText(this, R.string.notification_all_marked_read, Toast.LENGTH_SHORT).show();
             } else if (res.getStatus() == Resource.Status.ERROR) {
                 handleRemoteError(res.getError());

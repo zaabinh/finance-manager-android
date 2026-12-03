@@ -73,6 +73,7 @@ public class SettingNotificationActivity extends AppCompatActivity {
         btnSave.setEnabled(false);
         setupListeners();
         setupObservers();
+        viewModel.fetchProfile();
         viewModel.fetchNotificationSettings();
     }
 
@@ -116,6 +117,15 @@ public class SettingNotificationActivity extends AppCompatActivity {
     }
 
     private void setupObservers() {
+        viewModel.getProfileResult().observe(this, resource -> {
+            if (resource != null && resource.getStatus() == Resource.Status.SUCCESS && resource.getData() != null) {
+                String tz = resource.getData().getTimeZone();
+                if (tz != null && !tz.trim().isEmpty()) {
+                    String userId = FintrackApplication.container(this).sessionStore().current().userId;
+                    DailyReminderScheduler.updateTimeZone(this, userId, tz.trim());
+                }
+            }
+        });
         viewModel.getNotificationSettingsResult().observe(this, resource -> {
             if (resource == null) return;
             if (resource.getStatus() == Resource.Status.LOADING) {
@@ -160,17 +170,9 @@ public class SettingNotificationActivity extends AppCompatActivity {
         selectedThreshold = settings.getBudgetAlertThresholdPercent();
         String time = settings.getDailyReminderTime();
         if (time != null && !time.trim().isEmpty()) {
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\d{1,2}):(\\d{2})").matcher(time.trim());
-            if (m.find()) {
-                try {
-                    int h = Integer.parseInt(m.group(1));
-                    int min = Integer.parseInt(m.group(2));
-                    if (h >= 0 && h <= 23 && min >= 0 && min <= 59) {
-                        selectedHour = h;
-                        selectedMinute = min;
-                    }
-                } catch (NumberFormatException ignored) { }
-            }
+            int[] hm = DailyReminderScheduler.parseHourMinute(time);
+            selectedHour = hm[0];
+            selectedMinute = hm[1];
         }
         updateValues();
         updateEnabledState();

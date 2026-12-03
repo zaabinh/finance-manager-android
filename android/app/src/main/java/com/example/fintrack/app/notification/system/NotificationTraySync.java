@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TimeZone;
+import java.util.function.Predicate;
 
 /**
  * Surfaces newly arrived unread server notifications to the Android system tray once per account,
@@ -49,7 +50,13 @@ public final class NotificationTraySync {
         if (context == null || items == null || items.isEmpty()) return;
         if (!SystemNotificationHelper.canPostNotifications(context)) return;
 
-        syncUnreadWithStore(context, userId, items, timeZoneId, preferences(context));
+        syncUnreadWithStore(
+                context,
+                userId,
+                items,
+                timeZoneId,
+                preferences(context),
+                localDate -> DailyReminderScheduler.wasLocalReminderPostedForDate(context, userId, localDate));
     }
 
     static void syncUnreadWithStore(
@@ -58,6 +65,16 @@ public final class NotificationTraySync {
             List<NotificationDto> items,
             String timeZoneId,
             SeenStore store) {
+        syncUnreadWithStore(context, userId, items, timeZoneId, store, null);
+    }
+
+    static void syncUnreadWithStore(
+            Context context,
+            String userId,
+            List<NotificationDto> items,
+            String timeZoneId,
+            SeenStore store,
+            Predicate<String> localReminderPostedForDate) {
         if (items == null || items.isEmpty() || store == null) return;
         String key = accountKey(userId);
         if (key == null) return;
@@ -69,14 +86,13 @@ public final class NotificationTraySync {
         for (NotificationDto dto : items) {
             if (dto == null || dto.notificationId == null) continue;
 
-            if ("DAILY_REMINDER".equals(dto.type) && context != null) {
-                String localDate = extractLocalDate(dto, timeZoneId);
-                if (localDate != null) {
-                    DailyReminderScheduler.markServerReminderSynced(context, userId, localDate);
-                }
-            }
+            boolean isDailyReminder = "DAILY_REMINDER".equals(dto.type);
+            String reminderLocalDate = isDailyReminder ? extractLocalDate(dto, timeZoneId) : null;
 
             if (dto.readAt != null) {
+                if (isDailyReminder && reminderLocalDate != null && context != null) {
+                    DailyReminderScheduler.markServerReminderSynced(context, userId, reminderLocalDate, true);
+                }
                 if (context != null) {
                     SystemNotificationHelper.cancelNotification(context, dto.notificationId);
                 }
@@ -90,9 +106,25 @@ public final class NotificationTraySync {
                 continue;
             }
 
+            if (isDailyReminder && reminderLocalDate != null
+                    && localReminderPostedForDate != null
+                    && localReminderPostedForDate.test(reminderLocalDate)) {
+                // Local reminder for the same day was already displayed: suppress server tray replay.
+                if (context != null) {
+                    DailyReminderScheduler.markServerReminderSynced(context, userId, reminderLocalDate, false);
+                }
+                if (seen.add(dto.notificationId)) {
+                    changed = true;
+                }
+                continue;
+            }
+
             // Chỉ đánh dấu seen khi thực sự hiển thị; các thông báo vượt quá MAX_BURST giữ nguyên để hiển thị sau.
             if (posted < MAX_BURST) {
                 if (context != null) {
+                    if (isDailyReminder && reminderLocalDate != null) {
+                        DailyReminderScheduler.markServerReminderSynced(context, userId, reminderLocalDate, true);
+                    }
                     SystemNotificationHelper.showNotification(
                             context,
                             dto.notificationId,

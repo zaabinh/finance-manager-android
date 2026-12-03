@@ -126,6 +126,13 @@ public final class DailyReminderScheduler {
                 .apply();
     }
 
+    public static boolean wasLocalReminderPostedForDate(Context context, String userId, String localDate) {
+        String scope = accountScope(userId);
+        if (context == null || scope == null || localDate == null) return false;
+        return localDate.equals(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(scope + KEY_LOCAL_POSTED_DATE, null));
+    }
+
     public static boolean wasServerReminderSyncedForDate(Context context, String userId, String localDate) {
         String scope = accountScope(userId);
         if (context == null || scope == null || localDate == null) return false;
@@ -134,14 +141,62 @@ public final class DailyReminderScheduler {
     }
 
     public static void markServerReminderSynced(Context context, String userId, String localDate) {
+        markServerReminderSynced(context, userId, localDate, true);
+    }
+
+    public static void markServerReminderSynced(
+            Context context, String userId, String localDate, boolean cancelLocalNotification) {
         String scope = accountScope(userId);
         if (context == null || scope == null || localDate == null) return;
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .edit()
                 .putString(scope + KEY_SERVER_SYNCED_DATE, localDate)
                 .apply();
-        // Cancel any local reminder already posted for the same day to avoid duplicate tray alerts.
-        SystemNotificationHelper.cancelNotification(context, localReminderNotificationId(localDate));
+        if (cancelLocalNotification) {
+            // Cancel any local reminder already posted for the same day to avoid duplicate tray alerts.
+            SystemNotificationHelper.cancelNotification(context, localReminderNotificationId(localDate));
+        }
+    }
+
+    public static void updateTimeZone(Context context, String userId, String timeZoneId) {
+        if (context == null || timeZoneId == null || timeZoneId.trim().isEmpty()) return;
+        String scope = accountScope(userId);
+        if (scope == null) return;
+        String trimmed = timeZoneId.trim();
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String previous = prefs.getString(scope + KEY_TIMEZONE, null);
+        if (trimmed.equals(previous)) return;
+        prefs.edit().putString(scope + KEY_TIMEZONE, trimmed).apply();
+        if (prefs.getBoolean(scope + KEY_ENABLED, false)) {
+            int hour = prefs.getInt(scope + KEY_HOUR, 20);
+            int minute = prefs.getInt(scope + KEY_MINUTE, 0);
+            scheduleNext(context, userId, hour, minute, trimmed);
+        }
+    }
+
+    public static void applySettings(
+            Context context, String userId, boolean enabled, String dailyReminderTime, String timeZoneId) {
+        int[] hm = parseHourMinute(dailyReminderTime);
+        schedule(context, userId, enabled, hm[0], hm[1], timeZoneId);
+    }
+
+    public static int[] parseHourMinute(String time) {
+        int hour = 20;
+        int minute = 0;
+        if (time != null && !time.trim().isEmpty()) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\d{1,2}):(\\d{2})").matcher(time.trim());
+            if (m.find()) {
+                try {
+                    int h = Integer.parseInt(m.group(1));
+                    int min = Integer.parseInt(m.group(2));
+                    if (h >= 0 && h <= 23 && min >= 0 && min <= 59) {
+                        hour = h;
+                        minute = min;
+                    }
+                } catch (NumberFormatException ignored) { }
+            }
+        }
+        return new int[]{hour, minute};
     }
 
     public static String localReminderNotificationId(String localDate) {

@@ -106,4 +106,57 @@ public class DailyReminderSchedulerTest {
         assertFalse(trimmed.contains("id-0"));
         assertTrue(trimmed.contains("id-" + (NotificationTraySync.MAX_SEEN_IDS + 24)));
     }
+
+    @Test
+    public void traySyncSuppressesServerReminderWhenLocalReminderAlreadyPostedForSameDate() {
+        Map<String, Set<String>> backing = new HashMap<>();
+        NotificationTraySync.SeenStore store = new NotificationTraySync.SeenStore() {
+            @Override public Set<String> seenIds(String accountKey) {
+                return backing.getOrDefault(accountKey, new LinkedHashSet<>());
+            }
+            @Override public void saveSeenIds(String accountKey, Set<String> ids) {
+                backing.put(accountKey, new LinkedHashSet<>(ids));
+            }
+        };
+
+        List<NotificationDto> items = new ArrayList<>();
+        NotificationDto sameDayReminder = new NotificationDto();
+        sameDayReminder.notificationId = "srv-daily-1";
+        sameDayReminder.type = "DAILY_REMINDER";
+        sameDayReminder.createdAt = "2026-12-03T13:00:00Z"; // 20:00 in Asia/Ho_Chi_Minh
+        items.add(sameDayReminder);
+
+        for (int i = 1; i <= 3; i++) {
+            NotificationDto alert = new NotificationDto();
+            alert.notificationId = "alert-" + i;
+            alert.type = "BUDGET_WARNING";
+            items.add(alert);
+        }
+
+        NotificationTraySync.syncUnreadWithStore(
+                null,
+                "user-1",
+                items,
+                "Asia/Ho_Chi_Minh",
+                store,
+                "2026-12-03"::equals);
+
+        Set<String> seen = store.seenIds(NotificationTraySync.accountKey("user-1"));
+        assertTrue(seen.contains("srv-daily-1"));
+        // Suppressed reminder must not consume a burst slot, so all 3 alerts are also synced.
+        assertTrue(seen.contains("alert-1"));
+        assertTrue(seen.contains("alert-2"));
+        assertTrue(seen.contains("alert-3"));
+    }
+
+    @Test
+    public void parseHourMinuteParsesValidTimeAndDefaultsInvalid() {
+        int[] valid = DailyReminderScheduler.parseHourMinute("08:45:00");
+        assertEquals(8, valid[0]);
+        assertEquals(45, valid[1]);
+
+        int[] invalid = DailyReminderScheduler.parseHourMinute("bad-time");
+        assertEquals(20, invalid[0]);
+        assertEquals(0, invalid[1]);
+    }
 }

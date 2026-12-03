@@ -26,11 +26,13 @@ import com.example.fintrack.app.home.domain.HomeSummary;
 import com.example.fintrack.app.home.viewmodel.DashboardViewModel;
 import com.example.fintrack.app.notification.model.NotificationItem;
 import com.example.fintrack.app.notification.provider.NotificationProvider;
+import com.example.fintrack.app.notification.system.DailyReminderScheduler;
 import com.example.fintrack.app.notification.system.NotificationTraySync;
 import com.example.fintrack.app.notification.ui.NotificationActivity;
 import com.example.fintrack.app.notification.viewmodel.NotificationViewModel;
 import com.example.fintrack.app.transaction.ui.TransactionFormActivity;
 import com.example.fintrack.app.transaction.ui.TransactionImportActivity;
+import com.example.fintrack.app.user.remote.NotificationSettingsResponse;
 import com.example.fintrack.app.user.viewmodel.UserViewModel;
 import com.example.fintrack.app.wallet.ui.WalletAddActivity;
 import com.example.fintrack.databinding.ActivityHomeDashboardBinding;
@@ -49,6 +51,7 @@ public class HomeDashboardActivity extends AppCompatActivity {
     private SessionSnapshot origin; // phiên đăng nhập lúc mở màn hình
 
     private boolean isBalanceHidden = false;
+    private String userTimeZone;
     // Last summary rendered; null until the server (or the mock ledger) has answered, so no figure shows before that.
     private HomeSummary summary;
 
@@ -78,7 +81,9 @@ public class HomeDashboardActivity extends AppCompatActivity {
             });
             notificationModel.inbox().observe(this, state -> {
                 if (state != null && !state.loading && state.items != null && !state.items.isEmpty()) {
-                    NotificationTraySync.syncUnread(this, origin.userId, state.items);
+                    String tz = userTimeZone != null ? userTimeZone
+                            : DailyReminderScheduler.timeZoneFor(this, origin.userId);
+                    NotificationTraySync.syncUnread(this, origin.userId, state.items, tz);
                 }
             });
         }
@@ -86,6 +91,10 @@ public class HomeDashboardActivity extends AppCompatActivity {
         setupObservers();
         setupListeners();
         updateBalanceDisplay();
+        if (origin.loggedIn) {
+            DailyReminderScheduler.rescheduleIfEnabled(this);
+            userViewModel.fetchNotificationSettings();
+        }
     }
 
     @Override
@@ -108,6 +117,23 @@ public class HomeDashboardActivity extends AppCompatActivity {
                 if (fetchedName != null && !fetchedName.isEmpty()) {
                     binding.tvUserName.setText(getString(R.string.greeting_format, fetchedName));
                 }
+                String tz = resource.getData().getTimeZone();
+                if (tz != null && !tz.trim().isEmpty()) {
+                    userTimeZone = tz.trim();
+                    DailyReminderScheduler.updateTimeZone(this, origin.userId, userTimeZone);
+                }
+            }
+        });
+
+        userViewModel.getNotificationSettingsResult().observe(this, resource -> {
+            if (resource != null && resource.getStatus() == Resource.Status.SUCCESS && resource.getData() != null) {
+                NotificationSettingsResponse s = resource.getData();
+                DailyReminderScheduler.applySettings(
+                        this,
+                        origin.userId,
+                        s.isNotificationsEnabled() && s.isDailyReminderEnabled(),
+                        s.getDailyReminderTime(),
+                        userTimeZone);
             }
         });
 
