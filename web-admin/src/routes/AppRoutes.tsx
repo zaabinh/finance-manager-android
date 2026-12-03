@@ -1,3 +1,4 @@
+import SettingsPage from '../pages/settings/SettingsPage'
 import CreateNotificationPage from '../pages/notifications/CreateNotificationPage'
 import NotificationPage from '../pages/notifications/NotificationPage'
 import DefaultCategoryPage from '../pages/categories/DefaultCategoryPage'
@@ -19,7 +20,6 @@ import {
 
 import AdminLayout from '../layouts/AdminLayout'
 import type { SidebarPage } from '../layouts/Sidebar'
-import PagePlaceholder from '../pages/PagePlaceholder'
 
 const pagePaths: Record<SidebarPage, string> = {
   dashboard: '/dashboard',
@@ -128,12 +128,7 @@ export default function AppRoutes() {
         <Route path="notifications" element={<NotificationPage />} />
         <Route path="notifications/create" element={<CreateNotificationPage />} />
 
-        <Route
-          path="settings"
-          element={
-            <PagePlaceholder title="Cài đặt hệ thống" />
-          }
-        />
+        <Route path="settings" element={<SettingsPage />} />
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />

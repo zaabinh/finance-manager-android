@@ -10,6 +10,7 @@ import type {
   TokenResponse,
   RefreshTokenRequest,
   UserProfile,
+  ChangePasswordRequest,
 } from '../types/auth'
 
 export const authApi = {
@@ -35,6 +36,14 @@ export const authApi = {
 
     return response.data.data
   },
+
+  async changePassword(data: ChangePasswordRequest): Promise<TokenResponse> {
+  const response = await axiosClient.post<ApiResponse<TokenResponse>>(
+    API_ENDPOINTS.AUTH.CHANGE_PASSWORD,
+    data
+  )
+  return response.data.data
+},
 
   async refresh(
     refreshToken: string | null

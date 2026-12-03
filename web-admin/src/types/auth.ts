@@ -25,6 +25,11 @@ export interface RefreshTokenRequest {
   refreshToken: string
 }
 
+export interface ChangePasswordRequest {
+  currentPassword: string
+  newPassword: string
+}
+
 export interface UserProfile {
   id: string
   username: string

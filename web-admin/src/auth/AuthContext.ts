@@ -3,6 +3,7 @@ import { createContext } from 'react'
 import type {
   LoginRequest,
   UserProfile,
+  ChangePasswordRequest,
 } from '../types/auth'
 
 export interface AuthContextValue {
@@ -11,6 +12,7 @@ export interface AuthContextValue {
   isInitializing: boolean
   login: (credentials: LoginRequest) => Promise<void>
   logout: () => Promise<void>
+  changePassword: (data: ChangePasswordRequest) => Promise<void>
 }
 
 export const AuthContext =

@@ -9,6 +9,7 @@ import { authApi } from '../api/authApi'
 import type {
   LoginRequest,
   UserProfile,
+  ChangePasswordRequest,
 } from '../types/auth'
 
 interface AuthProviderProps {
@@ -167,6 +168,23 @@ export default function AuthProvider({
     await authApi.logout(refreshToken)
   }
 
+  async function changePassword(data: ChangePasswordRequest): Promise<void> {
+  if (!user || user.role !== 'ADMIN' || user.status !== 'ACTIVE') {
+    throw new Error('Phiên đăng nhập không hợp lệ.')
+  }
+
+  const version = tokenStore.getSessionVersion()
+  const profile = user
+  const tokens = await authApi.changePassword(data)
+
+  if (version !== tokenStore.getSessionVersion()) {
+    throw new Error('Phiên đăng nhập đã thay đổi. Vui lòng đăng nhập lại.')
+  }
+
+  tokenStore.setTokens(tokens.accessToken, tokens.refreshToken)
+  setUser(profile)
+}
+
   const isAuthenticated =
     user !== null &&
     user.role === 'ADMIN' &&
@@ -180,7 +198,8 @@ export default function AuthProvider({
         isInitializing,
         login,
         logout,
-      }}
+        changePassword,
+}}
     >
       {children}
     </AuthContext.Provider>
