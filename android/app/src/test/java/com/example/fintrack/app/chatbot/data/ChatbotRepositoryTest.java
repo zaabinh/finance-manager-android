@@ -81,4 +81,50 @@ public class ChatbotRepositoryTest {
         List<ChatMessage> list = repository.getMessages();
         assertTrue(list.size() <= 100);
     }
+
+    @Test
+    public void history_isIsolatedPerAccount() {
+        ChatbotRepository repoUser1 = new ChatbotRepository(storage, "user-1");
+        ChatbotRepository repoUser2 = new ChatbotRepository(storage, "user-2");
+
+        repoUser1.addMessage(ChatMessage.userMessage("Tin nhắn riêng của user 1"));
+
+        assertEquals(2, repoUser1.getMessages().size());
+        assertEquals(1, repoUser2.getMessages().size());
+
+        repoUser1.clearMessages();
+        repoUser2.addMessage(ChatMessage.userMessage("Tin nhắn của user 2"));
+
+        assertEquals(1, repoUser1.getMessages().size());
+        assertEquals(2, repoUser2.getMessages().size());
+        assertEquals("Tin nhắn của user 2", repoUser2.getMessages().get(1).content);
+    }
+
+    @Test
+    public void requestReply_persistsOnSuccess_andDoesNotPersistOnError() {
+        ChatbotRepository successRepo = new ChatbotRepository(storage, "user-ok", (msg, book, cb) -> {
+            cb.onSuccess(ChatMessage.botMessage("AI trả lời: " + msg));
+            return () -> {};
+        });
+        final ChatMessage[] received = new ChatMessage[1];
+        successRepo.requestReply("Xin chào", null, new ChatbotRepository.ReplyCallback() {
+            @Override public void onSuccess(ChatMessage reply) { received[0] = reply; }
+            @Override public void onError(Throwable error) {}
+        });
+        assertNotNull(received[0]);
+        assertEquals(2, successRepo.getMessages().size());
+        assertEquals("AI trả lời: Xin chào", successRepo.getMessages().get(1).content);
+
+        ChatbotRepository errorRepo = new ChatbotRepository(storage, "user-err", (msg, book, cb) -> {
+            cb.onError(new RuntimeException("Backend timeout"));
+            return () -> {};
+        });
+        final Throwable[] receivedErr = new Throwable[1];
+        errorRepo.requestReply("Xin chào", null, new ChatbotRepository.ReplyCallback() {
+            @Override public void onSuccess(ChatMessage reply) {}
+            @Override public void onError(Throwable error) { receivedErr[0] = error; }
+        });
+        assertNotNull(receivedErr[0]);
+        assertEquals(1, errorRepo.getMessages().size());
+    }
 }

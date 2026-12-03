@@ -3,8 +3,6 @@ package com.example.fintrack.app.chatbot.ui;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.speech.RecognizerIntent;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
@@ -15,16 +13,17 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.fintrack.R;
+import com.example.fintrack.app.FintrackApplication;
 import com.example.fintrack.app.analytics.ui.AnalyticsActivity;
 import com.example.fintrack.app.budget.ui.BudgetListActivity;
 import com.example.fintrack.app.chatbot.data.ChatbotRepository;
 import com.example.fintrack.app.chatbot.domain.ChatMessage;
-import com.example.fintrack.app.chatbot.domain.FinancialChatbotEngine;
 import com.example.fintrack.app.finance.data.FinanceRepository;
 import com.example.fintrack.app.finance.ui.FinanceActivity;
 import com.example.fintrack.app.transaction.ui.TransactionFormActivity;
 import com.example.fintrack.databinding.ActivityChatbotBinding;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.snackbar.Snackbar;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,7 +37,9 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
     private ActivityChatbotBinding binding;
     private ChatAdapter adapter;
     private ChatbotRepository repository;
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private ChatbotRepository.Cancelable activeReply;
+    private String pendingPrompt;
+    private boolean isReplying = false;
 
     private final ActivityResultLauncher<Intent> voiceLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
@@ -68,7 +69,8 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
 
     @Override
     protected void bind(Bundle saved) {
-        repository = new ChatbotRepository(this);
+        String userId = FintrackApplication.container(this).sessionStore().current().userId;
+        repository = new ChatbotRepository(this, userId);
 
         initViews();
         setupListeners();
@@ -77,7 +79,19 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
 
     @Override
     protected void render() {
-        // Cập nhật khi dữ liệu FinanceBook hoàn tất nạp (nếu có hành động cần sync)
+        if (book != null && pendingPrompt != null) {
+            String prompt = pendingPrompt;
+            pendingPrompt = null;
+            dispatchReply(prompt);
+        }
+    }
+
+    @Override
+    protected void loading(boolean loading) {
+        if (!loading && book == null && pendingPrompt != null) {
+            pendingPrompt = null;
+            showReplyError(getString(R.string.chatbot_book_unavailable));
+        }
     }
 
     private void initViews() {
@@ -131,23 +145,67 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
     }
 
     private void sendMessage(String text) {
-        if (text == null || text.trim().isEmpty()) return;
+        if (text == null || text.trim().isEmpty() || isReplying) return;
 
-        ChatMessage userMsg = ChatMessage.userMessage(text);
+        String cleanText = text.trim();
+        ChatMessage userMsg = ChatMessage.userMessage(cleanText);
         repository.addMessage(userMsg);
         adapter.addMessage(userMsg);
         scrollToBottom();
 
-        // Hiển thị trạng thái bot đang suy nghĩ / soạn câu trả lời
-        binding.layoutTypingIndicator.setVisibility(View.VISIBLE);
+        setReplyLoading(true);
 
-        mainHandler.postDelayed(() -> {
-            ChatMessage botReply = FinancialChatbotEngine.process(text, book);
-            repository.addMessage(botReply);
-            adapter.addMessage(botReply);
-            binding.layoutTypingIndicator.setVisibility(View.GONE);
-            scrollToBottom();
-        }, 450);
+        // Chờ FinanceBook tải xong trước khi trả lời để tránh dữ liệu rỗng/sai
+        if (book == null) {
+            pendingPrompt = cleanText;
+            if (!model.snapshotLoading()) {
+                model.refresh();
+            }
+            return;
+        }
+
+        dispatchReply(cleanText);
+    }
+
+    private void dispatchReply(String text) {
+        if (activeReply != null) {
+            activeReply.cancel();
+            activeReply = null;
+        }
+        activeReply = repository.requestReply(text, book, new ChatbotRepository.ReplyCallback() {
+            @Override
+            public void onSuccess(ChatMessage botReply) {
+                activeReply = null;
+                if (isFinishing() || isDestroyed() || binding == null) return;
+                if (botReply != null) {
+                    adapter.addMessage(botReply);
+                }
+                setReplyLoading(false);
+                scrollToBottom();
+            }
+
+            @Override
+            public void onError(Throwable error) {
+                activeReply = null;
+                if (isFinishing() || isDestroyed() || binding == null) return;
+                showReplyError(getString(R.string.chatbot_reply_error));
+            }
+        });
+    }
+
+    private void setReplyLoading(boolean loading) {
+        isReplying = loading;
+        if (binding == null) return;
+        binding.layoutTypingIndicator.setVisibility(loading ? View.VISIBLE : View.GONE);
+        binding.btnSend.setEnabled(!loading);
+        binding.btnVoiceInput.setEnabled(!loading);
+    }
+
+    private void showReplyError(String message) {
+        setReplyLoading(false);
+        if (binding != null) {
+            Snackbar.make(binding.getRoot(), message, Snackbar.LENGTH_LONG).show();
+        }
     }
 
     private void startVoiceRecognition() {
@@ -212,5 +270,15 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
         if (prompt != null && !prompt.isEmpty()) {
             sendMessage(prompt);
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        pendingPrompt = null;
+        if (activeReply != null) {
+            activeReply.cancel();
+            activeReply = null;
+        }
+        super.onDestroy();
     }
 }
