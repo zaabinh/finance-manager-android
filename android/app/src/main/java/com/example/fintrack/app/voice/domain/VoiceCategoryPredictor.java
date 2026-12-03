@@ -101,8 +101,8 @@ public final class VoiceCategoryPredictor {
             }
         }
 
-        // Mặc định chọn danh mục đầu tiên đang hoạt động
-        return active.get(0);
+        // Không tự chọn danh mục đầu tiên khi không nhận diện được; để người dùng tự chọn
+        return null;
     }
 
     private static boolean matchesWordOrPhrase(String text, String... keywords) {

@@ -83,4 +83,10 @@ public class VoiceCategoryPredictorTest {
         Category result = VoiceCategoryPredictor.predictCategory(categories, TransactionType.TRANSFER, "Cho Nam", "Chuyển khoản 200k cho Nam");
         assertNull(result);
     }
+
+    @Test
+    public void predictCategory_unrecognizedPhrase_returnsNull() {
+        Category result = VoiceCategoryPredictor.predictCategory(categories, TransactionType.EXPENSE, "xyz abc", "50k xyz abc");
+        assertNull(result);
+    }
 }

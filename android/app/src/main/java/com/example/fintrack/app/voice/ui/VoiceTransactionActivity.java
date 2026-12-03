@@ -67,6 +67,7 @@ public class VoiceTransactionActivity extends FinanceActivity {
     private static final String STATE_TRANSCRIPT = "voice_transcript";
     private static final String STATE_RESULT_SHOWING = "voice_result_showing";
     private static final String STATE_OCCURRED_AT = "voice_occurred_at";
+    private static final String STATE_REQUEST_ID = "voice_request_id";
 
     private ActivityVoiceTransactionBinding binding;
     private SpeechRecognizer speechRecognizer;
@@ -115,7 +116,11 @@ public class VoiceTransactionActivity extends FinanceActivity {
     // Cài đặt Tự động lưu & Hoàn tác (Auto-save Settings & Undo)
     private static final String PREFS_NAME = "fintrack_voice_prefs";
     private static final String KEY_AUTOSAVE_ENABLED = "key_autosave_enabled";
+    private String requestId = UUID.randomUUID().toString();
+    private Transaction pendingTransaction;
     private Transaction lastSavedTransaction;
+    private Snackbar undoSnackbar;
+    private boolean isSaving = false;
     private boolean isUndoing = false;
 
     // Trạng thái hội thoại gợi ý & bổ sung thông tin đa lượt (Conversational Guidance)
@@ -191,6 +196,7 @@ public class VoiceTransactionActivity extends FinanceActivity {
             recognizedTranscript = saved.getString(STATE_TRANSCRIPT, "");
             isResultShowing = saved.getBoolean(STATE_RESULT_SHOWING, false);
             occurredAt = saved.getLong(STATE_OCCURRED_AT, System.currentTimeMillis());
+            requestId = saved.getString(STATE_REQUEST_ID, requestId);
         }
 
         setupListeners();
@@ -198,7 +204,7 @@ public class VoiceTransactionActivity extends FinanceActivity {
         setupPresetAmountChips();
         setupExamplePromptChips();
 
-        boolean autoSaveEnabled = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getBoolean(KEY_AUTOSAVE_ENABLED, true);
+        boolean autoSaveEnabled = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getBoolean(KEY_AUTOSAVE_ENABLED, false);
         binding.cbAutoSaveEnable.setChecked(autoSaveEnabled);
         binding.cbAutoSaveEnable.setOnCheckedChangeListener((btn, isChecked) -> {
             getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putBoolean(KEY_AUTOSAVE_ENABLED, isChecked).apply();
@@ -544,22 +550,23 @@ public class VoiceTransactionActivity extends FinanceActivity {
     }
 
     private void renderCategoryUi() {
-        if (book == null || selectedCategoryId == null) {
+        if (book == null) {
             binding.tvResultCategoryValue.setText("");
             binding.ivResultCategoryIcon.setImageResource(R.drawable.ic_category);
             binding.scrollCategoryChips.setVisibility(View.GONE);
             return;
         }
-        Category cat = book.category(selectedCategoryId);
+        Category cat = selectedCategoryId != null ? book.category(selectedCategoryId) : null;
         if (cat != null) {
             binding.tvResultCategoryValue.setText(cat.name);
             CategoryIcons.paint(binding.ivResultCategoryIcon, cat);
         } else {
+            selectedCategoryId = null;
             binding.tvResultCategoryValue.setText("");
             binding.ivResultCategoryIcon.setImageResource(R.drawable.ic_category);
         }
 
-        // Hiển thị 3 chip danh mục thay thế gợi ý 1-chạm
+        // Hiển thị 3 chip danh mục gợi ý 1-chạm (hữu ích cả khi chưa nhận diện được danh mục)
         renderCategoryAlternativeChips();
     }
 
@@ -646,8 +653,13 @@ public class VoiceTransactionActivity extends FinanceActivity {
         intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
 
         speechRecognizer.setRecognitionListener(new RecognitionListener() {
+            private boolean isUiDestroyed() {
+                return isFinishing() || isDestroyed() || binding == null;
+            }
+
             @Override
             public void onReadyForSpeech(Bundle params) {
+                if (isUiDestroyed()) return;
                 isListening = true;
                 if (isSupplementListening) {
                     if (currentMissingField == MissingField.AMOUNT) {
@@ -678,6 +690,7 @@ public class VoiceTransactionActivity extends FinanceActivity {
 
             @Override
             public void onRmsChanged(float rmsdB) {
+                if (isUiDestroyed()) return;
                 float scale = 1.0f + Math.max(0f, rmsdB / 12f);
                 binding.viewPulseRingInner.setScaleX(scale);
                 binding.viewPulseRingInner.setScaleY(scale);
@@ -688,6 +701,7 @@ public class VoiceTransactionActivity extends FinanceActivity {
 
             @Override
             public void onEndOfSpeech() {
+                if (isUiDestroyed()) return;
                 isListening = false;
                 stopPulseAnimation();
                 stopRotatingHints();
@@ -699,6 +713,7 @@ public class VoiceTransactionActivity extends FinanceActivity {
 
             @Override
             public void onError(int error) {
+                if (isUiDestroyed()) return;
                 isListening = false;
                 stopPulseAnimation();
                 stopRotatingHints();
@@ -718,6 +733,7 @@ public class VoiceTransactionActivity extends FinanceActivity {
 
             @Override
             public void onResults(Bundle results) {
+                if (isUiDestroyed()) return;
                 isListening = false;
                 stopPulseAnimation();
                 binding.pbVoiceLoading.setVisibility(View.GONE);
@@ -739,6 +755,7 @@ public class VoiceTransactionActivity extends FinanceActivity {
 
             @Override
             public void onPartialResults(Bundle partialResults) {
+                if (isUiDestroyed()) return;
                 ArrayList<String> partial = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                 if (partial != null && !partial.isEmpty()) {
                     binding.tvVoiceTranscript.setVisibility(View.VISIBLE);
@@ -781,7 +798,7 @@ public class VoiceTransactionActivity extends FinanceActivity {
         stopRotatingHints();
         if (speechRecognizer != null) {
             try {
-                speechRecognizer.stopListening();
+                speechRecognizer.cancel();
                 speechRecognizer.destroy();
             } catch (Exception ignored) {}
             speechRecognizer = null;
@@ -1002,7 +1019,9 @@ public class VoiceTransactionActivity extends FinanceActivity {
 
     private void startAutoSaveCountdown() {
         cancelAutoSaveCountdown(false);
-        if (binding == null || !binding.cbAutoSaveEnable.isChecked()) {
+        boolean missingCategory = selectedType != TransactionType.TRANSFER
+                && (selectedCategoryId == null || selectedCategoryId.isEmpty());
+        if (binding == null || !binding.cbAutoSaveEnable.isChecked() || missingCategory || isSaving || lastSavedTransaction != null) {
             if (binding != null) {
                 binding.progressAutoSave.setVisibility(View.GONE);
                 binding.tvAutoSaveNotice.setVisibility(View.GONE);
@@ -1082,7 +1101,7 @@ public class VoiceTransactionActivity extends FinanceActivity {
     }
 
     private void saveTransactionDirectly() {
-        if (model.saveLoading()) return;
+        if (model.saveLoading() || isSaving || lastSavedTransaction != null) return;
 
         long amount = readCurrentAmount();
         if (amount <= 0) {
@@ -1092,6 +1111,15 @@ public class VoiceTransactionActivity extends FinanceActivity {
 
         if (selectedWalletId == null) {
             Toast.makeText(this, R.string.voice_wallet_required, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (selectedType != TransactionType.TRANSFER && (selectedCategoryId == null || selectedCategoryId.isEmpty())) {
+            Toast.makeText(this, R.string.finance_category_empty, Toast.LENGTH_SHORT).show();
+            FinanceUi.category(this, selectedType, catId -> {
+                selectedCategoryId = catId;
+                renderCategoryUi();
+            });
             return;
         }
 
@@ -1127,23 +1155,45 @@ public class VoiceTransactionActivity extends FinanceActivity {
                 occurredAt,
                 note,
                 note
-        );
+        ).withClientRequestId(requestId);
 
-        lastSavedTransaction = transaction;
+        isSaving = true;
+        binding.btnConfirmTransaction.setEnabled(false);
+        pendingTransaction = transaction;
         model.change(FinanceAction.transaction(transaction, false), true);
+    }
+
+    @Override
+    protected CharSequence failure(com.example.fintrack.app.finance.ui.FinanceViewModel.Command command) {
+        isSaving = false;
+        isUndoing = false;
+        pendingTransaction = null;
+        if (command.failure != null && "TRANSACTION_REPLAY_VOIDED".equals(command.failure.code)) {
+            requestId = UUID.randomUUID().toString();
+        }
+        if (binding != null) {
+            binding.btnConfirmTransaction.setEnabled(true);
+        }
+        return super.failure(command);
     }
 
     @Override
     protected void completed() {
         if (isUndoing) {
             isUndoing = false;
+            lastSavedTransaction = null;
+            requestId = UUID.randomUUID().toString();
             Toast.makeText(this, R.string.voice_undo_success, Toast.LENGTH_SHORT).show();
             binding.cardRecognitionResult.setVisibility(View.VISIBLE);
+            binding.btnConfirmTransaction.setEnabled(true);
             cancelAutoSaveCountdown(false);
             return;
         }
 
-        if (lastSavedTransaction != null) {
+        isSaving = false;
+        if (pendingTransaction != null) {
+            lastSavedTransaction = pendingTransaction;
+            pendingTransaction = null;
             showUndoSnackbarAndFinish();
         } else {
             super.completed();
@@ -1152,24 +1202,30 @@ public class VoiceTransactionActivity extends FinanceActivity {
 
     private void showUndoSnackbarAndFinish() {
         HapticHelper.success(this);
+        binding.btnConfirmTransaction.setEnabled(false);
         String msg = getString(R.string.voice_saved_success_format,
                 lastSavedTransaction.note, FinanceUi.money(lastSavedTransaction.amount));
-        Snackbar snackbar = Snackbar.make(binding.getRoot(), msg, 5000);
-        snackbar.setAction(R.string.voice_action_undo, v -> undoLastTransaction());
-        snackbar.addCallback(new Snackbar.Callback() {
+        if (undoSnackbar != null) {
+            undoSnackbar.dismiss();
+        }
+        undoSnackbar = Snackbar.make(binding.getRoot(), msg, 5000);
+        undoSnackbar.setAction(R.string.voice_action_undo, v -> undoLastTransaction());
+        undoSnackbar.addCallback(new Snackbar.Callback() {
             @Override
             public void onDismissed(Snackbar transientBottomBar, int event) {
-                if (event != DISMISS_EVENT_ACTION && !isFinishing()) {
+                if (undoSnackbar != transientBottomBar) return;
+                undoSnackbar = null;
+                if (event != DISMISS_EVENT_ACTION && !isUndoing && !isFinishing() && !isDestroyed()) {
                     setResult(RESULT_OK);
                     finish();
                 }
             }
         });
-        snackbar.show();
+        undoSnackbar.show();
     }
 
     private void undoLastTransaction() {
-        if (lastSavedTransaction == null) return;
+        if (lastSavedTransaction == null || isUndoing) return;
         isUndoing = true;
         model.change(FinanceAction.deleteTransaction(lastSavedTransaction.id), true);
     }
@@ -1207,9 +1263,22 @@ public class VoiceTransactionActivity extends FinanceActivity {
     @Override
     protected void loading(boolean loading) {
         FinanceUi.progress(binding.btnConfirmTransaction, loading);
-        binding.btnConfirmTransaction.setEnabled(!loading);
+        binding.btnConfirmTransaction.setEnabled(!loading && !isSaving && lastSavedTransaction == null);
         binding.btnEditMore.setEnabled(!loading);
         binding.btnRetryVoice.setEnabled(!loading);
+    }
+
+    @Override
+    protected void onPause() {
+        cancelAutoSaveCountdown(false);
+        super.onPause();
+    }
+
+    @Override
+    protected void onStop() {
+        stopListening();
+        stopRotatingHints();
+        super.onStop();
     }
 
     @Override
@@ -1225,12 +1294,19 @@ public class VoiceTransactionActivity extends FinanceActivity {
         out.putString(STATE_TRANSCRIPT, recognizedTranscript);
         out.putBoolean(STATE_RESULT_SHOWING, isResultShowing);
         out.putLong(STATE_OCCURRED_AT, occurredAt);
+        out.putString(STATE_REQUEST_ID, requestId);
     }
 
     @Override
     protected void onDestroy() {
         cancelAutoSaveCountdown(false);
         stopListening();
+        stopRotatingHints();
+        if (undoSnackbar != null) {
+            Snackbar sb = undoSnackbar;
+            undoSnackbar = null;
+            sb.dismiss();
+        }
         super.onDestroy();
     }
 }
