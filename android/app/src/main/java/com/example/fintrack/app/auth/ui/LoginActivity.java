@@ -1,5 +1,6 @@
 package com.example.fintrack.app.auth.ui;
 
+import com.example.fintrack.app.core.network.Resource;
 import com.example.fintrack.app.core.network.ErrorMapper;
 
 import android.content.Intent;
@@ -20,6 +21,7 @@ import androidx.core.splashscreen.SplashScreen;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.example.fintrack.R;
+import com.example.fintrack.databinding.ActivityAuthLoginBinding;
 import com.example.fintrack.app.FintrackApplication;
 import com.example.fintrack.app.auth.util.PasswordToggleHelper;
 import com.example.fintrack.app.auth.viewmodel.AuthViewModel;
@@ -30,6 +32,8 @@ import com.example.fintrack.app.home.ui.HomeDashboardActivity;
  * Màn hình đăng nhập người dùng.
  */
 public class LoginActivity extends AppCompatActivity {
+
+    private ActivityAuthLoginBinding binding;
 
     // UI Elements
     private EditText etUsernameOrEmail;
@@ -60,7 +64,8 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
 
-        setContentView(R.layout.activity_auth_login);
+        binding = ActivityAuthLoginBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
         if (savedInstanceState != null)
             pendingVerificationEmail = savedInstanceState.getString(KEY_PENDING_VERIFICATION_EMAIL);
 
@@ -78,12 +83,12 @@ public class LoginActivity extends AppCompatActivity {
      * Ánh xạ các View từ XML layout
      */
     private void initViews() {
-        etUsernameOrEmail = findViewById(R.id.etUsernameOrEmail);
-        etPassword = findViewById(R.id.etPassword);
-        ivTogglePassword = findViewById(R.id.ivTogglePassword);
-        tvForgotPassword = findViewById(R.id.tvForgotPassword);
-        btnLogin = findViewById(R.id.btnLogin);
-        tvSignUp = findViewById(R.id.tvSignUp);
+        etUsernameOrEmail = binding.etUsernameOrEmail;
+        etPassword = binding.etPassword;
+        ivTogglePassword = binding.ivTogglePassword;
+        tvForgotPassword = binding.tvForgotPassword;
+        btnLogin = binding.btnLogin;
+        tvSignUp = binding.tvSignUp;
     }
 
     /**
@@ -155,16 +160,17 @@ public class LoginActivity extends AppCompatActivity {
             finish();
         });
 
-        authViewModel.getResendVerificationResult().observe(this, resource -> {
+        authViewModel.getResendVerificationResult().observe(this, event -> {
+            Resource<Void> resource = event == null ? null : event.getContentIfNotHandled();
             if (resource == null) return;
             switch (resource.getStatus()) {
                 case SUCCESS:
-                    // Null after navigating: a LiveData replay on recreation must not reopen the OTP screen.
+                    // Null when this screen did not ask for the resend.
                     if (pendingVerificationEmail == null) break;
                     Toast.makeText(this, R.string.verify_resend_sent, Toast.LENGTH_LONG).show();
                     authViewModel.setRegisteredEmail(pendingVerificationEmail);
                     Intent intent = new Intent(LoginActivity.this, VerifyEmailActivity.class);
-                    intent.putExtra("email", pendingVerificationEmail);
+                    intent.putExtra(VerifyEmailActivity.EXTRA_EMAIL, pendingVerificationEmail);
                     pendingVerificationEmail = null;
                     startActivity(intent);
                     break;
@@ -254,6 +260,7 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
 
-        authViewModel.login(usernameOrEmail, password);
+        boolean rememberMe = binding.cbRememberMe.isChecked();
+        authViewModel.login(usernameOrEmail, password, rememberMe);
     }
 }

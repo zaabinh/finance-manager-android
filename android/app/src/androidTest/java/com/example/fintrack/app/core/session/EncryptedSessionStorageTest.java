@@ -33,7 +33,7 @@ public class EncryptedSessionStorageTest {
 
     @Test
     public void savedSessionIsReadBackByANewInstance() {
-        new EncryptedSessionStorage(context).save(new SessionSnapshot(41, true, "access", "refresh", "user-1", "user@example.com", "Minh Anh", true));
+        new EncryptedSessionStorage(context).save(new SessionSnapshot(41, true, "access", "refresh", "user-1", "user@example.com", "Minh Anh", true, true));
 
         SessionSnapshot loaded = new EncryptedSessionStorage(context).load();
 
@@ -45,25 +45,43 @@ public class EncryptedSessionStorageTest {
         assertEquals("user@example.com", loaded.email);
         assertEquals("Minh Anh", loaded.name);
         assertTrue(loaded.setupCompleted);
+        assertTrue(loaded.rememberMe);
+    }
+
+    @Test
+    public void loginWithoutRememberMeIsPersistedAndEndsAtTheNextStart() {
+        SessionStore store = new SessionStore(new EncryptedSessionStorage(context));
+        SessionSnapshot session = store.login("access", "refresh", true, false);
+
+        assertFalse(new EncryptedSessionStorage(context).load().rememberMe);
+        assertTrue(store.isCurrent(session));
+
+        // A new process: the first read ends the login and the flag is back to its default.
+        assertFalse(new SessionStore(new EncryptedSessionStorage(context)).current().loggedIn);
+        SessionSnapshot loaded = new EncryptedSessionStorage(context).load();
+        assertFalse(loaded.loggedIn);
+        assertNull(loaded.accessToken);
+        assertTrue(loaded.setupCompleted);
+        assertTrue(loaded.rememberMe);
     }
 
     @Test
     public void storeGenerationIsPersistedAcrossRestarts() {
         SessionStore store = new SessionStore(new EncryptedSessionStorage(context));
-        SessionSnapshot session = store.login("access", "refresh", false);
+        SessionSnapshot session = store.login("access", "refresh", false, true);
 
         SessionStore restarted = new SessionStore(new EncryptedSessionStorage(context));
 
         assertEquals(session.generation, restarted.current().generation);
         assertTrue(restarted.isCurrent(session));
         assertNull(restarted.current().userId);
-        assertTrue(restarted.login("access-2", "refresh-2", false).generation > session.generation);
+        assertTrue(restarted.login("access-2", "refresh-2", false, true).generation > session.generation);
     }
 
     @Test
     public void clearRemovesTheSessionButKeepsTheSetupFlag() {
         SessionStore store = new SessionStore(new EncryptedSessionStorage(context));
-        SessionSnapshot session = store.login("access", "refresh", true);
+        SessionSnapshot session = store.login("access", "refresh", true, true);
         store.updateProfile(session, "user-1", "user@example.com", "Minh Anh");
 
         assertTrue(store.clear(session));

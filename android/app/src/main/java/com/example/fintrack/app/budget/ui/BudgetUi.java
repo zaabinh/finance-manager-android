@@ -8,6 +8,7 @@ import com.example.fintrack.app.finance.domain.WalletType;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
 import com.example.fintrack.R;
@@ -22,13 +23,6 @@ import java.util.function.Consumer;
 
 /** Shared budget-screen helpers: category picker, server-code messages and the savings transfer shortcut. */
 final class BudgetUi {
-    // Transfer seam (spec §3). TransactionFormActivity owns the EXTRA_PREFILL_* constants; literals keep this
-    // feature independent of the transfer work.
-    static final String PREFILL_TYPE = "prefillType";
-    static final String PREFILL_WALLET_ID = "prefillWalletId";
-    static final String PREFILL_DESTINATION_WALLET_ID = "prefillDestinationWalletId";
-    static final String PREFILL_AMOUNT_MINOR = "prefillAmountMinor";
-
     private BudgetUi() { }
 
     /** Active EXPENSE categories not yet used in this monthly budget (each category once). */
@@ -47,12 +41,12 @@ final class BudgetUi {
     /**
      * Localised text for budget error codes. Shortfall shows the inline panel instead of a toast (returns null).
      */
-    static CharSequence failure(Activity activity, FinanceBook book, FinanceViewModel.Command command) {
+    static CharSequence failure(Activity activity, FinanceBook book, FinanceViewModel.Command command, View panel) {
         String code = command.failure == null ? null : command.failure.code;
         if (FinanceBook.BUDGET_EXCEEDS_AVAILABLE_BALANCE.equals(code)) {
             long shortfall = command.failure.shortfallMinor == null ? 0 : command.failure.shortfallMinor;
-            if (activity.findViewById(R.id.panelShortfall) == null) return activity.getString(R.string.budget_shortfall, FinanceUi.money(shortfall));
-            showShortfall(activity, book, shortfall);
+            if (panel == null) return activity.getString(R.string.budget_shortfall, FinanceUi.money(shortfall));
+            showShortfall(activity, book, shortfall, panel);
             return null;
         }
         if (FinanceBook.BUDGET_MONTH_MISSING.equals(code)) return activity.getString(R.string.budget_month_missing);
@@ -62,12 +56,13 @@ final class BudgetUi {
         return null;
     }
 
-    static void hideShortfall(Activity activity) { activity.findViewById(R.id.panelShortfall).setVisibility(android.view.View.GONE); }
+    static void hideShortfall(View panel) { panel.setVisibility(View.GONE); }
 
-    static void showShortfall(Activity activity, FinanceBook book, long shortfall) {
-        activity.findViewById(R.id.panelShortfall).setVisibility(android.view.View.VISIBLE);
-        ((TextView) activity.findViewById(R.id.tvShortfall)).setText(activity.getString(R.string.budget_shortfall, FinanceUi.money(shortfall)));
-        activity.findViewById(R.id.btnTransferFromSavings).setOnClickListener(view -> transferFromSavings(activity, book, shortfall));
+    /** panel is the view_budget_shortfall root (included without an android:id, so it comes from the screen root). */
+    static void showShortfall(Activity activity, FinanceBook book, long shortfall, View panel) {
+        panel.setVisibility(View.VISIBLE);
+        ((TextView) panel.findViewById(R.id.tvShortfall)).setText(activity.getString(R.string.budget_shortfall, FinanceUi.money(shortfall)));
+        panel.findViewById(R.id.btnTransferFromSavings).setOnClickListener(view -> transferFromSavings(activity, book, shortfall));
     }
 
     /** Opens the transfer form prefilled: source = the active SAVINGS wallet with the largest balance, amount = shortfall. */
@@ -81,9 +76,9 @@ final class BudgetUi {
         }
         if (source == null) { Toast.makeText(activity, R.string.budget_no_savings_wallet, Toast.LENGTH_LONG).show(); return; }
         Intent intent = new Intent(activity, TransactionFormActivity.class)
-                .putExtra(PREFILL_TYPE, TransactionType.TRANSFER.name())
-                .putExtra(PREFILL_WALLET_ID, source.id);
-        if (shortfall > 0) intent.putExtra(PREFILL_AMOUNT_MINOR, shortfall);
+                .putExtra(TransactionFormActivity.EXTRA_PREFILL_TYPE, TransactionType.TRANSFER.name())
+                .putExtra(TransactionFormActivity.EXTRA_PREFILL_WALLET_ID, source.id);
+        if (shortfall > 0) intent.putExtra(TransactionFormActivity.EXTRA_PREFILL_AMOUNT_MINOR, shortfall);
         activity.startActivity(intent);
     }
 }
