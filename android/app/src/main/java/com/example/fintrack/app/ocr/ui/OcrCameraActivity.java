@@ -66,13 +66,12 @@ public class OcrCameraActivity extends AppCompatActivity {
             new ActivityResultContracts.OpenMultipleDocuments(),
             uris -> {
                 if (uris != null && !uris.isEmpty()) {
-                    ArrayList<String> images = new ArrayList<>();
                     for (Uri uri : uris) {
                         try {
                             getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
                         } catch (SecurityException ignored) {}
-                        images.add(uri.toString());
                     }
+                    ArrayList<String> images = OcrTempFiles.deduplicateUris(uris);
                     if (!images.isEmpty()) {
                         launchReviewWithBatch(images);
                         return;
@@ -88,6 +87,7 @@ public class OcrCameraActivity extends AppCompatActivity {
         binding = ActivityOcrCameraBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
+        OcrTempFiles.cleanupStale(this);
         setupListeners();
         setupTapToFocus();
         checkPermissionAndStartCamera();
@@ -217,10 +217,7 @@ public class OcrCameraActivity extends AppCompatActivity {
         binding.ivShutterIcon.setVisibility(View.GONE);
         binding.progressBarCapture.setVisibility(View.VISIBLE);
 
-        File receiptsDir = new File(getCacheDir(), "receipts");
-        if (!receiptsDir.exists()) {
-            receiptsDir.mkdirs();
-        }
+        File receiptsDir = OcrTempFiles.receiptsDir(this);
 
         File photoFile = new File(receiptsDir, "receipt_" + System.currentTimeMillis() + ".jpg");
 
