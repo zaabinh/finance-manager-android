@@ -80,3 +80,16 @@ def test_holdout_refused_until_frozen():
     lock = json.loads((EVAL / "manifest.lock.json").read_text(encoding="utf-8"))
     if lock["frozen_at"] is None:
         assert r.returncode != 0 and "refused" in r.stderr
+
+
+def test_facts_ok_allows_extra_amounts_only_from_tool_results():
+    from score import facts_ok
+    tools = [{"month": "2026-12", "incomeMinor": 15000000, "expenseMinor": 4725000}]
+    assert facts_ok("Thu 15.000.000 đ, chi 4.725.000 đ", {"expenseMinor": 4725000}, tools)
+    assert not facts_ok("Thu 16.000.000 đ, chi 4.725.000 đ", {"expenseMinor": 4725000}, tools)
+    assert not facts_ok("Chi 4.725.000 đ", {"expenseMinor": 4725000, "incomeMinor": 15000000}, tools)
+
+
+def test_parse_money_ignores_years():
+    from score import parse_money
+    assert parse_money("Tháng 11/2026 bạn chi 7.205.000 VND") == [7205000]

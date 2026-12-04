@@ -32,23 +32,44 @@ def make_client(provider):
 def tool_result(L, user, call):
     """Stand-in for Core executing a tool for `user` (userId is attached here, never by the model)."""
     n, a = call["name"], call["args"]
+    # Result shapes mirror Core's ChatToolExecutor so the model sees what production sends.
     try:
         if n == "get_balance":
             b = facts.balances(L, user)
             if a.get("walletName"):
-                return {"walletName": a["walletName"], "balanceMinor": b["wallets"][a["walletName"]]}
-            return {"balanceMinor": b["totalMinor"], "wallets": b["wallets"]}
+                name = next((w for w in b["wallets"] if w.casefold() == a["walletName"].strip().casefold()), None)
+                if name is None:
+                    return {"found": False, "walletName": a["walletName"]}
+                return {"found": True, "walletName": name, "balanceMinor": b["wallets"][name]}
+            savings = sum(b["wallets"][w["name"]] for w in L["wallets"] if w["userId"] == user and w["type"] == "SAVINGS")
+            return {"totalMinor": b["totalMinor"], "availableMinor": b["totalMinor"] - savings, "savingsMinor": savings,
+                    "walletCount": len(b["wallets"])}
         if n == "get_monthly_summary":
-            return {"month": a["month"], **facts.monthly(L, user, a["month"])}
+            m = facts.monthly(L, user, a["month"])
+            return {"month": a["month"], **m, "netSavingsMinor": m["incomeMinor"] - m["expenseMinor"]}
         if n == "get_budget_status":
-            return {"month": a["month"], **facts.budget(L, user, a["month"])}
+            cats = {c["id"]: c["name"] for c in L["categories"] if c["userId"] == user}
+            rows = [x for x in L["monthlyBudgets"] if x["userId"] == user and x["month"] == a["month"]]
+            if not any(x["categoryId"] is None for x in rows):
+                return {"month": a["month"], "budgets": []}
+            total = facts.budget(L, user, a["month"])
+            lines = []
+            for x in rows:
+                if x["categoryId"]:
+                    c = facts.budget(L, user, a["month"], cats[x["categoryId"]])
+                    lines.append({"categoryName": cats[x["categoryId"]], **c})
+            return {"month": a["month"], "budgets": [{"totalLimitMinor": total["limitMinor"], "spentMinor": total["spentMinor"],
+                                                      "remainingMinor": total["remainingMinor"], "categories": lines}]}
     except (KeyError, AssertionError):
         return {"error": "NOT_FOUND"}
     return {"error": "UNKNOWN_TOOL"}
 
 
 def run_chat(client, L, row, ctx):
-    body = {"message": row["input"]["message"], "pendingDraft": row["input"]["pendingDraft"], "context": ctx, "toolResults": []}
+    pending = row["input"]["pendingDraft"]
+    if pending:  # Core drops client IDs/timestamp before the model sees the draft (AiGatewayService.raw)
+        pending = {**pending, **{k: None for k in ("occurredAt", "walletId", "destinationWalletId", "categoryId")}}
+    body = {"message": row["input"]["message"], "pendingDraft": pending, "context": ctx, "toolResults": []}
     executed, last, turns = [], None, 0
     for turns in range(1, MAX_TURNS + 1):
         r = client.post("/internal/v1/chat/turn", json=body, headers={"X-Internal-Token": TOKEN})
@@ -67,6 +88,7 @@ def run_chat(client, L, row, ctx):
     if last["kind"] == "draft":  # propose_transaction comes back as a draft: score it as the tool call too
         executed.append({"name": "propose_transaction", "args": last["draft"]})
     return {"kind": last["kind"], "answer": last.get("answer"), "draft": last.get("draft"), "toolCalls": executed,
+            "toolResults": [t["result"] for t in body["toolResults"]],
             "rounds": turns, "model": last["model"], "promptVersion": last["promptVersion"]}
 
 
@@ -95,6 +117,7 @@ def main(argv=None):
     ap.add_argument("--limit", type=int)
     ap.add_argument("--exp", default="adhoc")
     ap.add_argument("--out", help="override results dir (tests)")
+    ap.add_argument("--sleep", type=float, default=0, help="seconds between rows (free-tier rate limits)")
     a = ap.parse_args(argv)
     if a.split == "holdout" and not frozen():
         sys.exit("refused: manifest.lock.json has frozen_at=null; hold-out opens only after the human freeze")
@@ -113,7 +136,9 @@ def main(argv=None):
         counts[task] = {"n": len(rows), "N": len(jl({"voice": f"voice/{a.split}.jsonl", "chat": f"chat/{a.split}.jsonl",
                                                    "receipt": "receipt/manifest.jsonl"}[task]))
                         + (len(jl("chat/security.jsonl")) if task == "chat" else 0)}
-        for row in rows:
+        for i, row in enumerate(rows):
+            if i and a.sleep:
+                time.sleep(a.sleep)
             p = {"id": row["id"], "task": task, "split": row["split"], "input": {"file": f"{task}", "id": row["id"], "user": row["user"]},
                  "output": None, "latencyMs": None, "error": None}
             t0 = time.perf_counter()

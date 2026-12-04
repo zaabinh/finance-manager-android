@@ -8,7 +8,7 @@ EVAL = Path(__file__).resolve().parents[1] / "eval"
 FILES = ["voice/dev", "voice/holdout", "chat/dev", "chat/holdout", "chat/security", "receipt/manifest"]
 
 
-def setup(tmp_path):
+def make_dataset(tmp_path):
     for f in FILES:
         (tmp_path / f).parent.mkdir(exist_ok=True)
         shutil.copy(EVAL / (f + ".jsonl"), tmp_path / (f + ".jsonl"))
@@ -28,14 +28,14 @@ def snap(tmp_path):
 
 
 def test_dry_run_changes_nothing(tmp_path):
-    rows = setup(tmp_path)
+    rows = make_dataset(tmp_path)
     before = snap(tmp_path)
     r = run(tmp_path, {"voice_dev": {rows[0]["id"]: {"mark": "ok", "note": "", "at": "2026-12-04T09:28:37.555Z"}}})
     assert r.returncode == 0 and snap(tmp_path) == before and "dry run" in r.stdout
 
 
 def test_write_ok_bad_unknown(tmp_path):
-    rows = setup(tmp_path)
+    rows = make_dataset(tmp_path)
     a, b, c = rows[0]["id"], rows[1]["id"], rows[2]["id"]
     # 17:30Z on Dec 4 is already Dec 5 in +07
     ok = {"mark": "ok", "note": "", "at": "2026-12-04T17:30:00Z"}

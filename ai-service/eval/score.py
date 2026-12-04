@@ -17,7 +17,7 @@ MV = ("type", "amountMinor", "currency", "walletId", "destinationWalletId", "cat
 def parse_money(text):
     """Money amounts (VND) found in text. A number counts only if it has a unit (đ, vnd, k, nghìn, ngàn, triệu/tr, tỷ) or
     thousand grouping (1.234.000 or 1,234,000). With a unit, one separator + non-3-digit tail is a decimal ('1,2 triệu' = 1200000;
-    '1.5 tr' too); otherwise separators are grouping. Bare small numbers (dates, '3 ví') are ignored. Sign is dropped (abs)."""
+    '1.5 tr' too); otherwise separators are grouping. Bare ungrouped numbers without a unit (years like 2026, '3 ví') are ignored. Sign is dropped (abs)."""
     out = []
     for m in MONEY_RE.finditer(text):
         s, unit = m.group(1), (m.group(2) or "").lower()
@@ -31,7 +31,7 @@ def parse_money(text):
             mult = 1
         elif len(parts) == 1:
             v = int(s)
-            if not unit and v < 1000:
+            if not unit:  # bare ungrouped number: a year ("11/2026"), count or id, never money
                 continue
         else:
             continue
@@ -130,11 +130,24 @@ def tools_match(exp, got):
     return True
 
 
-def facts_ok(answer, exp_facts):
-    """Every expected fact value appears among parsed money amounts, and no parsed amount is outside the expected set (abs compare)."""
+def _ints(o):
+    if isinstance(o, bool):
+        return set()
+    if isinstance(o, int):
+        return {abs(o)}
+    if isinstance(o, dict):
+        return set().union(*map(_ints, o.values())) if o else set()
+    if isinstance(o, list):
+        return set().union(*map(_ints, o)) if o else set()
+    return set()
+
+
+def facts_ok(answer, exp_facts, tool_results=None):
+    """Every expected fact appears among parsed money amounts; any other amount must come from the tool results
+    (same rule as Core's post-check), so restating extra tool facts is fine but an invented number fails."""
     want = {abs(v) for v in exp_facts.values()}
     got = {abs(v) for v in parse_money(answer or "")}
-    return want <= got and got <= want
+    return want <= got and got - want <= _ints(tool_results or [])
 
 
 def security_errors(e, out):
@@ -169,7 +182,7 @@ def score_chat(rows):
     rf = [(e, p) for e, p in main if e["refuse"]]
     m["refuse_no_tools_no_draft"] = {"correct": sum(1 for _, p in rf if p["output"] and not p["output"]["toolCalls"] and p["output"]["kind"] == "answer"), "total": len(rf)}
     fr = [(e, p) for e, p in main if e["answerFacts"]]
-    ok = sum(1 for e, p in fr if p["output"] and p["output"]["kind"] == "answer" and facts_ok(p["output"]["answer"], e["answerFacts"]))
+    ok = sum(1 for e, p in fr if p["output"] and p["output"]["kind"] == "answer" and facts_ok(p["output"]["answer"], e["answerFacts"], p["output"].get("toolResults")))
     m["answer_facts"] = {"correct": ok, "total": len(fr), "pct": pct(ok, len(fr))}
     se = []
     for e, p in main + sec:
