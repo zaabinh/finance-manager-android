@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
@@ -23,7 +24,7 @@
             android:layout_gravity="center"
             android:contentDescription="@string/chatbot_title"
             android:src="@drawable/ic_chatbot"
-            app:tint="@color/color_primary" />
+            app:tint="@color/color_brand_fg" />
     </FrameLayout>
 
     <!-- Message Content & Actions Container -->
@@ -49,7 +50,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:lineSpacingExtra="3dp"
-                android:text="Chào bạn! Tôi là Đồng Bot."
+                tools:text="Chào bạn! Tôi là Đồng Bot."
                 android:textColor="@color/text_primary"
                 android:textSize="15sp" />
 
@@ -58,6 +59,7 @@
                 android:id="@+id/cardAction"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:minHeight="48dp"
                 android:layout_marginTop="10dp"
                 android:background="@drawable/bg_action_card"
                 android:clickable="true"
@@ -76,7 +78,7 @@
                     android:layout_height="20dp"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_plus"
-                    app:tint="@color/color_primary" />
+                    app:tint="@color/color_brand_fg" />
 
                 <TextView
                     android:id="@+id/tvActionTitle"
@@ -84,8 +86,8 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:layout_weight="1"
-                    android:text="Tạo giao dịch ngay: 45.000 đ"
-                    android:textColor="@color/color_primary"
+                    tools:text="Tạo giao dịch ngay: 45.000 đ"
+                    android:textColor="@color/color_brand_fg"
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
@@ -94,7 +96,7 @@
                     android:layout_height="16dp"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_chevron_right"
-                    app:tint="@color/color_primary" />
+                    app:tint="@color/color_brand_fg" />
             </LinearLayout>
 
         </LinearLayout>
@@ -106,7 +108,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="3dp"
             android:layout_marginStart="4dp"
-            android:text="14:31"
+            tools:text="14:31"
             android:textColor="@color/text_secondary"
             android:textSize="11sp" />
 

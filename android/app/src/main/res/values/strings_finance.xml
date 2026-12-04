@@ -7,6 +7,8 @@
     <string name="finance_loading_value">—</string>
     <string name="finance_conflict">Dữ liệu đã thay đổi hoặc bị trùng. Hãy tải lại và kiểm tra trước khi lưu.</string>
     <string name="finance_amount_error">Nhập số tiền VND nguyên từ 1 đến 999.999.999.999 đ.</string>
+    <string name="finance_amount_paste_invalid">Chỉ hỗ trợ số nguyên VND (không nhập số âm, thập phân hoặc vượt 12 chữ số).</string>
+    <string name="finance_amount_overflow">Số tiền tối đa là 999.999.999.999 đ.</string>
     <string name="finance_category_error">Chọn danh mục phù hợp với loại giao dịch.</string>
     <string name="finance_wallet_error">Hãy chọn hoặc thêm ví trước khi lưu.</string>
     <string name="finance_duplicate_budget">Danh mục này đã có ngân sách trong tháng đã chọn.</string>

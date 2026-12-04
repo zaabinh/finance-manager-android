@@ -16,6 +16,9 @@
     <string name="transaction_filters_label">Lọc theo loại giao dịch</string>
     <string name="transaction_month_format">Tháng %1$s</string>
     <string name="transaction_change_month">Đổi tháng</string>
+    <string name="transaction_prev_month_desc">Tháng trước</string>
+    <string name="transaction_next_month_desc">Tháng sau</string>
+    <string name="transaction_loaded_count">Đang hiển thị %1$d giao dịch</string>
     <string name="transaction_month_summary">Chi %1$s · Thu %2$s</string>
     <string name="transaction_summary_excludes_transfer">Không gồm chuyển tiền giữa các ví</string>
     <string name="transaction_group_today">Hôm nay · %1$s</string>
@@ -53,6 +56,12 @@
     <string name="transaction_field_payee">cửa hàng</string>
     <string name="transaction_field_type">loại giao dịch</string>
     <string name="transaction_save_failed_toast">Không lưu được. Nội dung bạn nhập vẫn được giữ.</string>
+    <string name="transaction_refresh">Làm mới</string>
+    <string name="transaction_filter_sheet_title">Lọc giao dịch</string>
+    <string name="transaction_filter_picker_wallet">Lọc theo ví</string>
+    <string name="transaction_filter_picker_category">Lọc theo danh mục</string>
+    <string name="transaction_filter_picker_clear">Xóa tất cả bộ lọc</string>
+    <string name="transaction_repeat_similar">Ghi lại giao dịch tương tự</string>
 
     <!-- Bottom navigation (643:2498) -->
     <string name="nav_home">Trang chủ</string>
@@ -72,6 +81,7 @@
     <string name="currency_symbol">đ</string>
     <string name="transaction_amount_error">Số tiền phải lớn hơn 0 đ</string>
     <string name="transaction_category_label">Danh mục</string>
+    <string name="transaction_category_quick_label">Chọn nhanh danh mục</string>
     <string name="transaction_category_placeholder">Chọn danh mục</string>
     <string name="transaction_wallet_label">Ví</string>
     <string name="transaction_wallet_placeholder">Chọn ví</string>
@@ -127,6 +137,7 @@
     <string name="receipt_category_suggested_label">Danh mục (gợi ý)</string>
     <string name="receipt_date_suggested_label">Thời gian (gợi ý)</string>
     <string name="receipt_wallet_suggested_label">Ví thanh toán (gợi ý)</string>
+    <string name="receipt_wallet_uncertain_label">Ví thanh toán (chưa chọn)</string>
     <string name="receipt_skipped">Đã bỏ qua hóa đơn này</string>
     <string name="receipt_confirm_save">Xác nhận &amp; lưu</string>
     <string name="receipt_add_more">Chụp thêm hóa đơn</string>
@@ -136,4 +147,8 @@
     <string name="receipt_retake">Chụp lại</string>
     <string name="receipt_manual_entry">Nhập tay thay thế</string>
     <string name="picker_add_wallet">+ Thêm ví mới</string>
+    <string name="ocr_camera_align_hint">Căn hóa đơn vuông góc trong khung</string>
+    <string name="ocr_flash_on_desc">Tắt đèn flash</string>
+    <string name="ocr_flash_off_desc">Bật đèn flash</string>
+    <string name="ocr_flash_unsupported">Thiết bị không hỗ trợ đèn flash</string>
 </resources>

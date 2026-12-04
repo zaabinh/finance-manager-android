@@ -44,6 +44,7 @@
 
     <!-- Change Password Screen -->
     <string name="change_password_title">Đổi mật khẩu</string>
+    <string name="change_password_subtitle">Tạo mật khẩu mới an toàn cho tài khoản của bạn</string>
     <string name="label_reset_otp">Mã OTP xác thực</string>
     <string name="hint_reset_otp">Nhập mã OTP</string>
     <string name="label_enter_new_password">Nhập mật khẩu mới</string>
@@ -83,4 +84,7 @@
     <string name="verify_resend_sending">Đang gửi lại email xác nhận...</string>
     <string name="verify_resend_sent">Mã xác nhận đã được gửi! Vui lòng kiểm tra email.</string>
     <string name="verify_resend_failed">Không thể gửi email xác nhận. Vui lòng thử lại.</string>
+    <string name="password_show_desc">Hiện mật khẩu</string>
+    <string name="password_hide_desc">Ẩn mật khẩu</string>
+    <string name="password_strength_initial">Độ mạnh mật khẩu: 0%</string>
 </resources>

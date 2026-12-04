@@ -59,14 +59,14 @@
     <style name="TextAppearance.App.Caption">
         <item name="android:textSize">@dimen/text_size_caption</item>
         <item name="android:textStyle">normal</item>
-        <item name="android:textColor">@color/text_disabled</item>
+        <item name="android:textColor">@color/text_secondary</item>
     </style>
 
     <!-- Button 14sp SemiBold -->
     <style name="TextAppearance.App.Button">
         <item name="android:textSize">@dimen/text_size_button</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:textColor">@color/color_primary</item>
+        <item name="android:textColor">@color/color_brand_fg</item>
     </style>
 
     <!-- ===== Widget styles from Figma v2 (P2 Button 185:802, Input 47:150, Feedback/Inline 628:2683) ===== -->
@@ -292,6 +292,7 @@
         <item name="android:layout_width">@dimen/icon_size_default</item>
         <item name="android:layout_height">@dimen/icon_size_default</item>
         <item name="android:layout_marginEnd">@dimen/spacing_8</item>
+        <item name="android:contentDescription">@null</item>
         <item name="android:importantForAccessibility">no</item>
         <item name="tint">@color/text_secondary</item>
     </style>
@@ -333,6 +334,7 @@
         <item name="android:layout_height">@dimen/icon_size_default</item>
         <item name="android:layout_marginStart">@dimen/spacing_8</item>
         <item name="android:src">@drawable/ic_chevron_down</item>
+        <item name="android:contentDescription">@null</item>
         <item name="android:importantForAccessibility">no</item>
     </style>
 
@@ -385,6 +387,7 @@
         <item name="android:layout_width">@dimen/icon_small_size</item>
         <item name="android:layout_height">@dimen/icon_small_size</item>
         <item name="android:layout_marginEnd">@dimen/spacing_8</item>
+        <item name="android:contentDescription">@null</item>
         <item name="android:importantForAccessibility">no</item>
     </style>
 

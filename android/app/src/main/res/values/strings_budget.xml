@@ -40,4 +40,11 @@
     <string name="budget_archived_edit">Ngân sách này đã bị xóa nên không thể sửa. Hãy tải lại danh sách.</string>
     <string name="budget_category_exists">Danh mục này đã có ngân sách trong tháng.</string>
     <string name="budget_month_label">Tháng %1$d/%2$s</string>
+    <string name="budget_tab_category">Theo danh mục</string>
+    <string name="budget_tab_monthly">Theo tháng</string>
+    <string name="budget_section_category">Ngân sách danh mục · %1$s</string>
+    <string name="budget_section_monthly">Tất cả ngân sách tháng</string>
+    <string name="budget_type_monthly_meta">Ngân sách tháng · %1$s</string>
+    <string name="budget_type_category_meta">Danh mục · %1$s</string>
+    <string name="budget_summary_tap_hint">Xem chi tiết ›</string>
 </resources>

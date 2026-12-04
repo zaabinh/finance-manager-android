@@ -38,7 +38,7 @@
                 app:cardBackgroundColor="@color/bg_card_surface"
                 app:cardCornerRadius="@dimen/radius_card"
                 app:cardElevation="0dp"
-                app:strokeColor="@color/neutral_border"
+                app:strokeColor="@color/divider_light"
                 app:strokeWidth="@dimen/divider_height">
 
                 <FrameLayout
@@ -67,6 +67,8 @@
                             android:layout_width="14dp"
                             android:layout_height="14dp"
                             android:layout_marginEnd="4dp"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
                             android:src="@drawable/ic_search"
                             app:tint="@color/text_primary" />
 

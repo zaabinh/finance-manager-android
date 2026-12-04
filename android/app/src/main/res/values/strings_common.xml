@@ -69,4 +69,8 @@
     <string name="nav_report_label">Lịch sử</string>
     <string name="nav_budget_label">Ngân sách</string>
     <string name="nav_setting_label">Cài đặt</string>
+    <string name="nav_add_transaction_desc">Thêm giao dịch</string>
+    <string name="nav_close_menu_desc">Đóng menu thêm giao dịch</string>
+    <string name="action_back_desc">Quay lại</string>
+    <string name="ocr_flash_toggle_desc">Bật hoặc tắt đèn flash</string>
 </resources>

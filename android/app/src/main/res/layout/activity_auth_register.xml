@@ -149,7 +149,7 @@
                         android:layout_alignParentEnd="true"
                         android:layout_centerVertical="true"
                         android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="@string/label_password"
+                        android:contentDescription="@string/password_show_desc"
                         android:padding="12dp"
                         android:src="@drawable/ic_eye_close" />
                 </RelativeLayout>
@@ -166,7 +166,7 @@
                         android:id="@+id/tvPasswordStrengthLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Độ mạnh mật khẩu: 0%"
+                        android:text="@string/password_strength_initial"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -270,7 +270,7 @@
                         android:layout_alignParentEnd="true"
                         android:layout_centerVertical="true"
                         android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="@string/label_confirm_password"
+                        android:contentDescription="@string/password_show_desc"
                         android:padding="12dp"
                         android:src="@drawable/ic_eye_close" />
                 </RelativeLayout>
@@ -280,12 +280,43 @@
                     android:id="@+id/cbTerms"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target_min"
                     android:layout_marginTop="@dimen/spacing_12"
                     android:button="@drawable/selector_checkbox"
                     android:checked="false"
                     android:paddingStart="@dimen/spacing_8"
+                    android:paddingEnd="0dp"
                     android:text="@string/checkbox_terms_policies"
                     android:textAppearance="@style/TextAppearance.App.BodySecondary" />
+
+                <TextView
+                    android:id="@+id/tvTermsError"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityLiveRegion="polite"
+                    android:text="@string/error_agree_terms"
+                    android:textColor="@color/status_error"
+                    android:textSize="@dimen/text_size_body_secondary"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/feedbackRegisterError"
+                    style="@style/Widget.App.FeedbackInline.Error"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_12"
+                    android:accessibilityLiveRegion="polite"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <ImageView
+                        style="@style/Widget.App.FeedbackInline.Icon"
+                        android:src="@drawable/ic_circle_alert" />
+
+                    <TextView
+                        android:id="@+id/tvRegisterErrorMessage"
+                        style="@style/Widget.App.FeedbackInline.Message" />
+                </LinearLayout>
 
                 <!-- Register Button Container -->
                 <androidx.constraintlayout.widget.ConstraintLayout
@@ -342,8 +373,10 @@
                 android:id="@+id/tvSignIn"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:minHeight="@dimen/touch_target_min"
+                android:gravity="center"
                 android:background="?attr/selectableItemBackground"
-                android:padding="@dimen/spacing_4"
+                android:paddingHorizontal="@dimen/spacing_8"
                 android:text="@string/action_sign_in"
                 android:textAppearance="@style/TextAppearance.App.Button" />
         </LinearLayout>

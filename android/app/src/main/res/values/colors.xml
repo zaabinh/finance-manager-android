@@ -66,6 +66,7 @@
     <!-- Theme Core Colors -->
     <color name="color_primary">@color/green_brand_700</color>
     <color name="color_primary_pressed">@color/green_brand_800</color>
+    <color name="color_brand_fg">@color/green_brand_700</color>
     <color name="color_accent">@color/green_accent_500</color>
 
     <!-- Backgrounds & Surfaces -->

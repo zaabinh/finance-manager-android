@@ -72,7 +72,7 @@
                 android:padding="@dimen/spacing_12"
                 android:text="@string/voice_help_formula_desc"
                 android:textAppearance="@style/TextAppearance.App.BodyPrimary"
-                android:textColor="@color/color_primary"
+                android:textColor="@color/color_brand_fg"
                 android:textStyle="bold" />
 
             <!-- Section 2: Real Examples -->

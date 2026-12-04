@@ -38,7 +38,7 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
                 android:focusable="true"
-                android:contentDescription="@null"
+                android:contentDescription="@string/action_back"
                 android:padding="@dimen/spacing_12"
                 android:src="@drawable/ic_arrow_back"
                 app:tint="@color/text_primary" />
@@ -67,8 +67,8 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Bước 2/3"
-                android:textColor="@color/color_primary"
+                android:text="@string/step_2_3"
+                android:textColor="@color/color_brand_fg"
                 android:textSize="@dimen/text_size_body_secondary"
                 android:textStyle="bold" />
 
@@ -162,7 +162,7 @@
                             android:contentDescription="@null"
                             android:padding="@dimen/spacing_8"
                             android:src="@drawable/ic_bell"
-                            app:tint="@color/color_primary" />
+                            app:tint="@color/color_brand_fg" />
 
                         <LinearLayout
                             android:layout_width="0dp"
@@ -279,8 +279,8 @@
                             android:id="@+id/tvReminderTime"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="20:00"
-                            android:textColor="@color/color_primary"
+                            android:text="@string/notif_time_default"
+                            android:textColor="@color/color_brand_fg"
                             android:textSize="@dimen/text_size_title_section"
                             android:textStyle="bold" />
 
@@ -290,7 +290,7 @@
                             android:layout_marginStart="@dimen/spacing_8"
                             android:contentDescription="@null"
                             android:src="@drawable/ic_chevron_right"
-                            app:tint="@color/color_primary" />
+                            app:tint="@color/color_brand_fg" />
 
                     </LinearLayout>
 
@@ -366,8 +366,8 @@
                             android:id="@+id/tvBudgetThreshold"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="80%"
-                            android:textColor="@color/color_primary"
+                            android:text="@string/notif_threshold_default"
+                            android:textColor="@color/color_brand_fg"
                             android:textSize="@dimen/text_size_body_primary"
                             android:textStyle="bold" />
 
@@ -428,7 +428,7 @@
             android:background="?attr/selectableItemBackground"
             android:clickable="true"
             android:focusable="true"
-            android:minHeight="40dp"
+            android:minHeight="48dp"
             android:gravity="center"
             android:paddingHorizontal="@dimen/spacing_16"
             android:text="@string/btn_later"

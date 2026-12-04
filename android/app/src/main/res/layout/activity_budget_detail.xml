@@ -55,6 +55,9 @@
                         android:id="@+id/tvDetailPercentage"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:background="@drawable/bg_badge_neutral"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="4dp"
                         android:textAppearance="@style/TextAppearance.App.Label"
                         android:textColor="@color/text_secondary"
                         tools:text="65%" />
@@ -71,6 +74,7 @@
 
                 <TextView
                     android:id="@+id/tvDetailLimitAmount"
+                    style="@style/Widget.App.TextView.Amount"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/spacing_4"
@@ -135,7 +139,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_12"
-                android:text="@string/budget_view_history" />
+                android:text="@string/budget_view_history"
+                app:icon="@drawable/ic_nav_history"
+                app:iconGravity="textStart" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 

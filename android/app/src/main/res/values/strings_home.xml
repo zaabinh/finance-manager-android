@@ -30,7 +30,7 @@
     <string name="quick_action_record">Ghi giao dịch</string>
     <string name="quick_action_add_wallet">Thêm Ví</string>
     <string name="quick_action_scan">Quét hóa đơn</string>
-    <string name="quick_action_report">Báo cáo</string>
+    <string name="quick_action_report">Phân tích</string>
     <string name="status_in_budget">Trong hạn mức</string>
     <string name="sample_budget_usage">Đã chi 3.245.000 đ / 6.800.000 đ</string>
     <string name="sample_budget_remaining">Còn lại 3.555.000 đ - đã dùng 48%</string>
@@ -52,4 +52,18 @@
     <string name="greeting_default">Chào bạn</string>
     <string name="home_amount_placeholder">–</string>
     <string name="home_budget_title">Ngân sách tháng này</string>
+    <string name="home_show_balance_desc">Hiện số dư</string>
+    <string name="home_hide_balance_desc">Ẩn số dư</string>
+    <string name="home_balance_hidden_desc">Số dư đang được ẩn</string>
+    <string name="home_monthly_flow_format">Tháng này · Thu %1$s · Chi %2$s</string>
+    <string name="home_monthly_flow_hidden">Tháng này · Thu %1$s · Chi %1$s</string>
+    <string name="home_manage_wallets">Quản lý &gt;</string>
+    <string name="home_wallets_empty">Chưa có ví nào. Tạo ví đầu tiên để bắt đầu theo dõi số dư.</string>
+    <string name="home_wallets_load_error">Không tải được danh sách ví.</string>
+    <string name="home_recent_title">Giao dịch gần đây</string>
+    <string name="home_recent_empty">Chưa có giao dịch thu chi nào trong tháng này.</string>
+    <string name="home_recent_record_first">Ghi giao dịch đầu tiên</string>
+    <string name="home_quick_transfer">Chuyển tiền</string>
+    <string name="home_budget_warning_count">%1$d danh mục sắp đạt hạn mức</string>
+    <string name="home_budget_exceeded_count">%1$d danh mục đã vượt hạn mức</string>
 </resources>

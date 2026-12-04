@@ -16,8 +16,8 @@
     <string name="setup_welcome_slogan_part3"> bộ. </string>
     <string name="setup_welcome_slogan_part4">Đồng</string>
     <string name="setup_welcome_slogan_part5"> hành.</string>
-    <!-- Each "Đồng" bold brand green (color/text/brand) as in Figma 718:11739 -->
-    <string name="setup_welcome_title"><b><font fgcolor="#FF246B43">Đồng</font></b> tiền. <b><font fgcolor="#FF246B43">Đồng</font></b> bộ. <b><font fgcolor="#FF246B43">Đồng</font></b> hành.</string>
+    <!-- Each "Đồng" bold brand green (styled dynamically via color_brand_fg for day/night) -->
+    <string name="setup_welcome_title">Đồng tiền. Đồng bộ. Đồng hành.</string>
     <string name="setup_welcome_subtitle">Một cách đơn giản hơn\nđể quản lý tài chính cá nhân</string>
 
     <!-- Basic Info Screen -->

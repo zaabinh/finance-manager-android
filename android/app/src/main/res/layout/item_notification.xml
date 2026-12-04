@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="@dimen/spacing_12"
@@ -41,7 +42,7 @@
             android:id="@+id/tvNotifTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Vượt hạn mức Mua sắm"
+            tools:text="Vượt hạn mức Mua sắm"
             android:textColor="@color/text_primary"
             android:textSize="@dimen/text_size_body_primary"
             android:textStyle="bold" />
@@ -71,9 +72,9 @@
                 android:background="@drawable/bg_chip"
                 android:paddingHorizontal="6dp"
                 android:paddingVertical="2dp"
-                android:text="18:31"
+                tools:text="18:31"
                 android:textColor="@color/text_secondary"
-                android:textSize="10sp"
+                android:textSize="@dimen/text_size_caption"
                 android:textStyle="bold" />
 
             <TextView
@@ -81,7 +82,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/spacing_8"
-                android:text="+300.000 đ"
+                tools:text="+300.000 đ"
                 android:textColor="@color/status_success"
                 android:textSize="@dimen/text_size_body_secondary"
                 android:textStyle="bold" />

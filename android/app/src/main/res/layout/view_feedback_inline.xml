@@ -42,7 +42,7 @@
             android:minHeight="@dimen/touch_target_min"
             android:gravity="center_vertical"
             android:textAppearance="@style/TextAppearance.App.Label"
-            android:textColor="@color/color_primary"
+            android:textColor="@color/color_brand_fg"
             android:visibility="gone"
             tools:text="Xem chi tiết"
             tools:visibility="visible" />

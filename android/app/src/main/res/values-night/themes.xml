@@ -9,17 +9,17 @@
         <item name="colorAccent">@color/color_accent</item>
 
         <!-- Background & Surface (Đảo ngược màu nền cho Dark Mode) -->
-        <item name="android:windowBackground">@color/neutral_text_900</item>
-        <item name="colorSurface">#26332B</item>
-        <item name="colorSurfaceVariant">#1C5636</item>
+        <item name="android:windowBackground">@color/bg_app_canvas</item>
+        <item name="colorSurface">@color/bg_card_surface</item>
+        <item name="colorSurfaceVariant">@color/bg_surface_secondary</item>
 
         <!-- Status & System Bars -->
-        <item name="android:statusBarColor">@color/neutral_text_900</item>
+        <item name="android:statusBarColor">@color/bg_app_canvas</item>
         <item name="android:windowLightStatusBar">false</item>
 
         <!-- Default Text Colors -->
-        <item name="android:textColorPrimary">@color/neutral_surface</item>
-        <item name="android:textColorSecondary">@color/neutral_border</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
     </style>
 
     <style name="Theme.Fintrack" parent="Base.Theme.Fintrack" />

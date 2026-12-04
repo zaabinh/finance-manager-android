@@ -41,4 +41,13 @@ public class MoneyFormatTest {
         assertTrue(MoneyFormat.suggestions("0").isEmpty());
         assertTrue(MoneyFormat.suggestions(null).isEmpty());
     }
+    @Test public void rejectsAmbiguousOrOverflowInsertions() {
+        assertEquals(MoneyFormat.InputIssue.INVALID_CHARACTERS, MoneyFormat.validateInsertion("1,5", "", 0, 0));
+        assertEquals(MoneyFormat.InputIssue.INVALID_CHARACTERS, MoneyFormat.validateInsertion("-500", "", 0, 0));
+        assertEquals(MoneyFormat.InputIssue.INVALID_CHARACTERS, MoneyFormat.validateInsertion("abc", "100", 3, 3));
+        assertEquals(MoneyFormat.InputIssue.OVERFLOW, MoneyFormat.validateInsertion("9999999999999", "", 0, 0));
+        assertEquals(MoneyFormat.InputIssue.OVERFLOW, MoneyFormat.validateInsertion("0", "999.999.999.999", 15, 15));
+        assertEquals(MoneyFormat.InputIssue.NONE, MoneyFormat.validateInsertion("1.000.000", "", 0, 0));
+        assertEquals(MoneyFormat.InputIssue.NONE, MoneyFormat.validateInsertion("125000", "95.000", 0, 6));
+    }
 }

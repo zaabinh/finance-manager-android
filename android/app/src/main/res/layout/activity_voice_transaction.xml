@@ -74,7 +74,7 @@
                         android:layout_marginTop="@dimen/spacing_4"
                         android:text="@string/voice_rotating_hint_1"
                         android:textAppearance="@style/TextAppearance.App.BodySecondary"
-                        android:textColor="@color/color_primary" />
+                        android:textColor="@color/color_brand_fg" />
                 </LinearLayout>
 
                 <!-- Voice Status Visualizer Section -->
@@ -401,8 +401,9 @@
                                 android:id="@+id/ivConversationalIcon"
                                 android:layout_width="20dp"
                                 android:layout_height="20dp"
+                                android:contentDescription="@null"
                                 android:src="@drawable/ic_mic"
-                                app:tint="@color/color_primary" />
+                                app:tint="@color/color_brand_fg" />
 
                             <TextView
                                 android:id="@+id/tvConversationalQuestion"
@@ -410,9 +411,9 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="@dimen/spacing_8"
                                 android:layout_weight="1"
-                                android:text="Bạn đã chi bao nhiêu cho 'Ăn sáng'?"
+                                tools:text="Bạn đã chi bao nhiêu cho 'Ăn sáng'?"
                                 android:textAppearance="@style/TextAppearance.App.BodyPrimary"
-                                android:textColor="@color/color_primary"
+                                android:textColor="@color/color_brand_fg"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
@@ -421,7 +422,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_4"
-                            android:text="Chạm nút dưới để nói số tiền (vd: '35 nghìn', '50k') hoặc chọn số tiền nhanh bên dưới:"
+                            tools:text="Chạm nút dưới để nói số tiền (vd: '35 nghìn', '50k') hoặc chọn số tiền nhanh bên dưới:"
                             android:textAppearance="@style/TextAppearance.App.BodySecondary"
                             android:textColor="@color/text_secondary" />
 
@@ -429,7 +430,8 @@
                             android:id="@+id/btnSpeakSupplement"
                             style="@style/Widget.App.Button.Secondary"
                             android:layout_width="wrap_content"
-                            android:layout_height="36dp"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp"
                             android:layout_marginTop="@dimen/spacing_8"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
@@ -438,7 +440,7 @@
                             android:textAppearance="@style/TextAppearance.App.BodySecondary"
                             app:icon="@drawable/ic_mic"
                             app:iconSize="16dp"
-                            app:iconTint="@color/color_primary" />
+                            app:iconTint="@color/color_brand_fg" />
                     </LinearLayout>
 
                     <!-- Type Selector (Chi tiêu, Thu nhập, Chuyển khoản) -->
@@ -484,7 +486,7 @@
                         android:layout_height="@dimen/input_min_height"
                         android:layout_marginTop="@dimen/spacing_4"
                         android:background="@drawable/bg_input_field"
-                        android:hint="0"
+                        android:hint="@string/transaction_amount_hint"
                         android:importantForAutofill="no"
                         android:inputType="number"
                         android:paddingHorizontal="@dimen/spacing_12"
@@ -500,7 +502,7 @@
                         android:layout_marginTop="@dimen/spacing_4"
                         android:text="@string/voice_amount_missing_notice"
                         android:textAppearance="@style/TextAppearance.App.BodySecondary"
-                        android:textColor="@color/color_primary"
+                        android:textColor="@color/color_brand_fg"
                         android:visibility="gone"
                         tools:visibility="visible" />
 
@@ -573,7 +575,7 @@
                                 android:paddingVertical="@dimen/spacing_4"
                                 android:text="@string/voice_chip_preset_50k"
                                 android:textAppearance="@style/TextAppearance.App.BodySecondary"
-                                android:textColor="@color/color_primary"
+                                android:textColor="@color/color_brand_fg"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -701,7 +703,7 @@
                                 android:paddingVertical="@dimen/spacing_4"
                                 android:text="@string/voice_chip_add_000"
                                 android:textAppearance="@style/TextAppearance.App.BodySecondary"
-                                android:textColor="@color/color_primary" />
+                                android:textColor="@color/color_brand_fg" />
 
                             <TextView
                                 android:id="@+id/chipRemove0"
@@ -790,11 +792,13 @@
                                 android:id="@+id/chipCategory1"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:minHeight="@dimen/touch_target_min"
+                                android:gravity="center"
                                 android:background="@drawable/bg_chip_outline"
                                 android:clickable="true"
                                 android:focusable="true"
                                 android:paddingHorizontal="@dimen/spacing_12"
-                                android:paddingVertical="@dimen/spacing_4"
+                                android:paddingVertical="@dimen/spacing_8"
                                 android:textAppearance="@style/TextAppearance.App.BodySecondary"
                                 android:textColor="@color/text_primary"
                                 android:visibility="gone"
@@ -805,12 +809,14 @@
                                 android:id="@+id/chipCategory2"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:minHeight="@dimen/touch_target_min"
+                                android:gravity="center"
                                 android:layout_marginStart="@dimen/spacing_8"
                                 android:background="@drawable/bg_chip_outline"
                                 android:clickable="true"
                                 android:focusable="true"
                                 android:paddingHorizontal="@dimen/spacing_12"
-                                android:paddingVertical="@dimen/spacing_4"
+                                android:paddingVertical="@dimen/spacing_8"
                                 android:textAppearance="@style/TextAppearance.App.BodySecondary"
                                 android:textColor="@color/text_primary"
                                 android:visibility="gone"
@@ -821,12 +827,14 @@
                                 android:id="@+id/chipCategory3"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:minHeight="@dimen/touch_target_min"
+                                android:gravity="center"
                                 android:layout_marginStart="@dimen/spacing_8"
                                 android:background="@drawable/bg_chip_outline"
                                 android:clickable="true"
                                 android:focusable="true"
                                 android:paddingHorizontal="@dimen/spacing_12"
-                                android:paddingVertical="@dimen/spacing_4"
+                                android:paddingVertical="@dimen/spacing_8"
                                 android:textAppearance="@style/TextAppearance.App.BodySecondary"
                                 android:textColor="@color/text_primary"
                                 android:visibility="gone"
@@ -922,7 +930,7 @@
                         android:gravity="center"
                         android:text="@string/voice_autosave_notice"
                         android:textAppearance="@style/TextAppearance.App.BodySecondary"
-                        android:textColor="@color/color_primary"
+                        android:textColor="@color/color_brand_fg"
                         android:visibility="gone"
                         tools:visibility="visible" />
 

@@ -33,12 +33,15 @@
 
             <ImageView
                 android:id="@+id/ivBack"
-                android:layout_width="@dimen/icon_back_size"
-                android:layout_height="@dimen/icon_back_size"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@null"
-                android:padding="@dimen/spacing_4"
-                android:src="@drawable/ic_arrow_back" />
+                android:clickable="true"
+                android:contentDescription="@string/action_back"
+                android:focusable="true"
+                android:padding="@dimen/spacing_12"
+                android:src="@drawable/ic_arrow_back"
+                app:tint="@color/text_primary" />
 
             <TextView
                 android:id="@+id/tvHeaderTitle"
@@ -63,8 +66,8 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Bước 3/3"
-                android:textColor="@color/color_primary"
+                android:text="@string/step_3_3"
+                android:textColor="@color/color_brand_fg"
                 android:textSize="@dimen/text_size_body_secondary"
                 android:textStyle="bold" />
 
@@ -151,7 +154,7 @@
                         android:contentDescription="@null"
                         android:padding="@dimen/spacing_8"
                         android:src="@drawable/ic_cash"
-                        app:tint="@color/color_primary" />
+                        app:tint="@color/color_brand_fg" />
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -208,7 +211,7 @@
                     android:gravity="center_vertical"
                     android:minHeight="48dp"
                     android:text="@string/btn_add_other_wallet"
-                    android:textColor="@color/color_primary"
+                    android:textColor="@color/color_brand_fg"
                     android:textSize="@dimen/text_size_body_primary"
                     android:textStyle="bold" />
 

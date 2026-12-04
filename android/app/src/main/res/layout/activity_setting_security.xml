@@ -18,13 +18,13 @@
 
         <ImageButton
             android:id="@+id/btnBack"
-            android:layout_width="@dimen/icon_back_size"
-            android:layout_height="@dimen/icon_back_size"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@null"
-            android:padding="4dp"
+            android:contentDescription="@string/action_back"
+            android:padding="12dp"
             android:src="@drawable/ic_arrow_back"
             app:tint="@color/text_primary" />
 
@@ -89,20 +89,40 @@
                         android:textSize="@dimen/text_size_caption"
                         android:textStyle="bold" />
 
-                    <EditText
-                        android:id="@+id/etCurrentPassword"
+                    <RelativeLayout
                         android:layout_width="match_parent"
                         android:layout_height="@dimen/input_height"
                         android:layout_marginTop="@dimen/spacing_8"
-                        android:autofillHints="password"
-                        android:background="@drawable/bg_currency_box"
-                        android:hint="Nhập mật khẩu hiện tại"
-                        android:inputType="textPassword"
-                        android:paddingHorizontal="@dimen/spacing_16"
-                        android:singleLine="true"
-                        android:textColor="@color/text_primary"
-                        android:textColorHint="@color/text_hint"
-                        android:textSize="@dimen/text_size_body_primary" />
+                        android:background="@drawable/bg_currency_box">
+
+                        <EditText
+                            android:id="@+id/etCurrentPassword"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:layout_toStartOf="@id/ivToggleCurrentPassword"
+                            android:autofillHints="password"
+                            android:background="@null"
+                            android:hint="@string/security_current_password_hint"
+                            android:inputType="textPassword"
+                            android:paddingStart="@dimen/spacing_16"
+                            android:paddingEnd="@dimen/spacing_8"
+                            android:singleLine="true"
+                            android:textColor="@color/text_primary"
+                            android:textColorHint="@color/text_hint"
+                            android:textSize="@dimen/text_size_body_primary" />
+
+                        <ImageView
+                            android:id="@+id/ivToggleCurrentPassword"
+                            android:layout_width="48dp"
+                            android:layout_height="match_parent"
+                            android:layout_alignParentEnd="true"
+                            android:layout_centerVertical="true"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/password_show_desc"
+                            android:padding="12dp"
+                            android:src="@drawable/ic_eye_close"
+                            app:tint="@color/text_secondary" />
+                    </RelativeLayout>
 
                     <TextView
                         android:layout_width="match_parent"
@@ -113,20 +133,40 @@
                         android:textSize="@dimen/text_size_caption"
                         android:textStyle="bold" />
 
-                    <EditText
-                        android:id="@+id/etNewPassword"
+                    <RelativeLayout
                         android:layout_width="match_parent"
                         android:layout_height="@dimen/input_height"
                         android:layout_marginTop="@dimen/spacing_8"
-                        android:autofillHints="newPassword"
-                        android:background="@drawable/bg_currency_box"
-                        android:hint="Ít nhất 8 ký tự"
-                        android:inputType="textPassword"
-                        android:paddingHorizontal="@dimen/spacing_16"
-                        android:singleLine="true"
-                        android:textColor="@color/text_primary"
-                        android:textColorHint="@color/text_hint"
-                        android:textSize="@dimen/text_size_body_primary" />
+                        android:background="@drawable/bg_currency_box">
+
+                        <EditText
+                            android:id="@+id/etNewPassword"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:layout_toStartOf="@id/ivToggleNewPassword"
+                            android:autofillHints="newPassword"
+                            android:background="@null"
+                            android:hint="@string/security_new_password_hint"
+                            android:inputType="textPassword"
+                            android:paddingStart="@dimen/spacing_16"
+                            android:paddingEnd="@dimen/spacing_8"
+                            android:singleLine="true"
+                            android:textColor="@color/text_primary"
+                            android:textColorHint="@color/text_hint"
+                            android:textSize="@dimen/text_size_body_primary" />
+
+                        <ImageView
+                            android:id="@+id/ivToggleNewPassword"
+                            android:layout_width="48dp"
+                            android:layout_height="match_parent"
+                            android:layout_alignParentEnd="true"
+                            android:layout_centerVertical="true"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/password_show_desc"
+                            android:padding="12dp"
+                            android:src="@drawable/ic_eye_close"
+                            app:tint="@color/text_secondary" />
+                    </RelativeLayout>
 
                     <TextView
                         android:layout_width="match_parent"
@@ -137,20 +177,59 @@
                         android:textSize="@dimen/text_size_caption"
                         android:textStyle="bold" />
 
-                    <EditText
-                        android:id="@+id/etConfirmPassword"
+                    <RelativeLayout
                         android:layout_width="match_parent"
                         android:layout_height="@dimen/input_height"
                         android:layout_marginTop="@dimen/spacing_8"
-                        android:autofillHints="newPassword"
-                        android:background="@drawable/bg_currency_box"
-                        android:hint="Nhập lại mật khẩu mới"
-                        android:inputType="textPassword"
-                        android:paddingHorizontal="@dimen/spacing_16"
-                        android:singleLine="true"
-                        android:textColor="@color/text_primary"
-                        android:textColorHint="@color/text_hint"
-                        android:textSize="@dimen/text_size_body_primary" />
+                        android:background="@drawable/bg_currency_box">
+
+                        <EditText
+                            android:id="@+id/etConfirmPassword"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:layout_toStartOf="@id/ivToggleConfirmPassword"
+                            android:autofillHints="newPassword"
+                            android:background="@null"
+                            android:hint="@string/security_confirm_password_hint"
+                            android:inputType="textPassword"
+                            android:paddingStart="@dimen/spacing_16"
+                            android:paddingEnd="@dimen/spacing_8"
+                            android:singleLine="true"
+                            android:textColor="@color/text_primary"
+                            android:textColorHint="@color/text_hint"
+                            android:textSize="@dimen/text_size_body_primary" />
+
+                        <ImageView
+                            android:id="@+id/ivToggleConfirmPassword"
+                            android:layout_width="48dp"
+                            android:layout_height="match_parent"
+                            android:layout_alignParentEnd="true"
+                            android:layout_centerVertical="true"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/password_show_desc"
+                            android:padding="12dp"
+                            android:src="@drawable/ic_eye_close"
+                            app:tint="@color/text_secondary" />
+                    </RelativeLayout>
+
+                    <LinearLayout
+                        android:id="@+id/feedbackSecurityError"
+                        style="@style/Widget.App.FeedbackInline.Error"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_12"
+                        android:accessibilityLiveRegion="polite"
+                        android:orientation="horizontal"
+                        android:visibility="gone">
+
+                        <ImageView
+                            style="@style/Widget.App.FeedbackInline.Icon"
+                            android:src="@drawable/ic_circle_alert" />
+
+                        <TextView
+                            android:id="@+id/tvSecurityErrorMessage"
+                            style="@style/Widget.App.FeedbackInline.Message" />
+                    </LinearLayout>
 
                     <androidx.appcompat.widget.AppCompatButton
                         android:id="@+id/btnChangePassword"

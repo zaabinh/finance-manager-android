@@ -23,7 +23,20 @@ public class ColorSwatchAdapter extends RecyclerView.Adapter<ColorSwatchAdapter.
         this.colors = colors; this.names = names; this.selected = selected; this.listener = listener;
     }
 
-    public void setSelected(String hex) { selected = hex; notifyDataSetChanged(); }
+    public void setSelected(String hex) {
+        String previous = this.selected;
+        this.selected = hex;
+        notifySelectionChanged(previous, hex);
+    }
+
+    private void notifySelectionChanged(String prevHex, String nextHex) {
+        for (int i = 0; i < colors.size(); i++) {
+            String c = colors.get(i);
+            if ((prevHex != null && c.equalsIgnoreCase(prevHex)) || (nextHex != null && c.equalsIgnoreCase(nextHex))) {
+                notifyItemChanged(i);
+            }
+        }
+    }
 
     @NonNull @Override public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         return new Holder(ItemColorSwatchBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
@@ -37,7 +50,12 @@ public class ColorSwatchAdapter extends RecyclerView.Adapter<ColorSwatchAdapter.
         h.ring.setVisibility(on ? View.VISIBLE : View.GONE);
         h.touch.setContentDescription(position < names.length ? names[position] : hex);
         h.touch.setSelected(on);
-        h.touch.setOnClickListener(v -> { selected = hex; notifyDataSetChanged(); listener.onPick(hex); });
+        h.touch.setOnClickListener(v -> {
+            String prev = selected;
+            selected = hex;
+            notifySelectionChanged(prev, hex);
+            listener.onPick(hex);
+        });
     }
 
     @Override public int getItemCount() { return colors.size(); }

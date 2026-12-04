@@ -58,6 +58,7 @@ public class SettingUserActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivitySettingUserBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.example.fintrack.app.finance.ui.FinanceUi.insets(findViewById(android.R.id.content));
 
         userViewModel = new ViewModelProvider(this, FintrackApplication.container(this).viewModelFactory()).get(UserViewModel.class);
 

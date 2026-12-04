@@ -57,20 +57,26 @@
 
         <ImageView
             android:id="@+id/btnBack"
-            android:layout_width="@dimen/icon_back_size"
-            android:layout_height="@dimen/icon_back_size"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@null"
-            android:padding="4dp"
+            android:contentDescription="@string/action_back_desc"
+            android:padding="12dp"
             android:src="@drawable/ic_arrow_back"
             app:tint="@color/white" />
 
         <TextView
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_centerInParent="true"
+            android:layout_centerVertical="true"
+            android:layout_marginHorizontal="@dimen/spacing_8"
+            android:layout_toStartOf="@id/btnFlash"
+            android:layout_toEndOf="@id/btnBack"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
             android:text="@string/ocr_camera_title"
             android:textColor="@color/white"
             android:textSize="@dimen/text_size_title_section"
@@ -79,13 +85,13 @@
         <!-- Nút bật/tắt đèn Flash -->
         <ImageView
             android:id="@+id/btnFlash"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@null"
-            android:padding="6dp"
+            android:contentDescription="@string/ocr_flash_toggle_desc"
+            android:padding="12dp"
             android:src="@drawable/ic_flash_off"
             app:tint="@color/white" />
     </RelativeLayout>
@@ -121,12 +127,12 @@
                 android:layout_marginEnd="6dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_receipt"
-                app:tint="@color/color_primary" />
+                app:tint="@color/color_brand_fg" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Căn hóa đơn vuông góc trong khung"
+                android:text="@string/ocr_camera_align_hint"
                 android:textColor="@color/text_primary"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -170,6 +176,14 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:text="@string/btn_continue" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPermissionPickGallery"
+            style="@style/Widget.App.Button.Outline"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_8"
+            android:text="@string/receipt_import_library" />
     </LinearLayout>
 
     <!-- Bottom Controls (Shutter Button, Gallery) -->
@@ -201,6 +215,7 @@
             android:layout_height="72dp"
             android:background="@drawable/bg_fab_circle"
             android:clickable="true"
+            android:contentDescription="@string/receipt_import_camera"
             android:elevation="6dp"
             android:focusable="true">
 
@@ -209,7 +224,7 @@
                 android:layout_width="36dp"
                 android:layout_height="36dp"
                 android:layout_gravity="center"
-                android:contentDescription="@string/receipt_import_camera"
+                android:contentDescription="@null"
                 android:src="@drawable/ic_camera"
                 app:tint="@color/white" />
 

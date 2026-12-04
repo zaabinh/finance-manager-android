@@ -5,6 +5,11 @@
     <string name="currency_unit">Đơn vị tiền tệ</string>
     <string name="time_zone">Múi giờ</string>
     <string name="notif_config">Cấu hình thông báo</string>
+    <string name="theme_setting_title">Giao diện</string>
+    <string name="theme_picker_title">Chọn giao diện</string>
+    <string name="theme_mode_system">Theo hệ thống</string>
+    <string name="theme_mode_light">Sáng</string>
+    <string name="theme_mode_dark">Tối</string>
     <string name="sample_user_initials">MA</string>
     <string name="sample_user_email">minh.anh@example.com</string>
     <string name="setting_premium_member">Thành viên Premium</string>
@@ -75,6 +80,9 @@
     <string name="security_deactivated">Đã vô hiệu hóa tài khoản thành công.</string>
     <string name="security_deactivate_failed">Vô hiệu hóa tài khoản thất bại</string>
     <string name="security_current_password_hint">Nhập mật khẩu hiện tại</string>
+    <string name="security_new_password_hint">Ít nhất 8 ký tự</string>
+    <string name="security_confirm_password_hint">Nhập lại mật khẩu mới</string>
+    <string name="notif_threshold_default">80%</string>
     <string name="security_deactivate_title">Xác nhận vô hiệu hóa tài khoản</string>
     <string name="security_deactivate_message">Tài khoản của bạn sẽ bị vô hiệu hóa. Nhập mật khẩu hiện tại để xác nhận:</string>
     <string name="security_deactivate_confirm">Xác nhận</string>

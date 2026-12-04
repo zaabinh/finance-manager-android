@@ -21,6 +21,7 @@ public class AnalyticsData implements Serializable {
     private int peakWeekNumber; // Số thứ tự tuần cao nhất (Ví dụ: 3)
     private String peakWeekAmount; // Tổng tiền chi trong tuần đó (Ví dụ: "3.400.000 đ")
     private int peakWeekSharePercentage; // Tỷ lệ phần trăm chiếm trong tổng chi tháng (Ví dụ: 34)
+    private int[] weeklyShares; // Tỷ lệ % chi tiêu 4 tuần trong tháng (T1..T4)
 
     // --- Dữ liệu cho Slide 4: Cảnh báo ngân sách ---
     private String budgetCategoryName; // Tên danh mục cần cảnh báo (Ví dụ: "Ăn uống")
@@ -32,6 +33,14 @@ public class AnalyticsData implements Serializable {
     // --- Dữ liệu cho Slide 5: Lời khuyên tài chính ---
     private String tipMessage; // Nội dung lời khuyên
     private String tipSuggestionAction; // Tên hành động gợi ý kèm theo
+
+    // --- Trạng thái dữ liệu thực tế (live) ---
+    private boolean hasData = true;
+    private boolean hasBudgetData = true;
+    private boolean budgetExceeded = false;
+    private boolean partialData = false;
+    private String budgetActionMonthlyId;
+    private String targetMonthYyyyMm;
 
     // Hàm khởi tạo mặc định (Constructor không tham số)
     public AnalyticsData() {}
@@ -110,6 +119,14 @@ public class AnalyticsData implements Serializable {
         this.peakWeekSharePercentage = peakWeekSharePercentage;
     }
 
+    public int[] getWeeklyShares() {
+        return weeklyShares;
+    }
+
+    public void setWeeklyShares(int[] weeklyShares) {
+        this.weeklyShares = weeklyShares;
+    }
+
     public String getBudgetCategoryName() {
         return budgetCategoryName;
     }
@@ -164,5 +181,53 @@ public class AnalyticsData implements Serializable {
 
     public void setTipSuggestionAction(String tipSuggestionAction) {
         this.tipSuggestionAction = tipSuggestionAction;
+    }
+
+    public boolean isHasData() {
+        return hasData;
+    }
+
+    public void setHasData(boolean hasData) {
+        this.hasData = hasData;
+    }
+
+    public boolean isHasBudgetData() {
+        return hasBudgetData;
+    }
+
+    public void setHasBudgetData(boolean hasBudgetData) {
+        this.hasBudgetData = hasBudgetData;
+    }
+
+    public boolean isBudgetExceeded() {
+        return budgetExceeded;
+    }
+
+    public void setBudgetExceeded(boolean budgetExceeded) {
+        this.budgetExceeded = budgetExceeded;
+    }
+
+    public boolean isPartialData() {
+        return partialData;
+    }
+
+    public void setPartialData(boolean partialData) {
+        this.partialData = partialData;
+    }
+
+    public String getBudgetActionMonthlyId() {
+        return budgetActionMonthlyId;
+    }
+
+    public void setBudgetActionMonthlyId(String budgetActionMonthlyId) {
+        this.budgetActionMonthlyId = budgetActionMonthlyId;
+    }
+
+    public String getTargetMonthYyyyMm() {
+        return targetMonthYyyyMm;
+    }
+
+    public void setTargetMonthYyyyMm(String targetMonthYyyyMm) {
+        this.targetMonthYyyyMm = targetMonthYyyyMm;
     }
 }

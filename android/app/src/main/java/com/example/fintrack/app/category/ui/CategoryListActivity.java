@@ -60,6 +60,8 @@ public class CategoryListActivity extends FinanceActivity {
         }
         adapter.setCategories(items);
         FinanceUi.visible(binding.layoutEmptyCategories, items.isEmpty()); FinanceUi.visible(binding.rvCategories, !items.isEmpty());
+        binding.tabSpend.setSelected(type == TransactionType.EXPENSE);
+        binding.tabIncome.setSelected(type == TransactionType.INCOME);
         binding.tabSpend.setBackgroundResource(type==TransactionType.EXPENSE?R.drawable.bg_pill_selected:android.R.color.transparent);
         binding.tabIncome.setBackgroundResource(type==TransactionType.INCOME?R.drawable.bg_pill_selected:android.R.color.transparent);
         binding.tabSpend.setTextColor(getColor(type==TransactionType.EXPENSE?R.color.white:R.color.text_secondary));
