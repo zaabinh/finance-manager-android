@@ -34,6 +34,8 @@ public final class TransactionFormActivity extends FinanceActivity {
     public static final String EXTRA_PREFILL_WALLET_ID = "prefillWalletId";
     public static final String EXTRA_PREFILL_DESTINATION_WALLET_ID = "prefillDestinationWalletId";
     public static final String EXTRA_PREFILL_AMOUNT_MINOR = "prefillAmountMinor";
+    public static final String EXTRA_PREFILL_CATEGORY_ID = "prefillCategoryId";
+    public static final String EXTRA_PREFILL_LOCAL_DATE = "prefillLocalDate";
     private String id, requestId, category, wallet, destination;
     private TransactionPrefill prefill;
     private long occurredAt = System.currentTimeMillis();
@@ -84,12 +86,29 @@ public final class TransactionFormActivity extends FinanceActivity {
             if (getIntent().hasExtra(EXTRA_NOTE)) {
                 binding.etTransactionNote.setText(getIntent().getStringExtra(EXTRA_NOTE));
             }
+            String prefillDate = getIntent().getStringExtra(EXTRA_PREFILL_LOCAL_DATE);
+            if (prefillDate != null && !prefillDate.trim().isEmpty()) {
+                try {
+                    java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT);
+                    sdf.setLenient(false);
+                    java.util.Date d = sdf.parse(prefillDate.trim());
+                    if (d != null) {
+                        java.util.Calendar targetCal = java.util.Calendar.getInstance();
+                        targetCal.setTime(d);
+                        java.util.Calendar nowCal = java.util.Calendar.getInstance();
+                        targetCal.set(java.util.Calendar.HOUR_OF_DAY, nowCal.get(java.util.Calendar.HOUR_OF_DAY));
+                        targetCal.set(java.util.Calendar.MINUTE, nowCal.get(java.util.Calendar.MINUTE));
+                        occurredAt = targetCal.getTimeInMillis();
+                    }
+                } catch (java.text.ParseException ignored) { }
+            }
         }
         // Wallet IDs are checked against the loaded references in render(); after rotation the form state wins.
         // Intent extras survive rotation, so re-parse until the form has loaded once.
         if (!editing && !initialized) prefill = TransactionPrefill.parse(getIntent().getStringExtra(EXTRA_PREFILL_TYPE),
                 getIntent().getStringExtra(EXTRA_PREFILL_WALLET_ID), getIntent().getStringExtra(EXTRA_PREFILL_DESTINATION_WALLET_ID),
-                getIntent().hasExtra(EXTRA_PREFILL_AMOUNT_MINOR) ? getIntent().getLongExtra(EXTRA_PREFILL_AMOUNT_MINOR, 0) : null);
+                getIntent().hasExtra(EXTRA_PREFILL_AMOUNT_MINOR) ? getIntent().getLongExtra(EXTRA_PREFILL_AMOUNT_MINOR, 0) : null,
+                getIntent().getStringExtra(EXTRA_PREFILL_CATEGORY_ID));
     }
     private void selectType(TransactionType value) {
         if (model.saveLoading()) return;
@@ -161,6 +180,7 @@ public final class TransactionFormActivity extends FinanceActivity {
             } else if (prefill != null) {
                 TransactionPrefill resolved = prefill.resolve(book);
                 type = resolved.type; wallet = resolved.walletId; destination = resolved.destinationWalletId;
+                if (resolved.categoryId != null) category = resolved.categoryId;
                 if (resolved.amountMinor != null) binding.amountInput.etAmount.setText(Long.toString(resolved.amountMinor));
                 prefill = null;
             }

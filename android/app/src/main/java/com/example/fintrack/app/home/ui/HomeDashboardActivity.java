@@ -26,9 +26,13 @@ import com.example.fintrack.app.home.domain.HomeSummary;
 import com.example.fintrack.app.home.viewmodel.DashboardViewModel;
 import com.example.fintrack.app.notification.model.NotificationItem;
 import com.example.fintrack.app.notification.provider.NotificationProvider;
+import com.example.fintrack.app.notification.system.DailyReminderScheduler;
+import com.example.fintrack.app.notification.system.NotificationTraySync;
 import com.example.fintrack.app.notification.ui.NotificationActivity;
+import com.example.fintrack.app.notification.viewmodel.NotificationViewModel;
 import com.example.fintrack.app.transaction.ui.TransactionFormActivity;
 import com.example.fintrack.app.transaction.ui.TransactionImportActivity;
+import com.example.fintrack.app.user.remote.NotificationSettingsResponse;
 import com.example.fintrack.app.user.viewmodel.UserViewModel;
 import com.example.fintrack.app.wallet.ui.WalletAddActivity;
 import com.example.fintrack.databinding.ActivityHomeDashboardBinding;
@@ -43,9 +47,11 @@ public class HomeDashboardActivity extends AppCompatActivity {
     private UserViewModel userViewModel;
     private FinanceViewModel financeModel;
     private DashboardViewModel dashboardModel;
+    private NotificationViewModel notificationModel;
     private SessionSnapshot origin; // phiên đăng nhập lúc mở màn hình
 
     private boolean isBalanceHidden = false;
+    private String userTimeZone;
     // Last summary rendered; null until the server (or the mock ledger) has answered, so no figure shows before that.
     private HomeSummary summary;
 
@@ -63,10 +69,32 @@ public class HomeDashboardActivity extends AppCompatActivity {
         financeModel = new ViewModelProvider(this, FintrackApplication.container(this).viewModelFactory().forFinance(
                 com.example.fintrack.app.finance.data.FinanceRepository.Scope.BUDGETS, null)).get(FinanceViewModel.class);
         dashboardModel = new ViewModelProvider(this, FintrackApplication.container(this).viewModelFactory()).get(DashboardViewModel.class);
+        if (!BuildConfig.USE_MOCK) {
+            notificationModel = new ViewModelProvider(this, FintrackApplication.container(this).viewModelFactory())
+                    .get(NotificationViewModel.class);
+            notificationModel.unreadCount().observe(this, res -> {
+                if (res != null && res.getStatus() == Resource.Status.SUCCESS && res.getData() != null) {
+                    boolean hasUnread = res.getData().unreadCount > 0;
+                    binding.viewNotificationDot.setVisibility(hasUnread ? View.VISIBLE : View.GONE);
+                    if (hasUnread) notificationModel.refresh();
+                }
+            });
+            notificationModel.inbox().observe(this, state -> {
+                if (state != null && !state.loading && state.items != null && !state.items.isEmpty()) {
+                    String tz = userTimeZone != null ? userTimeZone
+                            : DailyReminderScheduler.timeZoneFor(this, origin.userId);
+                    NotificationTraySync.syncUnread(this, origin.userId, state.items, tz);
+                }
+            });
+        }
 
         setupObservers();
         setupListeners();
         updateBalanceDisplay();
+        if (origin.loggedIn) {
+            DailyReminderScheduler.rescheduleIfEnabled(this);
+            userViewModel.fetchNotificationSettings();
+        }
     }
 
     @Override
@@ -89,6 +117,23 @@ public class HomeDashboardActivity extends AppCompatActivity {
                 if (fetchedName != null && !fetchedName.isEmpty()) {
                     binding.tvUserName.setText(getString(R.string.greeting_format, fetchedName));
                 }
+                String tz = resource.getData().getTimeZone();
+                if (tz != null && !tz.trim().isEmpty()) {
+                    userTimeZone = tz.trim();
+                    DailyReminderScheduler.updateTimeZone(this, origin.userId, userTimeZone);
+                }
+            }
+        });
+
+        userViewModel.getNotificationSettingsResult().observe(this, resource -> {
+            if (resource != null && resource.getStatus() == Resource.Status.SUCCESS && resource.getData() != null) {
+                NotificationSettingsResponse s = resource.getData();
+                DailyReminderScheduler.applySettings(
+                        this,
+                        origin.userId,
+                        s.isNotificationsEnabled() && s.isDailyReminderEnabled(),
+                        s.getDailyReminderTime(),
+                        userTimeZone);
             }
         });
 
@@ -187,12 +232,20 @@ public class HomeDashboardActivity extends AppCompatActivity {
         FinanceUi.navigation(this, R.id.navHome);
     }
 
-    // The bell dot reflects a real source only: unread demo notifications in mock, never in real flavors.
+    // The bell dot reflects a real source only: unread demo notifications in mock, or server unread count in real flavors.
     private void updateNotificationDot() {
-        NotificationProvider provider = FintrackApplication.container(this).notificationProvider();
-        boolean unread = false;
-        if (provider != null) for (NotificationItem item : provider.notifications()) unread |= !item.isRead();
-        binding.viewNotificationDot.setVisibility(unread ? View.VISIBLE : View.GONE);
+        if (BuildConfig.USE_MOCK) {
+            NotificationProvider provider = FintrackApplication.container(this).notificationProvider();
+            boolean unread = false;
+            if (provider != null) {
+                java.util.List<NotificationItem> items = provider.notifications();
+                for (NotificationItem item : items) unread |= !item.isRead();
+                NotificationTraySync.syncDemoUnread(this, origin.userId, items);
+            }
+            binding.viewNotificationDot.setVisibility(unread ? View.VISIBLE : View.GONE);
+        } else if (notificationModel != null) {
+            notificationModel.fetchUnreadCount();
+        }
     }
 
     @Override
