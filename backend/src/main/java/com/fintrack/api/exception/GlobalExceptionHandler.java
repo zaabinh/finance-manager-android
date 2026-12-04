@@ -119,7 +119,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(AppException.class)
     ResponseEntity<ApiErrorResponse> handleAppException(AppException exception, WebRequest request) {
-        return ResponseEntity.status(exception.getStatus()).body(ApiErrorResponse.of(
+        var response = ResponseEntity.status(exception.getStatus());
+        if (exception instanceof RetryAfterException retry)
+            response.header(HttpHeaders.RETRY_AFTER, Long.toString(retry.getRetryAfterSeconds()));
+        return response.body(ApiErrorResponse.of(
                 exception.getStatus().value(), exception.getErrorCode(), exception.getMessage(), path(request)));
     }
 
