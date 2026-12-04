@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import json
 
@@ -8,6 +9,10 @@ from ..errors import AIError, ModelOutputError
 
 
 class OpenAICompatProvider:
+    # Gemini returns transient 503 "overloaded" / 429 under load: retry fast failures only (never timeouts),
+    # so the total stays inside Core's read timeout (20s voice/chat, 40s receipt).
+    retry_delays = (1.0, 3.0)
+
     def __init__(self, settings: Settings, transport: httpx.AsyncBaseTransport | None = None):
         self.s = settings
         self.transport = transport
@@ -18,13 +23,17 @@ class OpenAICompatProvider:
             raise AIError(503, "PROVIDER_UNAVAILABLE", "LLM provider is not configured")
         url = s.llm_base_url.rstrip("/") + "/chat/completions"
         headers = {"Authorization": f"Bearer {s.llm_api_key.get_secret_value()}"}
-        try:
-            async with httpx.AsyncClient(timeout=s.llm_timeout_seconds, transport=self.transport) as c:
-                r = await c.post(url, json={"model": s.llm_model, **body}, headers=headers)
-        except httpx.TimeoutException:
-            raise AIError(504, "TIMEOUT", "LLM provider timed out") from None
-        except httpx.HTTPError:
-            raise AIError(503, "PROVIDER_UNAVAILABLE", "LLM provider unreachable") from None
+        for delay in (*self.retry_delays, None):
+            try:
+                async with httpx.AsyncClient(timeout=s.llm_timeout_seconds, transport=self.transport) as c:
+                    r = await c.post(url, json={"model": s.llm_model, **body}, headers=headers)
+            except httpx.TimeoutException:
+                raise AIError(504, "TIMEOUT", "LLM provider timed out") from None
+            except httpx.HTTPError:
+                raise AIError(503, "PROVIDER_UNAVAILABLE", "LLM provider unreachable") from None
+            if r.status_code not in (429, 503) or delay is None:
+                break
+            await asyncio.sleep(delay)
         if r.status_code == 429 or r.status_code >= 500:
             raise AIError(503, "PROVIDER_UNAVAILABLE", f"LLM provider returned {r.status_code}")
         if r.status_code >= 400:  # 4xx other than 429: our request/config is wrong
