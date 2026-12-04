@@ -156,7 +156,11 @@ def check():
         assert len(ids) == len(set(ids)), k + " dup ids"
         for r in rows:
             assert {"id", "family", "split", "user", "input", "expected", "tags", "verified_by"} <= set(r), r["id"]
-            assert r["verified_by"] is None and isinstance(r["tags"], list) and r["user"] in ("A", "B"), r["id"]
+            assert isinstance(r["tags"], list) and r["user"] in ("A", "B"), r["id"]
+            # reviewed rows (apply_review.py) carry reviewer name + YYYY-MM-DD; unreviewed rows have neither
+            assert (r["verified_by"] is None and "verified_at" not in r) or (
+                isinstance(r["verified_by"], str) and r["verified_by"].strip()
+                and re.fullmatch(r"\d{4}-\d{2}-\d{2}", r.get("verified_at") or "")), (r["id"], "verified_by/verified_at")
     allids = [r["id"] for rows in D.values() for r in rows]
     assert len(allids) == len(set(allids)), "ids not globally unique"
     n = {k: len(v) for k, v in D.items()}
