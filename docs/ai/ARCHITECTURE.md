@@ -83,7 +83,7 @@ ai-service/
   app/pipelines/receipt.py prompt VLM + kiểm tra nhất quán tổng tiền
   app/pipelines/chat.py    tool-calling turn
   app/normalize.py         tiền VND đọc bằng chữ ("một triệu rưỡi", "bốn lăm nghìn", "một củ", "ba lít"), ngày tương đối theo timeZone/referenceTime
-  app/prompts/*.md         versioned (đang dùng): voice-v2, receipt-v1, chat-v2
+  app/prompts/*.md         versioned (đang dùng): voice-v2, receipt-v2, chat-v2
   tests/                   pytest: schema, normalize, pipelines với mock provider
   eval/                    runner + scorer (xem DATASET_STRATEGY.md)
   Dockerfile, pyproject.toml

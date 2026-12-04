@@ -37,6 +37,11 @@ def test_warnings():
     assert run(documentType="OTHER", warnings=["NOT_A_RECEIPT"]).warnings == ["NOT_A_RECEIPT"]
 
 
+def test_model_derived_warnings_dropped():
+    w = ["AMOUNT_INCONSISTENT", "UNPAID_DOCUMENT", "NOT_A_RECEIPT", "UNREADABLE", "UNSUPPORTED_CURRENCY", "MULTIPLE_TOTALS"]
+    assert run(warnings=w).warnings == ["MULTIPLE_TOTALS"]
+
+
 def test_amount_inconsistent():
     f = lambda **kw: "AMOUNT_INCONSISTENT" in run(**kw).warnings
     assert not f(subtotalMinor=238889, taxMinor=19111, totalMinor=258000)  # tax-exclusive

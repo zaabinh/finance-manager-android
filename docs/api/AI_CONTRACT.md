@@ -262,6 +262,8 @@ Lỗi của ai-service: body `{error, message}`; `401 UNAUTHORIZED` (thiếu/sai
 - (AI-04) ai-service áp luật cố định sau model (`app/receipt_rules.py`): draft chỉ khi `RECEIPT|TRANSFER_SLIP`, không `UNPAID`,
   `totalMinor > 0`; `UNPAID` → `UNPAID_DOCUMENT`. `draft.amountMinor` = `totalMinor` (không phải `paidMinor`), lệch → sửa + uncertain.
   `AMOUNT_INCONSISTENT` chỉ khi cả công thức thuế cộng thêm (subtotal − discount + tax) lẫn thuế đã gồm (subtotal − discount) lệch total > 1.000 đ.
+  Prompt `receipt-v2`: warning suy ra được từ trường (`NOT_A_RECEIPT`, `UNREADABLE`, `UNPAID_DOCUMENT`, `UNSUPPORTED_CURRENCY`,
+  `AMOUNT_INCONSISTENT`) do code quyết định; bản model tự phát ra mà trường không hỗ trợ bị loại. Warning khác (vd. `MULTIPLE_TOTALS`) giữ nguyên.
 - (AI-03) Voice: ai-service parse số tiền/ngày tiếng Việt bằng code (`app/normalize.py`, prompt `voice-v2`). Ngày nói ra → code quyết định.
   Parser và model lệch số tiền → giữ số của model, thêm `amountMinor` vào `uncertainFields` (nên **có thể có giá trị mà vẫn uncertain**).
   Câu mơ hồ ("mấy chục", "hai chai", hai số tiền) → `amountMinor=null` + uncertain. Core phải gửi `referenceTime` theo offset local của user

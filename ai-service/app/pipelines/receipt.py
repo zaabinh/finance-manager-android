@@ -2,7 +2,7 @@ from ..schemas import Context, ReceiptResponse, ReceiptResult
 from ..receipt_rules import apply_rules
 from .common import load_prompt, run_validated, schema_of
 
-VERSION = "receipt-v1"
+VERSION = "receipt-v2"
 
 
 async def run(provider, model_id: str, image: bytes, content_type: str, ctx: Context) -> ReceiptResponse:

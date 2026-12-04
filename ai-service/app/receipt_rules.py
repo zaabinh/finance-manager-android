@@ -3,8 +3,12 @@ from .schemas import Hints, RawDraft, ReceiptResult
 TOLERANCE = 1000  # đ; rounding slack between printed lines and total
 
 
+# Warnings fully determined by the fields; model-emitted copies are dropped and re-derived.
+DERIVED = {"NOT_A_RECEIPT", "UNREADABLE", "UNPAID_DOCUMENT", "UNSUPPORTED_CURRENCY", "AMOUNT_INCONSISTENT"}
+
+
 def _warnings(r, extra: list[str]) -> list[str]:
-    out = list(extra)
+    out = [w for w in extra if w not in DERIVED]
     if r.documentType == "OTHER":
         out.append("NOT_A_RECEIPT")
     elif r.documentType == "UNREADABLE":
