@@ -19,12 +19,11 @@ public final class TransactionImportActivity extends FinanceActivity {
 
     // Bộ khởi chạy chọn ảnh từ thư viện thiết bị
     private final ActivityResultLauncher<String[]> gallery = registerForActivityResult(new ActivityResultContracts.OpenMultipleDocuments(), images -> {
-        ArrayList<String> batch = new ArrayList<>();
         for (Uri uri : images) {
             try { getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION); }
             catch (SecurityException ignored) { }
-            batch.add(uri.toString());
         }
+        ArrayList<String> batch = com.example.fintrack.app.ocr.ui.OcrTempFiles.deduplicateUris(images);
         if (!batch.isEmpty()) review(batch);
     });
 

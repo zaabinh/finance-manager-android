@@ -7,6 +7,7 @@ import com.example.fintrack.app.finance.domain.TransactionType;
 import com.example.fintrack.app.finance.domain.Wallet;
 import com.example.fintrack.app.finance.domain.WalletType;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Toast;
@@ -28,7 +29,8 @@ public final class TransactionFormActivity extends FinanceActivity {
             STATE_DESTINATION = "destination", STATE_DATE = "date", STATE_AWAITING_WALLET = "awaitingWallet",
             STATE_AWAITING_DESTINATION = "awaitingDestination", STATE_AWAITING_CATEGORY = "awaitingCategory";
     public static final String EXTRA_ID = "transaction_id";
-    public static final String EXTRA_AMOUNT = "receipt_amount", EXTRA_PAYEE = "receipt_payee", EXTRA_NOTE = "transaction_note";
+    public static final String EXTRA_AMOUNT = "receipt_amount", EXTRA_PAYEE = "receipt_payee", EXTRA_NOTE = "transaction_note",
+            EXTRA_CATEGORY = "receipt_category", EXTRA_WALLET = "receipt_wallet", EXTRA_DATE = "receipt_date";
     /** Optional prefill for a new transaction (spec 2026-11-09 §3); it only fills the form, the user still saves. */
     public static final String EXTRA_PREFILL_TYPE = "prefillType";
     public static final String EXTRA_PREFILL_WALLET_ID = "prefillWalletId";
@@ -77,14 +79,45 @@ public final class TransactionFormActivity extends FinanceActivity {
         binding.fieldDestinationWallet.setOnClickListener(view -> chooseWallet(true));
         binding.fieldDate.setOnClickListener(view -> FinanceUi.dateTime(this, occurredAt, value -> { occurredAt = value; render(); }));
         binding.btnSaveTransaction.setOnClickListener(view -> save());
+
+        if (!editing) {
+            android.view.MenuItem ocrItem = binding.toolbarTransactionForm.getMenu().add(R.string.receipt_import_camera);
+            ocrItem.setIcon(R.drawable.ic_camera);
+            ocrItem.setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS);
+            ocrItem.setOnMenuItemClickListener(item -> {
+                startActivity(new Intent(this, com.example.fintrack.app.ocr.ui.OcrCameraActivity.class));
+                finish();
+                return true;
+            });
+            binding.btnQuickOcrScan.setOnClickListener(v -> {
+                startActivity(new Intent(this, com.example.fintrack.app.ocr.ui.OcrCameraActivity.class));
+                finish();
+            });
+        } else {
+            binding.btnQuickOcrScan.setVisibility(View.GONE);
+        }
         if (saved == null && !editing) {
             if (getIntent().hasExtra(EXTRA_AMOUNT)) {
                 long amount = getIntent().getLongExtra(EXTRA_AMOUNT, 0);
                 if (amount > 0) binding.amountInput.etAmount.setText(Long.toString(amount));
-                binding.etTransactionPayee.setText(getIntent().getStringExtra(EXTRA_PAYEE));
             }
-            if (getIntent().hasExtra(EXTRA_NOTE)) {
-                binding.etTransactionNote.setText(getIntent().getStringExtra(EXTRA_NOTE));
+            String extraPayee = getIntent().getStringExtra(EXTRA_PAYEE);
+            if (extraPayee != null && !extraPayee.isEmpty()) {
+                binding.etTransactionPayee.setText(extraPayee);
+            }
+            String extraNote = getIntent().getStringExtra(EXTRA_NOTE);
+            if (extraNote != null && !extraNote.isEmpty()) {
+                binding.etTransactionNote.setText(extraNote);
+            }
+            if (getIntent().hasExtra(EXTRA_DATE)) {
+                long extraDate = getIntent().getLongExtra(EXTRA_DATE, 0);
+                if (extraDate > 0) occurredAt = extraDate;
+            }
+            if (getIntent().hasExtra(EXTRA_CATEGORY)) {
+                category = getIntent().getStringExtra(EXTRA_CATEGORY);
+            }
+            if (getIntent().hasExtra(EXTRA_WALLET)) {
+                wallet = getIntent().getStringExtra(EXTRA_WALLET);
             }
             String prefillDate = getIntent().getStringExtra(EXTRA_PREFILL_LOCAL_DATE);
             if (prefillDate != null && !prefillDate.trim().isEmpty()) {
@@ -183,6 +216,15 @@ public final class TransactionFormActivity extends FinanceActivity {
                 if (resolved.categoryId != null) category = resolved.categoryId;
                 if (resolved.amountMinor != null) binding.amountInput.etAmount.setText(Long.toString(resolved.amountMinor));
                 prefill = null;
+            } else {
+                if (category != null) {
+                    Category c = book.category(category);
+                    if (c == null || c.archivedAt != null || c.type != type) category = null;
+                }
+                if (wallet != null) {
+                    Wallet w = book.wallet(wallet);
+                    if (w == null || w.archivedAt != null) wallet = null;
+                }
             }
             initialized = true;
         }
