@@ -19,11 +19,11 @@
 
         <ImageView
             android:id="@+id/btnBack"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="@dimen/touch_target_min"
+            android:layout_height="@dimen/touch_target_min"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/action_back"
-            android:padding="12dp"
+            android:padding="@dimen/spacing_12"
             android:src="@drawable/ic_arrow_back"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -81,14 +81,14 @@
                 <!-- 5-segment Story Progress Indicator -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="4dp"
+                    android:layout_height="@dimen/progress_bar_height"
                     android:orientation="horizontal">
 
                     <View
                         android:id="@+id/progressSeg1"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_marginEnd="4dp"
+                        android:layout_marginEnd="@dimen/spacing_4"
                         android:layout_weight="1"
                         android:background="@drawable/bg_story_progress_active" />
 
@@ -96,7 +96,7 @@
                         android:id="@+id/progressSeg2"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_marginEnd="4dp"
+                        android:layout_marginEnd="@dimen/spacing_4"
                         android:layout_weight="1"
                         android:background="@drawable/bg_story_progress_inactive" />
 
@@ -104,7 +104,7 @@
                         android:id="@+id/progressSeg3"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_marginEnd="4dp"
+                        android:layout_marginEnd="@dimen/spacing_4"
                         android:layout_weight="1"
                         android:background="@drawable/bg_story_progress_inactive" />
 
@@ -112,7 +112,7 @@
                         android:id="@+id/progressSeg4"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_marginEnd="4dp"
+                        android:layout_marginEnd="@dimen/spacing_4"
                         android:layout_weight="1"
                         android:background="@drawable/bg_story_progress_inactive" />
 
@@ -174,8 +174,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         tools:text="CÂU CHUYỆN 1 / 5 · MINH HỌA"
-                        android:textColor="@color/green_light_100"
-                        android:textSize="11sp"
+                        android:textColor="@color/text_on_primary_subtle"
+                        android:textSize="@dimen/text_size_caption"
                         android:textStyle="bold" />
 
                     <!-- SLIDE 1: Overview -->
@@ -192,7 +192,7 @@
                             android:layout_marginTop="@dimen/spacing_12"
                             android:text="@string/analytics_slide1_title"
                             android:textColor="@color/white"
-                            android:textSize="22sp"
+                            android:textSize="@dimen/text_size_title_page"
                             android:textStyle="bold" />
 
                         <LinearLayout
@@ -205,7 +205,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/analytics_slide1_net_diff_label"
-                                android:textColor="@color/green_light_100"
+                                android:textColor="@color/text_on_primary_subtle"
                                 android:textSize="@dimen/text_size_body_secondary" />
 
                             <TextView
@@ -215,7 +215,7 @@
                                 android:layout_marginTop="@dimen/spacing_4"
                                 tools:text="+5.000.000 đ"
                                 android:textColor="@color/white"
-                                android:textSize="32sp"
+                                android:textSize="@dimen/text_size_amount_large"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
@@ -239,7 +239,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/analytics_slide1_income_label"
-                                    android:textColor="@color/green_light_100"
+                                    android:textColor="@color/text_on_primary_subtle"
                                     android:textSize="@dimen/text_size_caption" />
 
                                 <TextView
@@ -266,7 +266,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/analytics_slide1_expense_label"
-                                    android:textColor="@color/green_light_100"
+                                    android:textColor="@color/text_on_primary_subtle"
                                     android:textSize="@dimen/text_size_caption" />
 
                                 <TextView
@@ -306,7 +306,7 @@
                             android:layout_marginTop="@dimen/spacing_12"
                             android:text="@string/analytics_slide2_title"
                             android:textColor="@color/white"
-                            android:textSize="22sp"
+                            android:textSize="@dimen/text_size_title_page"
                             android:textStyle="bold" />
 
                         <TextView
@@ -315,7 +315,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_20"
                             android:text="@string/analytics_slide2_empty"
-                            android:textColor="@color/green_light_100"
+                            android:textColor="@color/text_on_primary_subtle"
                             android:textSize="@dimen/text_size_body_primary"
                             android:visibility="gone" />
 
@@ -335,8 +335,8 @@
 
                                 <ImageView
                                     android:id="@+id/ivSlide2CategoryIcon"
-                                    android:layout_width="48dp"
-                                    android:layout_height="48dp"
+                                    android:layout_width="@dimen/spacing_48"
+                                    android:layout_height="@dimen/spacing_48"
                                     android:contentDescription="@null"
                                     android:src="@drawable/ic_home"
                                     app:tint="@color/white" />
@@ -348,7 +348,7 @@
                                     android:layout_marginTop="@dimen/spacing_8"
                                     tools:text="40%"
                                     android:textColor="@color/white"
-                                    android:textSize="36sp"
+                                    android:textSize="@dimen/text_size_display"
                                     android:textStyle="bold" />
 
                                 <TextView
@@ -357,14 +357,14 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="@dimen/spacing_4"
                                     tools:text="Nhà ở · 4.000.000 đ"
-                                    android:textColor="@color/green_light_100"
+                                    android:textColor="@color/text_on_primary_subtle"
                                     android:textSize="@dimen/text_size_body_primary" />
 
                                 <ProgressBar
                                     android:id="@+id/pbSlide2Progress"
                                     style="?android:attr/progressBarStyleHorizontal"
                                     android:layout_width="match_parent"
-                                    android:layout_height="8dp"
+                                    android:layout_height="@dimen/spacing_8"
                                     android:layout_marginTop="@dimen/spacing_16"
                                     android:max="100"
                                     android:progress="40"
@@ -376,7 +376,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="@dimen/spacing_20"
                                 android:text="@string/analytics_slide2_tap_hint"
-                                android:textColor="@color/green_light_100"
+                                android:textColor="@color/text_on_primary_subtle"
                                 android:textSize="@dimen/text_size_caption" />
 
                             <!-- Category Pills Horizontal Scroll -->
@@ -412,7 +412,7 @@
                             android:layout_marginTop="@dimen/spacing_12"
                             android:text="@string/analytics_slide3_title"
                             android:textColor="@color/white"
-                            android:textSize="22sp"
+                            android:textSize="@dimen/text_size_title_page"
                             android:textStyle="bold" />
 
                         <TextView
@@ -420,7 +420,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_16"
                             android:text="@string/analytics_slide3_weekly_label"
-                            android:textColor="@color/green_light_100"
+                            android:textColor="@color/text_on_primary_subtle"
                             android:textSize="@dimen/text_size_body_secondary" />
 
                         <!-- Bar Chart Layout -->
@@ -452,7 +452,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="@dimen/spacing_8"
                                     android:text="@string/analytics_week_1"
-                                    android:textColor="@color/green_light_100"
+                                    android:textColor="@color/text_on_primary_subtle"
                                     android:textSize="@dimen/text_size_caption" />
                             </LinearLayout>
 
@@ -477,7 +477,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="@dimen/spacing_8"
                                 android:text="@string/analytics_week_2"
-                                android:textColor="@color/green_light_100"
+                                android:textColor="@color/text_on_primary_subtle"
                                 android:textSize="@dimen/text_size_caption" />
                         </LinearLayout>
 
@@ -528,7 +528,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="@dimen/spacing_8"
                                 android:text="@string/analytics_week_4"
-                                android:textColor="@color/green_light_100"
+                                android:textColor="@color/text_on_primary_subtle"
                                 android:textSize="@dimen/text_size_caption" />
                         </LinearLayout>
                     </LinearLayout>
@@ -557,7 +557,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_4"
                             tools:text="3.400.000 đ · chiếm 34% chi tiêu tháng."
-                            android:textColor="@color/green_light_100"
+                            android:textColor="@color/text_on_primary_subtle"
                             android:textSize="@dimen/text_size_body_secondary" />
                     </LinearLayout>
                 </LinearLayout>
@@ -576,7 +576,7 @@
                         android:layout_marginTop="@dimen/spacing_12"
                         android:text="@string/analytics_slide4_title"
                         android:textColor="@color/white"
-                        android:textSize="22sp"
+                        android:textSize="@dimen/text_size_title_page"
                         android:textStyle="bold" />
 
                     <!-- Budget Warning Card -->
@@ -595,8 +595,8 @@
                             android:orientation="horizontal">
 
                             <ImageView
-                                android:layout_width="32dp"
-                                android:layout_height="32dp"
+                                android:layout_width="@dimen/state_icon_size"
+                                android:layout_height="@dimen/state_icon_size"
                                 android:contentDescription="@null"
                                 android:src="@drawable/ic_coffee"
                                 app:tint="@color/white" />
@@ -612,7 +612,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     tools:text="Khoản Ăn uống"
-                                    android:textColor="@color/green_light_100"
+                                    android:textColor="@color/text_on_primary_subtle"
                                     android:textSize="@dimen/text_size_caption" />
 
                                 <TextView
@@ -630,7 +630,7 @@
                             android:id="@+id/pbSlide4Budget"
                             style="?android:attr/progressBarStyleHorizontal"
                             android:layout_width="match_parent"
-                            android:layout_height="8dp"
+                            android:layout_height="@dimen/spacing_8"
                             android:layout_marginTop="@dimen/spacing_12"
                             android:max="100"
                             android:progress="0"
@@ -650,7 +650,7 @@
                                 android:layout_marginEnd="@dimen/spacing_8"
                                 android:layout_weight="1"
                                 tools:text="Đã chi 3.200.000 đ"
-                                android:textColor="@color/green_light_100"
+                                android:textColor="@color/text_on_primary_subtle"
                                 android:textSize="@dimen/text_size_caption" />
 
                             <TextView
@@ -660,7 +660,7 @@
                                 android:layout_weight="1"
                                 android:gravity="end"
                                 tools:text="Còn 800.000 đ"
-                                android:textColor="@color/green_light_100"
+                                android:textColor="@color/text_on_primary_subtle"
                                 android:textSize="@dimen/text_size_caption" />
                         </LinearLayout>
                     </LinearLayout>
@@ -689,7 +689,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_4"
                             tools:text="Bạn đã sử dụng 80% ngân sách Ăn uống. Hãy kiểm tra các khoản chi sắp tới."
-                            android:textColor="@color/green_light_100"
+                            android:textColor="@color/text_on_primary_subtle"
                             android:textSize="@dimen/text_size_body_secondary" />
                     </LinearLayout>
                 </LinearLayout>
@@ -710,7 +710,7 @@
                         android:gravity="center"
                         android:text="@string/analytics_slide5_title"
                         android:textColor="@color/white"
-                        android:textSize="22sp"
+                        android:textSize="@dimen/text_size_title_page"
                         android:textStyle="bold" />
 
                     <!-- Leaf Circle Icon -->
@@ -719,7 +719,7 @@
                         android:layout_height="72dp"
                         android:layout_marginTop="@dimen/spacing_24"
                         android:background="@drawable/bg_story_card_light_green"
-                        android:padding="16dp">
+                        android:padding="@dimen/spacing_16">
 
                         <ImageView
                             android:layout_width="match_parent"
@@ -746,7 +746,7 @@
                         android:layout_marginTop="@dimen/spacing_8"
                         android:gravity="center"
                         tools:text="Tháng tới, hãy bắt đầu bằng việc xem lại hạn mức Ăn uống và các khoản chi dự kiến."
-                        android:textColor="@color/green_light_100"
+                        android:textColor="@color/text_on_primary_subtle"
                         android:textSize="@dimen/text_size_body_secondary" />
 
                     <!-- Suggestion Action Chip -->
@@ -754,7 +754,7 @@
                         android:id="@+id/btnSlide5Suggestion"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:minHeight="48dp"
+                        android:minHeight="@dimen/touch_target_min"
                         android:layout_marginTop="@dimen/spacing_24"
                         android:background="@drawable/bg_story_pill_selected"
                         android:clickable="true"
@@ -765,8 +765,8 @@
                         android:paddingVertical="@dimen/spacing_12">
 
                         <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
+                            android:layout_width="@dimen/icon_chevron_size"
+                            android:layout_height="@dimen/icon_chevron_size"
                             android:contentDescription="@null"
                             android:src="@drawable/ic_target"
                             app:tint="@color/neutral_text_900" />
@@ -791,8 +791,8 @@
                     android:layout_marginTop="@dimen/spacing_24"
                     android:gravity="center"
                     android:text="@string/analytics_demo_disclaimer"
-                    android:textColor="@color/green_light_100"
-                    android:textSize="11sp" />
+                    android:textColor="@color/text_on_primary_subtle"
+                    android:textSize="@dimen/text_size_caption" />
 
             </LinearLayout>
 

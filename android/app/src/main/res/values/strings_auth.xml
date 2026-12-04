@@ -3,13 +3,6 @@
     <!-- Login Screen -->
     <string name="login_title">Đăng nhập</string>
     <string name="login_subtitle">Chào mừng bạn quay lại Đồng</string>
-    <string name="login_email_label">Tên đăng nhập hoặc Email</string>
-    <string name="login_email_hint">VD: NguyenVanA</string>
-    <string name="login_password_label">Mật khẩu</string>
-    <string name="login_password_hint">VD: 12345678</string>
-    <string name="login_button">Đăng nhập</string>
-    <string name="login_register_prompt">Chưa có tài khoản? Đăng ký</string>
-
     <string name="label_username_or_email">Tên đăng nhập hoặc Email</string>
     <string name="hint_username">VD: NguyenVanA</string>
     <string name="label_password">Mật khẩu</string>
@@ -45,8 +38,6 @@
     <!-- Change Password Screen -->
     <string name="change_password_title">Đổi mật khẩu</string>
     <string name="change_password_subtitle">Tạo mật khẩu mới an toàn cho tài khoản của bạn</string>
-    <string name="label_reset_otp">Mã OTP xác thực</string>
-    <string name="hint_reset_otp">Nhập mã OTP</string>
     <string name="label_enter_new_password">Nhập mật khẩu mới</string>
     <string name="label_confirm_new_password">Xác nhận mật khẩu</string>
 
@@ -62,7 +53,7 @@
     <string name="rule_uppercase">Ít nhất 1 chữ in hoa</string>
     <string name="rule_digit_or_special">Ít nhất 1 chữ số hoặc ký tự đặc biệt</string>
 
-    <!-- Auth Toast Feedback -->
+    <!-- Auth Feedback & Mapped Server Errors -->
     <string name="login_success">Đăng nhập thành công!</string>
     <string name="login_failed">Đăng nhập thất bại</string>
     <string name="login_response_invalid">Dữ liệu đăng nhập không hợp lệ</string>
@@ -81,10 +72,20 @@
     <string name="verify_required_message_username">Tài khoản của bạn chưa được kích hoạt. Nhập email đã đăng ký để nhận lại mã xác nhận OTP.</string>
     <string name="verify_resend">Gửi lại Email</string>
     <string name="verify_later">Để sau</string>
-    <string name="verify_resend_sending">Đang gửi lại email xác nhận...</string>
+    <string name="verify_resend_sending">Đang gửi lại email xác nhận…</string>
     <string name="verify_resend_sent">Mã xác nhận đã được gửi! Vui lòng kiểm tra email.</string>
     <string name="verify_resend_failed">Không thể gửi email xác nhận. Vui lòng thử lại.</string>
     <string name="password_show_desc">Hiện mật khẩu</string>
     <string name="password_hide_desc">Ẩn mật khẩu</string>
     <string name="password_strength_initial">Độ mạnh mật khẩu: 0%</string>
+
+    <string name="error_email_not_verified">Email chưa được xác thực. Vui lòng xác thực email.</string>
+    <string name="error_auth_username_already_exists">Tên người dùng đã được sử dụng.</string>
+    <string name="error_auth_email_already_exists">Email đã được đăng ký bởi tài khoản khác.</string>
+    <string name="error_auth_user_locked">Tài khoản của bạn đã bị khóa.</string>
+    <string name="error_auth_user_disabled">Tài khoản của bạn đã bị vô hiệu hóa.</string>
+    <string name="error_auth_invalid_credentials">Tên đăng nhập hoặc mật khẩu không chính xác.</string>
+    <string name="error_auth_otp_invalid">Mã OTP không chính xác. Vui lòng kiểm tra lại.</string>
+    <string name="error_auth_otp_expired">Mã OTP đã hết hạn. Vui lòng gửi lại mã mới.</string>
+    <string name="error_auth_rate_limited">Thao tác quá nhanh hoặc vượt quá số lần thử. Vui lòng thử lại sau.</string>
 </resources>

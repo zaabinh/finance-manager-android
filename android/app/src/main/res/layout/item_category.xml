@@ -67,8 +67,8 @@
 
     <!-- Chevron Arrow -->
     <ImageView
-        android:layout_width="18dp"
-        android:layout_height="18dp"
+        android:layout_width="@dimen/icon_chevron_size"
+        android:layout_height="@dimen/icon_chevron_size"
         android:layout_marginStart="@dimen/spacing_8"
         android:contentDescription="@null"
         android:importantForAccessibility="no"

@@ -18,7 +18,7 @@
     <string name="notification_delete_title">Xóa thông báo</string>
     <string name="notification_delete_message">Bạn có chắc muốn xóa thông báo này không?</string>
     <string name="notification_deleted">Đã xóa thông báo</string>
-    <string name="notification_target_unavailable">Nội dung liên kết không còn khả dụng</string>
+    <string name="error_notification_email_unverified">Vui lòng xác thực email tài khoản trước khi bật thông báo tài chính qua email.</string>
     <string name="notif_channel_reminder_name">Nhắc nhở hằng ngày</string>
     <string name="notif_channel_reminder_desc">Nhắc nhở ghi chép thu chi hằng ngày</string>
     <string name="notif_channel_budget_name">Cảnh báo ngân sách</string>

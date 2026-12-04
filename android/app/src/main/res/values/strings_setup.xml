@@ -1,21 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Onboarding Setup Flow -->
-    <string name="step_1_3">Bước 1/3</string>
+    <string name="step_1_3" tools:ignore="TypographyFractions">Bước 1/3</string>
     <string name="step_2_3">Bước 2/3</string>
     <string name="step_3_3">Bước 3/3</string>
     <string name="btn_complete_setup">Hoàn tất thiết lập</string>
-    <string name="btn_go_home">Vào trang chủ</string>
     <string name="setup_title">Thiết lập</string>
 
     <!-- Welcome Screen -->
     <string name="setup_welcome_brand">Đồng</string>
-    <string name="setup_welcome_slogan_prefix">Đồng</string>
-    <string name="setup_welcome_slogan_part1"> tiền. </string>
-    <string name="setup_welcome_slogan_part2">Đồng</string>
-    <string name="setup_welcome_slogan_part3"> bộ. </string>
-    <string name="setup_welcome_slogan_part4">Đồng</string>
-    <string name="setup_welcome_slogan_part5"> hành.</string>
     <!-- Each "Đồng" bold brand green (styled dynamically via color_brand_fg for day/night) -->
     <string name="setup_welcome_title">Đồng tiền. Đồng bộ. Đồng hành.</string>
     <string name="setup_welcome_subtitle">Một cách đơn giản hơn\nđể quản lý tài chính cá nhân</string>
@@ -30,8 +23,6 @@
     <string name="setup_currency_label">Đơn vị tiền tệ</string>
     <string name="setup_currency_info">Việt Nam Đồng (VND, đ) · hiện chỉ hỗ trợ VND</string>
     <string name="currency_vnd">VND (đ)</string>
-    <string name="currency_usd">USD ($)</string>
-    <string name="currency_eur">EUR (€)</string>
 
     <!-- Notification Setup Screen -->
     <string name="setup_notif_title">Nhắc bạn đúng lúc</string>
@@ -49,9 +40,7 @@
     <!-- Wallet Setup Screen -->
     <string name="setup_wallet_title">Đồng đã chuẩn bị sẵn cho bạn</string>
     <string name="setup_wallet_subtitle">Bắt đầu ngay, chỉnh sửa sau bất cứ lúc nào.</string>
-    <string name="wallet_default_section">Ví mặc định</string>
     <string name="wallet_cash">Tiền mặt</string>
-    <string name="wallet_default_badge">Mặc định</string>
     <string name="wallet_initial_balance">0 đ</string>
     <string name="wallet_default_desc">Ví mặc định</string>
     <string name="setup_cash_set_balance">Nhập số dư</string>

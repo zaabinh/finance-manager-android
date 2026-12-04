@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Analytics Feature -->
-    <string name="analytics_title">Phân tích</string>
-    <string name="category_breakdown">Phân tích theo danh mục</string>
     <string name="analytics_report_title">Phân tích báo cáo</string>
     <string name="btn_prev">← Trước</string>
     <string name="btn_next">Tiếp tục →</string>
@@ -11,8 +9,8 @@
     <string name="analytics_not_connected_title">Chưa kết nối dữ liệu phân tích</string>
     <string name="analytics_not_connected_body">Tính năng này sẽ hiển thị số liệu thật khi được kết nối với máy chủ.</string>
     <string name="analytics_go_history">Xem lịch sử giao dịch</string>
-    <string name="analytics_week_bar_desc">Tuần %1$d chiếm %2$d%% chi tiêu</string>
     <!-- Vietnamese has no plural forms. -->
+    <string name="analytics_week_bar_desc" tools:ignore="PluralsCandidate">Tuần %1$d chiếm %2$d%% chi tiêu</string>
     <string name="analytics_peak_week_header" tools:ignore="PluralsCandidate">Tuần %1$d chi tiêu cao nhất</string>
     <string name="analytics_peak_week_sub">%1$s · chiếm %2$d%% chi tiêu tháng.</string>
     <string name="analytics_budget_category">Khoản %1$s</string>

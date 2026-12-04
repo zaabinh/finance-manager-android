@@ -18,13 +18,13 @@
         <!-- Nút xóa lịch sử trò chuyện đặt bên phải Toolbar -->
         <ImageButton
             android:id="@+id/btnClearHistory"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="@dimen/touch_target_min"
+            android:layout_height="@dimen/touch_target_min"
             android:layout_gravity="end"
             android:layout_marginEnd="@dimen/spacing_8"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/chatbot_clear_history"
-            android:padding="12dp"
+            android:padding="@dimen/spacing_12"
             android:src="@drawable/ic_trash_red"
             app:tint="@color/text_secondary" />
     </com.google.android.material.appbar.MaterialToolbar>
@@ -32,7 +32,7 @@
     <!-- Top Divider Line -->
     <View
         android:layout_width="match_parent"
-        android:layout_height="1dp"
+        android:layout_height="@dimen/divider_height"
         android:background="@color/divider_light" />
 
     <!-- Chat Messages RecyclerView (fills remaining space) -->
@@ -71,7 +71,7 @@
             android:layout_marginStart="@dimen/spacing_8"
             android:text="@string/chatbot_typing"
             android:textColor="@color/text_secondary"
-            android:textSize="12sp"
+            android:textSize="@dimen/text_size_label"
             android:textStyle="italic" />
     </LinearLayout>
 
@@ -100,7 +100,7 @@
                 android:layout_marginEnd="@dimen/spacing_8"
                 android:checkable="false"
                 android:text="@string/chatbot_prompt_budget"
-                android:textSize="12sp"
+                android:textSize="@dimen/text_size_label"
                 app:ensureMinTouchTargetSize="true" />
 
             <com.google.android.material.chip.Chip
@@ -111,7 +111,7 @@
                 android:layout_marginEnd="@dimen/spacing_8"
                 android:checkable="false"
                 android:text="@string/chatbot_prompt_balance"
-                android:textSize="12sp"
+                android:textSize="@dimen/text_size_label"
                 app:ensureMinTouchTargetSize="true" />
 
             <com.google.android.material.chip.Chip
@@ -122,7 +122,7 @@
                 android:layout_marginEnd="@dimen/spacing_8"
                 android:checkable="false"
                 android:text="@string/chatbot_prompt_sample_tx"
-                android:textSize="12sp"
+                android:textSize="@dimen/text_size_label"
                 app:ensureMinTouchTargetSize="true" />
 
             <com.google.android.material.chip.Chip
@@ -133,7 +133,7 @@
                 android:layout_marginEnd="@dimen/spacing_8"
                 android:checkable="false"
                 android:text="@string/chatbot_prompt_50_30_20"
-                android:textSize="12sp"
+                android:textSize="@dimen/text_size_label"
                 app:ensureMinTouchTargetSize="true" />
 
             <com.google.android.material.chip.Chip
@@ -144,7 +144,7 @@
                 android:layout_marginEnd="@dimen/spacing_8"
                 android:checkable="false"
                 android:text="@string/chatbot_prompt_emergency"
-                android:textSize="12sp"
+                android:textSize="@dimen/text_size_label"
                 app:ensureMinTouchTargetSize="true" />
 
             <com.google.android.material.chip.Chip
@@ -154,7 +154,7 @@
                 android:layout_height="wrap_content"
                 android:checkable="false"
                 android:text="@string/chatbot_prompt_saving"
-                android:textSize="12sp"
+                android:textSize="@dimen/text_size_label"
                 app:ensureMinTouchTargetSize="true" />
 
         </LinearLayout>
@@ -163,7 +163,7 @@
     <!-- Divider above Input Bar -->
     <View
         android:layout_width="match_parent"
-        android:layout_height="1dp"
+        android:layout_height="@dimen/divider_height"
         android:background="@color/divider_light" />
 
     <!-- Bottom Message Input Bar -->
@@ -180,11 +180,11 @@
         <!-- Voice Input Mic Button -->
         <ImageButton
             android:id="@+id/btnVoiceInput"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="@dimen/touch_target_min"
+            android:layout_height="@dimen/touch_target_min"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/quick_action_voice"
-            android:padding="12dp"
+            android:padding="@dimen/spacing_12"
             android:src="@drawable/ic_mic"
             app:tint="@color/color_brand_fg" />
 
@@ -201,21 +201,21 @@
             android:importantForAutofill="no"
             android:inputType="textCapSentences|textMultiLine"
             android:maxLines="4"
-            android:minHeight="48dp"
+            android:minHeight="@dimen/input_height"
             android:paddingHorizontal="@dimen/spacing_16"
             android:paddingVertical="10dp"
             android:textColor="@color/text_primary"
             android:textColorHint="@color/text_hint"
-            android:textSize="15sp" />
+            android:textSize="@dimen/text_size_chat_body" />
 
         <!-- Send Message Button -->
         <ImageButton
             android:id="@+id/btnSend"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="@dimen/touch_target_min"
+            android:layout_height="@dimen/touch_target_min"
             android:background="@drawable/bg_avatar"
             android:contentDescription="@string/chatbot_send"
-            android:padding="12dp"
+            android:padding="@dimen/spacing_12"
             android:src="@drawable/ic_send"
             app:tint="@color/color_brand_fg" />
 

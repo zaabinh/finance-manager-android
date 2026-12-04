@@ -2,5 +2,7 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="oval">
     <solid android:color="@color/bg_card_surface" />
-    <size android:width="44dp" android:height="44dp" />
+    <size
+        android:width="@dimen/fab_sub_item_size"
+        android:height="@dimen/fab_sub_item_size" />
 </shape>

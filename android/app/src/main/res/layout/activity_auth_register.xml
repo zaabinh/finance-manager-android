@@ -69,7 +69,7 @@
                 <EditText
                     android:id="@+id/etUsername"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="@dimen/input_height"
                     android:layout_marginTop="@dimen/spacing_4"
                     android:autofillHints="username"
                     android:background="@drawable/bg_input_field"
@@ -95,7 +95,7 @@
                 <EditText
                     android:id="@+id/etEmail"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="@dimen/input_height"
                     android:layout_marginTop="@dimen/spacing_4"
                     android:autofillHints="emailAddress"
                     android:background="@drawable/bg_input_field"
@@ -120,7 +120,7 @@
 
                 <RelativeLayout
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="@dimen/input_height"
                     android:layout_marginTop="@dimen/spacing_4"
                     android:background="@drawable/bg_input_field">
 
@@ -144,13 +144,13 @@
 
                     <ImageView
                         android:id="@+id/ivTogglePassword"
-                        android:layout_width="48dp"
+                        android:layout_width="@dimen/touch_target_min"
                         android:layout_height="match_parent"
                         android:layout_alignParentEnd="true"
                         android:layout_centerVertical="true"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/password_show_desc"
-                        android:padding="12dp"
+                        android:padding="@dimen/spacing_12"
                         android:src="@drawable/ic_eye_close" />
                 </RelativeLayout>
 
@@ -168,18 +168,18 @@
                         android:layout_height="wrap_content"
                         android:text="@string/password_strength_initial"
                         android:textColor="@color/text_secondary"
-                        android:textSize="12sp"
+                        android:textSize="@dimen/text_size_label"
                         android:textStyle="bold" />
 
                     <com.google.android.material.progressindicator.LinearProgressIndicator
                         android:id="@+id/pbPasswordStrength"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
+                        android:layout_marginTop="@dimen/spacing_4"
                         android:max="100"
                         android:progress="0"
                         app:indicatorColor="@color/status_warning"
-                        app:trackCornerRadius="4dp"
+                        app:trackCornerRadius="@dimen/radius_xxs"
                         app:trackThickness="6dp" />
 
                     <TextView
@@ -190,7 +190,7 @@
                         android:drawablePadding="6dp"
                         android:text="@string/rule_min_length"
                         android:textColor="@color/text_secondary"
-                        android:textSize="12sp"
+                        android:textSize="@dimen/text_size_label"
                         app:drawableStartCompat="@drawable/ic_circle_check"
                         app:tint="@color/text_disabled" />
 
@@ -198,11 +198,11 @@
                         android:id="@+id/ruleLowercase"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="@dimen/spacing_2"
                         android:drawablePadding="6dp"
                         android:text="@string/rule_lowercase"
                         android:textColor="@color/text_secondary"
-                        android:textSize="12sp"
+                        android:textSize="@dimen/text_size_label"
                         app:drawableStartCompat="@drawable/ic_circle_check"
                         app:tint="@color/text_disabled" />
 
@@ -210,11 +210,11 @@
                         android:id="@+id/ruleUppercase"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="@dimen/spacing_2"
                         android:drawablePadding="6dp"
                         android:text="@string/rule_uppercase"
                         android:textColor="@color/text_secondary"
-                        android:textSize="12sp"
+                        android:textSize="@dimen/text_size_label"
                         app:drawableStartCompat="@drawable/ic_circle_check"
                         app:tint="@color/text_disabled" />
 
@@ -222,11 +222,11 @@
                         android:id="@+id/ruleDigitOrSpecial"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="@dimen/spacing_2"
                         android:drawablePadding="6dp"
                         android:text="@string/rule_digit_or_special"
                         android:textColor="@color/text_secondary"
-                        android:textSize="12sp"
+                        android:textSize="@dimen/text_size_label"
                         app:drawableStartCompat="@drawable/ic_circle_check"
                         app:tint="@color/text_disabled" />
                 </LinearLayout>
@@ -241,7 +241,7 @@
 
                 <RelativeLayout
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="@dimen/input_height"
                     android:layout_marginTop="@dimen/spacing_4"
                     android:background="@drawable/bg_input_field">
 
@@ -265,13 +265,13 @@
 
                     <ImageView
                         android:id="@+id/ivToggleConfirmPassword"
-                        android:layout_width="48dp"
+                        android:layout_width="@dimen/touch_target_min"
                         android:layout_height="match_parent"
                         android:layout_alignParentEnd="true"
                         android:layout_centerVertical="true"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/password_show_desc"
-                        android:padding="12dp"
+                        android:padding="@dimen/spacing_12"
                         android:src="@drawable/ic_eye_close" />
                 </RelativeLayout>
 
@@ -327,7 +327,7 @@
                     <androidx.appcompat.widget.AppCompatButton
                         android:id="@+id/btnRegister"
                         android:layout_width="0dp"
-                        android:layout_height="48dp"
+                        android:layout_height="@dimen/button_height"
                         android:background="@drawable/bg_button_primary"
                         android:text="@string/btn_register"
                         android:textAllCaps="false"

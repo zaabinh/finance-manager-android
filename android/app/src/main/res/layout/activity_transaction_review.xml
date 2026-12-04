@@ -61,12 +61,12 @@
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
                         android:paddingHorizontal="@dimen/spacing_8"
-                        android:paddingVertical="4dp">
+                        android:paddingVertical="@dimen/spacing_4">
 
                         <ImageView
                             android:layout_width="14dp"
                             android:layout_height="14dp"
-                            android:layout_marginEnd="4dp"
+                            android:layout_marginEnd="@dimen/spacing_4"
                             android:contentDescription="@null"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_search"
@@ -77,7 +77,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/finance_view_receipt"
                             android:textColor="@color/text_primary"
-                            android:textSize="12sp" />
+                            android:textSize="@dimen/text_size_label" />
                     </LinearLayout>
                 </FrameLayout>
             </com.google.android.material.card.MaterialCardView>

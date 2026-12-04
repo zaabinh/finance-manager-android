@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Base Style cho Typography -->
     <style name="TextAppearance.App" parent="TextAppearance.MaterialComponents.Body1">
@@ -183,7 +183,7 @@
         <item name="android:backgroundTint">@color/bg_surface_secondary</item>
     </style>
 
-    <style name="Widget.App.FeedbackInline.Success">
+    <style name="Widget.App.FeedbackInline.Success" tools:ignore="UnusedResources">
         <item name="android:backgroundTint">@color/status_success_bg</item>
     </style>
 
@@ -280,7 +280,7 @@
         <item name="android:focusable">true</item>
     </style>
 
-    <style name="Widget.App.FieldSelector.Error">
+    <style name="Widget.App.FieldSelector.Error" tools:ignore="UnusedResources">
         <item name="android:background">@drawable/bg_field_selector_error</item>
     </style>
 
@@ -311,7 +311,7 @@
         <item name="android:textColor">@color/text_secondary</item>
     </style>
 
-    <style name="Widget.App.FieldSelector.Label.Error">
+    <style name="Widget.App.FieldSelector.Label.Error" tools:ignore="UnusedResources">
         <item name="android:textColor">@color/status_error</item>
     </style>
 

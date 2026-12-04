@@ -1,50 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- FINTRACK BRAND DESIGN SYSTEM TOKENS (Dark Theme) -->
-    <!-- Brand -->
-    <color name="fin_green_500">#22C55E</color>
-    <color name="fin_green_600">#16A34A</color>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- ============================================================ -->
+    <!-- SEMANTIC COLOR TOKENS — DARK THEME (Night Override)          -->
+    <!-- ============================================================ -->
 
-    <!-- Background & Surface (Dark Theme) -->
-    <color name="fin_background">#121915</color>
-    <color name="fin_surface">#1D2922</color>
-    <color name="fin_surface_container">#26332B</color>
-    <color name="fin_surface_variant">#1A3D28</color>
-
-    <!-- Text (Dark Theme) -->
-    <color name="fin_text_primary">#F8FAF9</color>
-    <color name="fin_text_secondary">#98A2B3</color>
-    <color name="fin_text_disabled">#667085</color>
-
-    <!-- Border (Dark Theme) -->
-    <color name="fin_border_default">#26332B</color>
-    <color name="fin_border_strong">#3B4E42</color>
-
-    <!-- Semantic (Dark Theme) -->
-    <color name="fin_income">#10B981</color>
-    <color name="fin_expense">#EF4444</color>
-    <color name="fin_warning">#F59E0B</color>
-    <color name="fin_info">#3B82F6</color>
-
-    <!-- Legacy / Semantic Colors (Dark Theme) -->
+    <!-- Backgrounds & Surfaces -->
     <color name="bg_app_canvas">#121915</color>
     <color name="bg_card_surface">#1D2922</color>
     <color name="bg_surface_secondary">#26332B</color>
     <color name="bg_brand_subtle">#1A3D28</color>
-    <color name="bg_inverse">#F6F8F5</color>
+    <color name="bg_inverse" tools:ignore="UnusedResources">#F6F8F5</color>
 
+    <!-- Text Colors -->
     <color name="text_primary">#F6F8F5</color>
     <color name="text_secondary">#A9B8AE</color>
     <color name="text_hint">#8FA196</color>
     <color name="text_disabled">#5D6C62</color>
     <color name="text_on_primary">#FFFFFF</color>
 
+    <!-- Brand Foreground on Dark Cards -->
     <color name="color_brand_fg">#4ADE80</color>
 
+    <!-- Borders & Dividers -->
     <color name="divider_light">#2E3E34</color>
     <color name="border_input_outline">#687D70</color>
 
-    <!-- Feedback / Alert Colors (Dark Theme) -->
+    <!-- Feedback / Alert Colors -->
     <color name="status_success">#4ADE80</color>
     <color name="status_success_bg">#163524</color>
     <color name="status_warning">#FBBF24</color>
@@ -53,6 +34,7 @@
     <color name="status_error_bg">#3D1C1C</color>
     <color name="status_info">#60A5FA</color>
 
+    <!-- Amounts & Financial Intent Colors -->
     <color name="amount_income">#4CAF50</color>
     <color name="amount_expense">#F6F8F5</color>
     <color name="amount_transfer">#A9B8AE</color>

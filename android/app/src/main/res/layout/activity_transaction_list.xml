@@ -41,18 +41,18 @@
                     android:ellipsize="end"
                     android:gravity="center_vertical"
                     android:maxLines="1"
-                    android:minHeight="48dp"
+                    android:minHeight="@dimen/touch_target_min"
                     android:text="@string/transaction_history_title"
                     android:textColor="@color/text_primary"
-                    android:textSize="22sp"
+                    android:textSize="@dimen/text_size_title_page"
                     android:textStyle="bold" />
 
                 <com.google.android.material.appbar.MaterialToolbar
                     android:id="@+id/toolbarTransactions"
                     android:layout_width="wrap_content"
-                    android:layout_height="48dp"
-                    android:background="@android:color/transparent"
-                    android:minHeight="48dp"
+                    android:layout_height="@dimen/touch_target_min"
+                    android:background="@color/transparent_color"
+                    android:minHeight="@dimen/touch_target_min"
                     app:contentInsetEnd="0dp"
                     app:contentInsetStart="0dp"
                     app:title="" />

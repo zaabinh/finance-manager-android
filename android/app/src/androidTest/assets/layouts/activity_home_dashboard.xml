@@ -33,24 +33,24 @@
             android:ellipsize="end"
             android:text="@string/greeting_default"
             android:textColor="@color/text_primary"
-            android:textSize="20sp"
+            android:textSize="@dimen/text_size_title_card"
             android:textStyle="bold" />
 
         <FrameLayout
             android:id="@+id/flChatbot"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="@dimen/touch_target_min"
+            android:layout_height="@dimen/touch_target_min"
             android:layout_toStartOf="@id/flNotification"
             android:layout_centerVertical="true"
-            android:layout_marginEnd="4dp"
+            android:layout_marginEnd="@dimen/spacing_4"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:contentDescription="@string/chatbot_title"
             android:focusable="true">
 
             <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="@dimen/icon_size_default"
+                android:layout_height="@dimen/icon_size_default"
                 android:layout_gravity="center"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_chatbot"
@@ -59,8 +59,8 @@
 
         <FrameLayout
             android:id="@+id/flNotification"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="@dimen/touch_target_min"
+            android:layout_height="@dimen/touch_target_min"
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
             android:background="?attr/selectableItemBackgroundBorderless"
@@ -188,21 +188,21 @@
                         android:maxLines="1"
                         android:ellipsize="end"
                         android:text="@string/total_assets_label"
-                        android:textColor="@color/green_light_100"
+                        android:textColor="@color/text_on_primary_subtle"
                         android:textSize="@dimen/text_size_caption"
                         android:textStyle="bold" />
 
                     <ImageView
                         android:id="@+id/btnToggleBalanceVisibility"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
+                        android:layout_width="@dimen/touch_target_min"
+                        android:layout_height="@dimen/touch_target_min"
                         android:layout_alignParentEnd="true"
                         android:layout_centerVertical="true"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:clickable="true"
                         android:focusable="true"
                         android:contentDescription="@string/home_hide_balance_desc"
-                        android:padding="12dp"
+                        android:padding="@dimen/spacing_12"
                         android:src="@drawable/ic_eye"
                         app:tint="@color/white" />
 
@@ -218,7 +218,7 @@
                     android:ellipsize="end"
                     android:text="@string/home_amount_placeholder"
                     android:textColor="@color/white"
-                    android:textSize="30sp"
+                    android:textSize="@dimen/text_size_amount_hero"
                     android:textStyle="bold"
                     android:includeFontPadding="false" />
 
@@ -243,14 +243,14 @@
                             android:layout_height="wrap_content"
                             android:maxLines="2"
                             android:text="@string/available_balance_label"
-                            android:textColor="@color/green_light_100"
-                            android:textSize="11sp" />
+                            android:textColor="@color/text_on_primary_subtle"
+                            android:textSize="@dimen/text_size_caption" />
 
                         <TextView
                             android:id="@+id/tvAvailableBalance"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
+                            android:layout_marginTop="@dimen/spacing_2"
                             android:maxLines="2"
                             android:ellipsize="end"
                             android:text="@string/home_amount_placeholder"
@@ -261,11 +261,11 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
+                            android:layout_marginTop="@dimen/spacing_2"
                             android:maxLines="2"
                             android:text="@string/wallet_type_summary"
-                            android:textColor="@color/green_light_100"
-                            android:textSize="11sp" />
+                            android:textColor="@color/text_on_primary_subtle"
+                            android:textSize="@dimen/text_size_caption" />
 
                     </LinearLayout>
 
@@ -282,14 +282,14 @@
                             android:layout_height="wrap_content"
                             android:maxLines="2"
                             android:text="@string/savings_label"
-                            android:textColor="@color/green_light_100"
-                            android:textSize="11sp" />
+                            android:textColor="@color/text_on_primary_subtle"
+                            android:textSize="@dimen/text_size_caption" />
 
                         <TextView
                             android:id="@+id/tvSavingsBalance"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
+                            android:layout_marginTop="@dimen/spacing_2"
                             android:maxLines="2"
                             android:ellipsize="end"
                             android:text="@string/home_amount_placeholder"
@@ -300,11 +300,11 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
+                            android:layout_marginTop="@dimen/spacing_2"
                             android:maxLines="2"
                             android:text="@string/savings_account_label"
-                            android:textColor="@color/green_light_100"
-                            android:textSize="11sp" />
+                            android:textColor="@color/text_on_primary_subtle"
+                            android:textSize="@dimen/text_size_caption" />
 
                     </LinearLayout>
 
@@ -318,7 +318,7 @@
                     android:layout_marginTop="@dimen/spacing_12"
                     android:ellipsize="end"
                     android:maxLines="2"
-                    android:textColor="@color/green_light_100"
+                    android:textColor="@color/text_on_primary_subtle"
                     android:textSize="@dimen/text_size_label"
                     android:visibility="gone"
                     tools:text="Tháng này · Thu 18.500.000 đ · Chi 95.000 đ"
@@ -348,15 +348,15 @@
                     android:focusable="true"
                     android:gravity="center"
                     android:orientation="vertical"
-                    android:paddingStart="2dp"
-                    android:paddingEnd="2dp"
+                    android:paddingStart="@dimen/spacing_2"
+                    android:paddingEnd="@dimen/spacing_2"
                     android:paddingVertical="@dimen/spacing_4">
 
                     <FrameLayout
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
+                        android:layout_width="@dimen/spacing_48"
+                        android:layout_height="@dimen/spacing_48"
                         android:background="@drawable/bg_chip"
-                        android:padding="12dp">
+                        android:padding="@dimen/spacing_12">
 
                         <ImageView
                             android:layout_width="match_parent"
@@ -376,7 +376,7 @@
                         android:maxLines="2"
                         android:text="@string/quick_action_record"
                         android:textColor="@color/text_primary"
-                        android:textSize="11sp"
+                        android:textSize="@dimen/text_size_caption"
                         android:textStyle="bold" />
 
                 </LinearLayout>
@@ -393,15 +393,15 @@
                     android:focusable="true"
                     android:gravity="center"
                     android:orientation="vertical"
-                    android:paddingStart="2dp"
-                    android:paddingEnd="2dp"
+                    android:paddingStart="@dimen/spacing_2"
+                    android:paddingEnd="@dimen/spacing_2"
                     android:paddingVertical="@dimen/spacing_4">
 
                     <FrameLayout
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
+                        android:layout_width="@dimen/spacing_48"
+                        android:layout_height="@dimen/spacing_48"
                         android:background="@drawable/bg_chip"
-                        android:padding="12dp">
+                        android:padding="@dimen/spacing_12">
 
                         <ImageView
                             android:layout_width="match_parent"
@@ -421,7 +421,7 @@
                         android:maxLines="2"
                         android:text="@string/home_quick_transfer"
                         android:textColor="@color/text_primary"
-                        android:textSize="11sp"
+                        android:textSize="@dimen/text_size_caption"
                         android:textStyle="bold" />
 
                 </LinearLayout>
@@ -438,15 +438,15 @@
                     android:focusable="true"
                     android:gravity="center"
                     android:orientation="vertical"
-                    android:paddingStart="2dp"
-                    android:paddingEnd="2dp"
+                    android:paddingStart="@dimen/spacing_2"
+                    android:paddingEnd="@dimen/spacing_2"
                     android:paddingVertical="@dimen/spacing_4">
 
                     <FrameLayout
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
+                        android:layout_width="@dimen/spacing_48"
+                        android:layout_height="@dimen/spacing_48"
                         android:background="@drawable/bg_chip"
-                        android:padding="12dp">
+                        android:padding="@dimen/spacing_12">
 
                         <ImageView
                             android:layout_width="match_parent"
@@ -466,7 +466,7 @@
                         android:maxLines="2"
                         android:text="@string/quick_action_scan"
                         android:textColor="@color/text_primary"
-                        android:textSize="11sp"
+                        android:textSize="@dimen/text_size_caption"
                         android:textStyle="bold" />
 
                 </LinearLayout>
@@ -483,15 +483,15 @@
                     android:focusable="true"
                     android:gravity="center"
                     android:orientation="vertical"
-                    android:paddingStart="2dp"
-                    android:paddingEnd="2dp"
+                    android:paddingStart="@dimen/spacing_2"
+                    android:paddingEnd="@dimen/spacing_2"
                     android:paddingVertical="@dimen/spacing_4">
 
                     <FrameLayout
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
+                        android:layout_width="@dimen/spacing_48"
+                        android:layout_height="@dimen/spacing_48"
                         android:background="@drawable/bg_chip"
-                        android:padding="12dp">
+                        android:padding="@dimen/spacing_12">
 
                         <ImageView
                             android:layout_width="match_parent"
@@ -511,7 +511,7 @@
                         android:maxLines="2"
                         android:text="@string/quick_action_report"
                         android:textColor="@color/text_primary"
-                        android:textSize="11sp"
+                        android:textSize="@dimen/text_size_caption"
                         android:textStyle="bold" />
 
                 </LinearLayout>
@@ -653,13 +653,13 @@
                         android:background="@drawable/bg_badge_in_budget"
                         android:paddingStart="10dp"
                         android:paddingEnd="10dp"
-                        android:paddingTop="4dp"
-                        android:paddingBottom="4dp"
+                        android:paddingTop="@dimen/spacing_4"
+                        android:paddingBottom="@dimen/spacing_4"
                         android:maxLines="1"
                         android:text="@string/status_in_budget"
                         android:visibility="invisible"
                         android:textColor="@color/status_success"
-                        android:textSize="11sp"
+                        android:textSize="@dimen/text_size_caption"
                         android:textStyle="bold" />
 
                 </RelativeLayout>
@@ -672,7 +672,7 @@
                     android:layout_marginTop="@dimen/spacing_12"
                     android:maxLines="2"
                     android:ellipsize="end"
-                    tools:text="@string/sample_budget_usage"
+                    tools:text="Đã chi 3.245.000 đ / 6.800.000 đ"
                     android:textColor="@color/text_primary"
                     android:textSize="@dimen/text_size_body_primary"
                     android:textStyle="bold" />
@@ -696,7 +696,7 @@
                     android:layout_marginTop="@dimen/spacing_8"
                     android:maxLines="2"
                     android:ellipsize="end"
-                    tools:text="@string/sample_budget_remaining"
+                    tools:text="Còn lại 3.555.000 đ - đã dùng 48%"
                     android:textColor="@color/text_secondary"
                     android:textSize="@dimen/text_size_caption" />
 

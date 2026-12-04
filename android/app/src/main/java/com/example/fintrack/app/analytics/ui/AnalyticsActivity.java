@@ -361,7 +361,7 @@ public class AnalyticsActivity extends AppCompatActivity {
             bars[i].setLayoutParams(lp);
             boolean peak = hasExpenses && (i + 1) == analyticsData.getPeakWeekNumber();
             bars[i].setBackgroundResource(peak ? R.drawable.bg_story_bar_active : R.drawable.bg_story_bar_inactive);
-            labels[i].setTextColor(getColor(peak ? R.color.white : R.color.green_light_100));
+            labels[i].setTextColor(getColor(peak ? R.color.white : R.color.text_on_primary_subtle));
             labels[i].setTypeface(null, peak ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
             cols[i].setContentDescription(getString(R.string.analytics_week_bar_desc, i + 1, share));
         }

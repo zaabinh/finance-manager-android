@@ -61,7 +61,7 @@
                 android:letterSpacing="-0.02"
                 android:text="@string/setup_welcome_brand"
                 android:textColor="@color/text_primary"
-                android:textSize="44sp" />
+                android:textSize="@dimen/text_size_brand_hero" />
 
             <!-- Slogan: styled string bolds each "Đồng" in brand green -->
             <TextView
@@ -72,7 +72,7 @@
                 android:gravity="center"
                 android:text="@string/setup_welcome_title"
                 android:textColor="@color/text_primary"
-                android:textSize="16sp" />
+                android:textSize="@dimen/text_size_title_section" />
 
             <TextView
                 android:id="@+id/tvSubtitle"
@@ -83,7 +83,7 @@
                 android:lineSpacingExtra="2sp"
                 android:text="@string/setup_welcome_subtitle"
                 android:textColor="@color/text_secondary"
-                android:textSize="14sp" />
+                android:textSize="@dimen/text_size_body_primary" />
 
         </LinearLayout>
     </ScrollView>

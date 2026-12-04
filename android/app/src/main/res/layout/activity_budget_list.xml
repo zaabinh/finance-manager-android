@@ -26,11 +26,11 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_16"
                 android:gravity="center_vertical"
-                android:minHeight="48dp"
+                android:minHeight="@dimen/touch_target_min"
                 android:paddingHorizontal="@dimen/spacing_16"
                 android:text="@string/budget_list_title"
                 android:textColor="@color/text_primary"
-                android:textSize="22sp"
+                android:textSize="@dimen/text_size_title_page"
                 android:textStyle="bold" />
 
             <!-- Monthly Total Budget Section -->
@@ -59,7 +59,7 @@
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_badge_neutral"
                     android:paddingHorizontal="10dp"
-                    android:paddingVertical="4dp"
+                    android:paddingVertical="@dimen/spacing_4"
                     android:textAppearance="@style/TextAppearance.App.Label"
                     android:textColor="@color/text_secondary"
                     tools:text="Tháng 12/2026" />

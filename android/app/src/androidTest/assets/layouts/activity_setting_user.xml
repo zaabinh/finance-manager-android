@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_app_canvas"
@@ -18,11 +19,11 @@
 
         <ImageButton
             android:id="@+id/btnBack"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="@dimen/touch_target_min"
+            android:layout_height="@dimen/touch_target_min"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/action_back"
-            android:padding="12dp"
+            android:padding="@dimen/spacing_12"
             android:src="@drawable/ic_arrow_back"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -48,8 +49,8 @@
             android:id="@+id/btnEdit"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:minWidth="48dp"
+            android:minHeight="@dimen/touch_target_min"
+            android:minWidth="@dimen/touch_target_min"
             android:gravity="center"
             android:background="?attr/selectableItemBackground"
             android:paddingHorizontal="@dimen/spacing_8"
@@ -104,9 +105,10 @@
                         android:layout_height="88dp"
                         android:background="@drawable/bg_avatar"
                         android:gravity="center"
-                        android:text="@string/sample_user_initials"
+                        android:text="@string/home_amount_placeholder"
+                        tools:text="MA"
                         android:textColor="@color/color_brand_fg"
-                        android:textSize="28sp"
+                        android:textSize="@dimen/text_size_avatar_hero"
                         android:textStyle="bold" />
 
                     <TextView
@@ -114,17 +116,18 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_12"
-                        android:text="@string/sample_user_name"
+                        android:text="@string/greeting_default"
+                        tools:text="Nguyễn Minh Anh"
                         android:textColor="@color/text_primary"
-                        android:textSize="20sp"
+                        android:textSize="@dimen/text_size_title_card"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/tvDisplayEmail"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="@string/sample_user_email"
+                        android:layout_marginTop="@dimen/spacing_4"
+                        tools:text="minh.anh@example.com"
                         android:textColor="@color/text_secondary"
                         android:textSize="@dimen/text_size_body_primary" />
                 </LinearLayout>
@@ -136,7 +139,7 @@
                     android:layout_marginBottom="@dimen/spacing_8"
                     android:text="@string/section_personal_info"
                     android:textColor="@color/text_secondary"
-                    android:textSize="11sp"
+                    android:textSize="@dimen/text_size_caption"
                     android:textStyle="bold" />
 
                 <!-- Form Card -->
@@ -163,13 +166,14 @@
                         android:autofillHints="name"
                         android:background="@drawable/bg_currency_box"
                         android:enabled="false"
+                        android:hint="@string/setup_display_name_hint"
                         android:inputType="textPersonName"
                         android:paddingHorizontal="@dimen/spacing_16"
                         android:singleLine="true"
-                        android:text="@string/sample_user_name"
                         android:textColor="@color/text_primary"
                         android:textColorHint="@color/text_hint"
-                        android:textSize="@dimen/text_size_body_primary" />
+                        android:textSize="@dimen/text_size_body_primary"
+                        tools:text="Nguyễn Minh Anh" />
 
                     <TextView
                         android:layout_width="match_parent"
@@ -188,13 +192,14 @@
                         android:autofillHints="emailAddress"
                         android:background="@drawable/bg_currency_box"
                         android:enabled="false"
+                        android:hint="@string/label_email"
                         android:inputType="textEmailAddress"
                         android:paddingHorizontal="@dimen/spacing_16"
                         android:singleLine="true"
-                        android:text="@string/sample_user_email"
                         android:textColor="@color/text_primary"
                         android:textColorHint="@color/text_hint"
-                        android:textSize="@dimen/text_size_body_primary" />
+                        android:textSize="@dimen/text_size_body_primary"
+                        tools:text="minh.anh@example.com" />
 
                     <TextView
                         android:layout_width="match_parent"
@@ -249,8 +254,8 @@
                             android:textSize="@dimen/text_size_body_primary" />
 
                         <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
+                            android:layout_width="@dimen/icon_small_size"
+                            android:layout_height="@dimen/icon_small_size"
                             android:contentDescription="@null"
                             android:src="@drawable/ic_chevron_right"
                             app:tint="@color/text_secondary" />

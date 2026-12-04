@@ -19,11 +19,11 @@
 
         <ImageView
             android:id="@+id/btnBack"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="@dimen/touch_target_min"
+            android:layout_height="@dimen/touch_target_min"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/action_back"
-            android:padding="12dp"
+            android:padding="@dimen/spacing_12"
             android:src="@drawable/ic_arrow_back"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -49,8 +49,8 @@
             android:id="@+id/btnEditWallet"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:minWidth="48dp"
+            android:minHeight="@dimen/touch_target_min"
+            android:minWidth="@dimen/touch_target_min"
             android:gravity="center"
             android:background="?attr/selectableItemBackground"
             android:paddingHorizontal="@dimen/spacing_8"
@@ -147,7 +147,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_8"
                         android:textColor="@color/text_primary"
-                        android:textSize="32sp"
+                        android:textSize="@dimen/text_size_amount_large"
                         android:textStyle="bold"
                         tools:text="đ15.736.000" />
 
