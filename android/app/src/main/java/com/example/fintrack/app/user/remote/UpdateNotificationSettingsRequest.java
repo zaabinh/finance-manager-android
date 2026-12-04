@@ -10,10 +10,18 @@ public class UpdateNotificationSettingsRequest {
     @SerializedName("budgetAlertThresholdPercent") private final int budgetAlertThresholdPercent;
     @SerializedName("budgetExceedAlertEnabled") private final boolean budgetExceedAlertEnabled;
     @SerializedName("otherNotificationsEnabled") private final boolean otherNotificationsEnabled;
+    @SerializedName("emailFinanceEnabled") private final Boolean emailFinanceEnabled;
 
     public UpdateNotificationSettingsRequest(boolean notificationsEnabled, boolean dailyReminderEnabled,
             String dailyReminderTime, boolean budgetAlertEnabled, int budgetAlertThresholdPercent,
             boolean budgetExceedAlertEnabled, boolean otherNotificationsEnabled) {
+        this(notificationsEnabled, dailyReminderEnabled, dailyReminderTime, budgetAlertEnabled,
+                budgetAlertThresholdPercent, budgetExceedAlertEnabled, otherNotificationsEnabled, null);
+    }
+
+    public UpdateNotificationSettingsRequest(boolean notificationsEnabled, boolean dailyReminderEnabled,
+            String dailyReminderTime, boolean budgetAlertEnabled, int budgetAlertThresholdPercent,
+            boolean budgetExceedAlertEnabled, boolean otherNotificationsEnabled, Boolean emailFinanceEnabled) {
         this.notificationsEnabled = notificationsEnabled;
         this.dailyReminderEnabled = dailyReminderEnabled;
         this.dailyReminderTime = dailyReminderTime;
@@ -21,5 +29,6 @@ public class UpdateNotificationSettingsRequest {
         this.budgetAlertThresholdPercent = budgetAlertThresholdPercent;
         this.budgetExceedAlertEnabled = budgetExceedAlertEnabled;
         this.otherNotificationsEnabled = otherNotificationsEnabled;
+        this.emailFinanceEnabled = emailFinanceEnabled;
     }
 }

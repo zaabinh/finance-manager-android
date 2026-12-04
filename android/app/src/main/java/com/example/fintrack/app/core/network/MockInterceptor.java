@@ -2,13 +2,19 @@ package com.example.fintrack.app.core.network;
 
 import androidx.annotation.NonNull;
 
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 import okhttp3.Interceptor;
 import okhttp3.MediaType;
 import okhttp3.Protocol;
+import okhttp3.Request;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
+import okio.Buffer;
 
 /**
  * Lớp giả lập dữ liệu mạng (Mock Interceptor) dùng trong quá trình kiểm thử (Testing) hoặc khi Backend chưa hoàn thiện.
@@ -18,6 +24,49 @@ public class MockInterceptor implements Interceptor {
 
     // Định nghĩa kiểu dữ liệu trả về là JSON
     private static final MediaType MEDIA_TYPE_JSON = MediaType.parse("application/json");
+    private final Gson gson = new Gson();
+    private JsonObject mockNotificationSettings;
+
+    private synchronized JsonObject notificationSettings() {
+        if (mockNotificationSettings == null) {
+            mockNotificationSettings = gson.fromJson("{"
+                    + "\"notificationsEnabled\":true,"
+                    + "\"dailyReminderEnabled\":true,"
+                    + "\"dailyReminderTime\":\"20:00:00\","
+                    + "\"budgetAlertEnabled\":true,"
+                    + "\"budgetAlertThresholdPercent\":80,"
+                    + "\"budgetExceedAlertEnabled\":true,"
+                    + "\"otherNotificationsEnabled\":true,"
+                    + "\"emailFinanceEnabled\":false,"
+                    + "\"updatedAt\":\"2026-12-01T00:00:00Z\""
+                    + "}", JsonObject.class);
+        }
+        return mockNotificationSettings;
+    }
+
+    private synchronized String handleNotificationSettings(Request request) {
+        JsonObject current = notificationSettings();
+        if ("PATCH".equalsIgnoreCase(request.method()) && request.body() != null) {
+            try {
+                Buffer buffer = new Buffer();
+                request.body().writeTo(buffer);
+                JsonObject patch = gson.fromJson(buffer.readString(StandardCharsets.UTF_8), JsonObject.class);
+                if (patch != null) {
+                    for (String key : patch.keySet()) {
+                        if (!patch.get(key).isJsonNull()) {
+                            current.add(key, patch.get(key));
+                        }
+                    }
+                }
+            } catch (Exception ignored) { }
+        }
+        JsonObject envelope = new JsonObject();
+        envelope.addProperty("success", true);
+        envelope.addProperty("message", "Notification settings");
+        envelope.add("data", current);
+        envelope.addProperty("code", 200);
+        return gson.toJson(envelope);
+    }
 
     @NonNull
     @Override
@@ -33,7 +82,9 @@ public class MockInterceptor implements Interceptor {
         }
 
         // Lấy đoạn JSON mẫu tương ứng với đường dẫn API
-        String jsonResponse = getMockJsonResponse(path);
+        String jsonResponse = path.endsWith("/users/me/notification-settings")
+                ? handleNotificationSettings(chain.request())
+                : getMockJsonResponse(path);
 
         // Tạo và trả về một Response giả lập chứa dữ liệu JSON mẫu với mã thành công 200 (OK)
         int status = statusFor(path);
