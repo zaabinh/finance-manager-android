@@ -88,6 +88,7 @@
 
                 <!-- Section: Hôm nay -->
                 <TextView
+                    android:id="@+id/tvTodayHeader"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/spacing_8"
@@ -105,6 +106,7 @@
 
                 <!-- Section: Hôm qua -->
                 <TextView
+                    android:id="@+id/tvYesterdayHeader"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/spacing_16"
@@ -119,6 +121,39 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/spacing_8"
                     android:nestedScrollingEnabled="false" />
+
+                <!-- Section: Trước đó -->
+                <TextView
+                    android:id="@+id/tvEarlierHeader"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_16"
+                    android:text="@string/section_earlier"
+                    android:textColor="@color/text_primary"
+                    android:textSize="@dimen/text_size_body_primary"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvEarlierNotifs"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_8"
+                    android:nestedScrollingEnabled="false"
+                    android:visibility="gone" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnLoadMore"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/button_height"
+                    android:layout_marginTop="@dimen/spacing_12"
+                    android:background="@drawable/bg_card_white"
+                    android:text="@string/notification_load_more"
+                    android:textAllCaps="false"
+                    android:textColor="@color/color_primary"
+                    android:textSize="@dimen/text_size_body_primary"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
 
             </LinearLayout>
 
@@ -195,8 +230,32 @@
                 android:textStyle="bold"
                 app:layout_constraintWidth_max="320dp" />
 
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnRetry"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/button_height"
+                android:layout_marginTop="@dimen/spacing_12"
+                android:background="@drawable/bg_card_white"
+                android:text="@string/notification_retry"
+                android:textAllCaps="false"
+                android:textColor="@color/color_primary"
+                android:textSize="@dimen/text_size_button"
+                android:textStyle="bold"
+                android:visibility="gone"
+                app:layout_constraintWidth_max="320dp" />
+
         </LinearLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <ProgressBar
+        android:id="@+id/progressNotifications"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/rlHeader" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

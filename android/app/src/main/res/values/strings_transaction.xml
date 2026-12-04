@@ -119,11 +119,15 @@
     <string name="action_allow">Cho phép</string>
     <string name="receipt_review_title">Kiểm tra hóa đơn</string>
     <string name="receipt_review_title_batch">Kiểm tra hóa đơn · %1$d/%2$d</string>
-    <string name="receipt_review_uncertain">%1$d thông tin Đồng chưa chắc chắn (viền vàng). Hãy kiểm tra trước khi lưu.</string>
+    <string name="receipt_review_uncertain">Cần kiểm tra %1$d mục (viền vàng): %2$s.</string>
     <string name="receipt_review_multi_item">Hóa đơn có %1$d mặt hàng. Đồng ghi thành 1 giao dịch theo tổng tiền — tách từng mặt hàng chưa được hỗ trợ.</string>
     <string name="receipt_amount_label">Số tiền trên hóa đơn</string>
+    <string name="receipt_amount_uncertain_label">Số tiền trên hóa đơn (chưa rõ)</string>
+    <string name="receipt_store_uncertain_label">Cửa hàng (chưa rõ)</string>
     <string name="receipt_category_suggested_label">Danh mục (gợi ý)</string>
     <string name="receipt_date_suggested_label">Thời gian (gợi ý)</string>
+    <string name="receipt_wallet_suggested_label">Ví thanh toán (gợi ý)</string>
+    <string name="receipt_skipped">Đã bỏ qua hóa đơn này</string>
     <string name="receipt_confirm_save">Xác nhận &amp; lưu</string>
     <string name="receipt_add_more">Chụp thêm hóa đơn</string>
     <string name="receipt_rescan">Quét lại</string>
