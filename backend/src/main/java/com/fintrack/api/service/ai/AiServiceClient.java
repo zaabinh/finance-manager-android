@@ -81,7 +81,9 @@ public class AiServiceClient {
 
     private static RestClient build(AiProperties properties, Duration readTimeout) {
         if (!properties.usable()) return null;
-        var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(properties.connectTimeout()).build());
+        var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1) // uvicorn speaks HTTP/1.1; default HTTP_2 sends an h2c upgrade on every call
+                .connectTimeout(properties.connectTimeout()).build());
         factory.setReadTimeout(readTimeout);
         return RestClient.builder().baseUrl(properties.serviceUrl()).requestFactory(factory).build();
     }
