@@ -11,6 +11,8 @@ import type {
   RefreshTokenRequest,
   UserProfile,
   ChangePasswordRequest,
+   ForgotPasswordRequest,
+   ResetPasswordRequest,
 } from '../types/auth'
 
 export const authApi = {
@@ -43,6 +45,14 @@ export const authApi = {
     data
   )
   return response.data.data
+},
+
+async forgotPassword(data: ForgotPasswordRequest): Promise<void> {
+  await publicClient.post(API_ENDPOINTS.AUTH.FORGOT_PASSWORD, data)
+},
+
+async resetPassword(data: ResetPasswordRequest): Promise<void> {
+  await publicClient.post(API_ENDPOINTS.AUTH.RESET_PASSWORD, data)
 },
 
   async refresh(

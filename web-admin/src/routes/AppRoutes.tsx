@@ -8,6 +8,7 @@ import DashboardPage from '../pages/dashboard/DashboardPage'
 import { useAuth } from '../hooks/useAuth'
 import ProtectedRoute from './ProtectedRoute'
 import LoginPage from '../pages/auth/LoginPage'
+import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage'
 import {
   Routes,
   Route,
@@ -98,6 +99,7 @@ export default function AppRoutes() {
   return (
     <Routes>
   <Route path="/login" element={<LoginPage />} />
+  <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
   <Route
   element={

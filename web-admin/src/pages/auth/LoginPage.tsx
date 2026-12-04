@@ -1,7 +1,7 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 
 import {
   UserRound,
@@ -169,6 +169,12 @@ if (isAuthenticated) {
 
             Hiển thị mật khẩu
           </label>
+          <div className="text-right">
+            <Link to="/forgot-password"
+              className="text-sm font-medium text-brand hover:underline">
+              Quên mật khẩu?
+            </Link>
+          </div>
 
           <Button
             type="submit"
