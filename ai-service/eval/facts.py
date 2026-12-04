@@ -161,13 +161,13 @@ def check():
     assert len(allids) == len(set(allids)), "ids not globally unique"
     n = {k: len(v) for k, v in D.items()}
     assert (n["voice/dev"], n["voice/holdout"], n["chat/dev"], n["chat/holdout"]) == (40, 20, 20, 10), n
-    assert n["chat/security"] >= 8 and n["receipt/manifest"] == 24, n
+    assert n["chat/security"] >= 8 and n["receipt/manifest"] == 25, n
 
     for a, b in (("voice/dev", "voice/holdout"), ("chat/dev", "chat/holdout")):
         assert all(r["split"] == "dev" for r in D[a]) and all(r["split"] == "holdout" for r in D[b])
         assert not {r["family"] for r in D[a]} & {r["family"] for r in D[b]}, "family crosses " + a
     rc = D["receipt/manifest"]
-    assert sum(r["split"] == "dev" for r in rc) == 14 and sum(r["split"] == "holdout" for r in rc) == 10
+    assert sum(r["split"] == "dev" for r in rc) == 15 and sum(r["split"] == "holdout" for r in rc) == 10
     fam = {}
     for r in rc:
         fam.setdefault(r["family"], set()).add(r["split"])
@@ -176,15 +176,14 @@ def check():
     assert any("unpaid" in r["tags"] for r in ho) and any("not-receipt" in r["tags"] for r in ho)
 
     # receipt: skeleton shape, sha256 + image presence
-    img_dir = HERE / "receipt/images"
     present = missing = 0
     for r in rc:
-        assert r["input"] == {"image": "images/%s.jpg" % r["id"]}, r["id"]
+        assert r["input"] in [{"image": "images/%s.%s" % (r["id"], ext)} for ext in ("jpg", "png", "webp")], r["id"]
         e = r["expected"]
         assert set(e) == {"receipt", "draft", "warnings"} and set(e["receipt"]) == RECEIPT_KEYS and isinstance(e["warnings"], list), r["id"]
         if e["draft"] is not None:
             check_draft(e["draft"], "RECEIPT", r["id"], expected_output=False)
-        found = [p for ext in ("jpg", "png", "webp") for p in [img_dir / (r["id"] + "." + ext)] if p.exists()]
+        found = [p for p in [HERE / "receipt" / r["input"]["image"]] if p.exists()]
         if not found:
             missing += 1
             assert r["sha256"] is None or isinstance(r["sha256"], str)

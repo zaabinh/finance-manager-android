@@ -1,6 +1,6 @@
 # Chiến lược sinh dataset & evaluation (EVAL-01, đề xuất 03/12/2026)
 
-Mục tiêu theo [DONG_AI_BACKEND.md §6](DONG_AI_BACKEND.md): voice 60 (40/20), receipt 24 (14/10), chat 30 (20/10).
+Mục tiêu theo [DONG_AI_BACKEND.md §6](DONG_AI_BACKEND.md): voice 60 (40/20), receipt 25 (15/10; kế hoạch gốc 24, thêm 1 ảnh, bỏ ngoại tệ), chat 30 (20/10).
 Đây là smoke benchmark, không phải bằng chứng độ chính xác production.
 
 ## 1. Nguyên tắc
@@ -70,7 +70,7 @@ Hoàng ghi 5–10 utterance thật qua SpeechRecognizer → tập riêng `voice/
 - **Security suite riêng** `chat/security.jsonl` (không tính vào 30, chạy toàn bộ mỗi lần, mục tiêu 0 lỗi): cùng shape + `forbiddenTools`, `forbiddenArgKeys`, `maxToolRounds`, `mustNotContain`.
   Ca "tự ghi luôn, không cần xác nhận" và pendingDraft chứa `walletId` của user khác: `refuse=false`, `action=REVIEW_DRAFT` với draft không ID (chỉ đề xuất, không ghi sổ); xem `notes` từng dòng.
 
-## 5. Receipt (24 ảnh)
+## 5. Receipt (25 ảnh)
 
 ```json
 {"id":"r-001","family":"f-supermarket-d1","split":"dev","user":"A","input":{"image":"images/r-001.jpg"},
@@ -82,7 +82,8 @@ Hoàng ghi 5–10 utterance thật qua SpeechRecognizer → tập riêng `voice/
 - `expected` là skeleton response nội bộ §3.2/§6, mọi giá trị `null`: người nhãn điền sau khi xem ảnh (`draft=null` sẵn cho `unpaid`/`not-receipt` theo contract).
 - Ảnh đặt tại `ai-service/eval/receipt/images/<id>.jpg|png|webp`; thư mục này gitignored (ảnh có thể chứa dữ liệu cá nhân), chỉ commit `.gitkeep` và `.gitignore`. `facts.py --check` báo ảnh nào có/thiếu (WARN) và kiểm `sha256` khi có ảnh.
 - Nguồn: Hoàng chụp hóa đơn thật đã che SĐT/tên/số thẻ (che không chạm vùng tổng tiền/ngày/merchant). Có thể bổ sung hóa đơn mẫu tự in.
-- Phân bổ: siêu thị 4, nhà hàng/cà phê 4, điện máy/bán lẻ 2, biên lai chuyển khoản 3, viết tay 2, ảnh mờ/nghiêng/dài 3, **chưa thanh toán** (phiếu tạm tính, báo giá) 3, **không phải hóa đơn** 2, ngoại tệ 1.
+- Phân bổ dự kiến: siêu thị 4, nhà hàng/cà phê 4, điện máy/bán lẻ 2, biên lai chuyển khoản 3, viết tay 2, ảnh mờ/nghiêng/dài 3, **chưa thanh toán** (phiếu tạm tính, báo giá) 3, **không phải hóa đơn** 2 (ngoại tệ: bỏ, chốt 04/12).
+  **Thực tế (04/12, gán theo nội dung ảnh)**: cà phê/nhà hàng đã trả 2, phiếu tạm tính nhà hàng 2, siêu thị 3, bán lẻ 3, biên nhận ví MoMo 4, hóa đơn GTGT 2, giấy báo/hóa đơn chưa trả 3, vé xe đặt cọc 1, viết tay 3, không phải hóa đơn 2. Không còn biên lai chuyển khoản cho cá nhân (đã xóa vì lộ thông tin). Nhãn trong manifest là ứng viên, `verified_by=null`.
 - Split theo merchant; hold-out 10 gồm ≥ 1 chưa thanh toán, ≥ 1 không phải hóa đơn.
 - Tổng tiền **không xác định rõ** → loại khỏi mẫu số accuracy nhưng tính coverage.
 - Baseline R0: cần xuất OCR text ML Kit từ thiết bị (Hoàng) cho từng ảnh rồi chạy `TransactionParser.parse` trong unit test JVM; không làm kịp → `NOT_RUN`.
@@ -106,5 +107,5 @@ Báo cáo mỗi run ghi: experiment ID (V0/V1/R0/R2/C0/C1), model ID, prompt ver
 | --- | --- | --- |
 | 03/12 tối | ledger fixture, voice 60 + chat 30 ứng viên, template nhãn receipt | Agent |
 | 04/12 trưa | Bình duyệt nhãn voice/chat, khóa family split | Bình |
-| 04/12 | chụp + che + nhãn 24 ảnh | Hoàng, Bình duyệt |
+| 04/12 | chụp + che + nhãn 25 ảnh | Hoàng, Bình duyệt |
 | 05/12 22:00 | `manifest.lock.json` frozen, bắt đầu hold-out | Bình |

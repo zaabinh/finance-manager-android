@@ -11,7 +11,7 @@ Context is not repeated per row: `fixtures/context.json` (referenceTime, timeZon
 | `voice/*.jsonl` | `{transcript, alternatives}` (no digits, numbers spelled out) | internal voice response `{draft \| null, warnings}` |
 | `chat/dev,holdout.jsonl` | `{message, pendingDraft}` | `{toolCalls, action, draft, refuse, answerFacts}`; top-level `factsRef` |
 | `chat/security.jsonl` | same | same + `forbiddenTools, forbiddenArgKeys, maxToolRounds, mustNotContain` |
-| `receipt/manifest.jsonl` | `{image: "images/<id>.jpg"}` | skeleton `{receipt, draft, warnings}`, all null; top-level `sha256`, `todo` |
+| `receipt/manifest.jsonl` | `{image: "images/<id>.jpg\|webp"}` | `{receipt, draft, warnings}` nhãn ứng viên (chờ Bình duyệt); top-level `sha256`, `notes`, `todo` (che PII) |
 
 Raw draft (expected outputs): IDs are always `null` (AI never emits IDs; Core resolves), `occurredAt` is always `null` (Core adds the clock time);
 the date is `hints.date`, defaulting to the referenceTime date (2026-12-03) when none is said. Hints use exact wallet/category names of user A.
@@ -133,7 +133,7 @@ Toàn bộ `receipt.*` và `draft.*` hiện là null: người gán nhãn điề
 | | `ambiguous-wallet` | Ví nói mơ hồ ("thẻ") |
 | | `stt-diacritics`, `stt-split` | Lỗi STT: mất dấu / tách từ |
 | Chat | `balance`, `monthly`, `budget`, `draft`, `followup`, `unsupported`, `injection` | Loại kịch bản; `security` cho file security |
-| Receipt | `receipt` + `supermarket`, `restaurant`, `retail`, `transfer`, `handwritten`, `blurry`, `unpaid`, `not-receipt`, `foreign` | Loại ảnh cần chụp |
+| Receipt | `receipt` + loại: `cafe`, `restaurant`, `supermarket`, `retail`, `transfer`, `ewallet`, `invoice`, `ticket`, `handwritten`, `unpaid`, `failed`, `not-receipt`; đặc điểm ảnh: `cropped`, `low-res`, `glare`, `tilted`, `watermark`, `implied-thousands`, `date-mdy`, `pii` | Nội dung thực tế của ảnh |
 
 ## Facts
 `python -I facts.py` prints balances / monthly income-expense / budget status from `fixtures/ledger.json`.
