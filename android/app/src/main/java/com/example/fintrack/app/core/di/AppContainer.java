@@ -81,7 +81,8 @@ public class AppContainer {
 
     /** Encrypted session storage is opened on the first read or write, not at process start. */
     public synchronized SessionStore sessionStore() {
-        if (sessionStore == null) sessionStore = new SessionStore(new EncryptedSessionStorage(appContext));
+        if (sessionStore == null) sessionStore = new SessionStore(new EncryptedSessionStorage(appContext),
+                userId -> new com.example.fintrack.app.chatbot.data.ChatbotRepository(appContext, userId).deleteHistory());
         return sessionStore;
     }
 

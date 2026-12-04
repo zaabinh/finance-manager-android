@@ -25,6 +25,11 @@ spring:
       timeout: 2s
       ssl:
         enabled: ${REDIS_SSL_ENABLED:false}
+  servlet:
+    multipart:
+      # AI receipt images: AI_CONTRACT §3.2 allows <= 6 MB per image.
+      max-file-size: 6MB
+      max-request-size: 7MB
   flyway:
     enabled: true
     locations: classpath:db/migration

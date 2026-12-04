@@ -43,10 +43,11 @@ public final class FinancialChatbotEngine {
                 String typeName = (parsed.type == TransactionType.INCOME) ? "Thu nhập" : "Chi tiêu";
                 String formattedMoney = formatMoney(parsed.amount);
 
-                String reply = "Tôi đã ghi nhận giao dịch của bạn:\n\n"
-                        + "• <b>Loại:</b> " + typeName + "\n"
-                        + "• <b>Số tiền:</b> " + formattedMoney + "\n"
-                        + "• <b>Khoản mục:</b> " + parsed.note + "\n\n"
+                // Bot content is rendered with Html.fromHtml: plain newlines collapse and user text must be escaped.
+                String reply = "Tôi đã ghi nhận giao dịch của bạn:<br/><br/>"
+                        + "• <b>Loại:</b> " + typeName + "<br/>"
+                        + "• <b>Số tiền:</b> " + formattedMoney + "<br/>"
+                        + "• <b>Khoản mục:</b> " + escapeHtml(parsed.note) + "<br/><br/>"
                         + "Bạn có muốn lưu ngay giao dịch này vào sổ tài chính không?";
 
                 ChatMessage.ChatAction action = ChatMessage.ChatAction.createTransaction(
@@ -196,7 +197,7 @@ public final class FinancialChatbotEngine {
             );
         }
 
-        String month = currentMonth();
+        String month = currentMonth(book);
         long limit = book.budgetLimit(month);
         long spent = book.budgetSpent(month);
 
@@ -236,7 +237,7 @@ public final class FinancialChatbotEngine {
     }
 
     private static ChatMessage handleReportQuery(FinanceBook book) {
-        String month = currentMonth();
+        String month = currentMonth(book);
         long totalExpense = book != null ? book.total(TransactionType.EXPENSE, month) : 0;
         long totalIncome = book != null ? book.total(TransactionType.INCOME, month) : 0;
 
@@ -341,11 +342,18 @@ public final class FinancialChatbotEngine {
         );
     }
 
+    private static String escapeHtml(String text) {
+        if (text == null) return "";
+        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+    }
+
     private static String formatMoney(long amount) {
         return String.format(Locale.ROOT, "%,d đ", amount).replace(',', '.');
     }
 
-    private static String currentMonth() {
+    /** The account's month (its time zone, like the budget screens); the device zone only when no book is loaded. */
+    private static String currentMonth(FinanceBook book) {
+        if (book != null) return book.monthAt(System.currentTimeMillis());
         return MONTH_FORMAT.format(new Date());
     }
 }

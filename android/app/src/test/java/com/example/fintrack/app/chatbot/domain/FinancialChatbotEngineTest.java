@@ -126,4 +126,29 @@ public class FinancialChatbotEngineTest {
         assertNotNull(nullResult);
         assertNull(nullResult.action);
     }
+
+    @Test
+    public void process_spendingQuestionWithMonthNumber_isReportNotTransaction() {
+        ChatMessage message = FinancialChatbotEngine.process("Tháng 11 tôi chi bao nhiêu?", null);
+
+        assertNotNull(message.action);
+        assertEquals(ChatMessage.ActionType.VIEW_ANALYTICS, message.action.type);
+    }
+
+    @Test
+    public void process_transactionReply_usesHtmlLineBreaks() {
+        // Bot messages are rendered with Html.fromHtml, which collapses plain newlines.
+        ChatMessage message = FinancialChatbotEngine.process("Vừa ăn trưa 45k", null);
+
+        assertTrue(message.content.contains("<br/>"));
+        assertTrue(!message.content.contains("\n"));
+    }
+
+    @Test
+    public void process_transactionReply_escapesUserTextInHtml() {
+        ChatMessage message = FinancialChatbotEngine.process("Mua <b>bút</b> 20k", null);
+
+        assertNotNull(message.action);
+        assertTrue(!message.content.contains("<b>bút</b>"));
+    }
 }

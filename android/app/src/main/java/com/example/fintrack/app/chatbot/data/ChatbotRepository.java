@@ -161,6 +161,11 @@ public class ChatbotRepository {
         saveMessages(initial);
     }
 
+    /** Xóa hẳn lịch sử của tài khoản này khỏi máy (khi đăng xuất); putString(null) = remove với SharedPreferences. */
+    public synchronized void deleteHistory() {
+        storage.putString(messagesKey, null);
+    }
+
     /** Yêu cầu backend (rule-based hoặc AI Backend) phản hồi và tự động lưu tin nhắn bot khi thành công. */
     public Cancelable requestReply(String userMessage, FinanceBook book, ReplyCallback callback) {
         return backend.reply(userMessage, book, new ReplyCallback() {

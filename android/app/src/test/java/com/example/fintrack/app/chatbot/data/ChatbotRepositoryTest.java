@@ -60,6 +60,20 @@ public class ChatbotRepositoryTest {
     }
 
     @Test
+    public void deleteHistory_removesOnlyThatAccountsHistory() {
+        ChatbotRepository alice = new ChatbotRepository(storage, "alice");
+        ChatbotRepository bob = new ChatbotRepository(storage, "bob");
+        alice.addMessage(ChatMessage.userMessage("A"));
+        bob.addMessage(ChatMessage.userMessage("B"));
+
+        alice.deleteHistory();
+
+        assertEquals(null, storage.getString("chat_messages_alice", null));
+        assertEquals(2, bob.getMessages().size());
+        assertEquals(1, new ChatbotRepository(storage, "alice").getMessages().size());
+    }
+
+    @Test
     public void clearMessages_resetsToWelcomeMessage() {
         repository.addMessage(ChatMessage.userMessage("Tin nhắn 1"));
         repository.addMessage(ChatMessage.botMessage("Tin nhắn 2"));
