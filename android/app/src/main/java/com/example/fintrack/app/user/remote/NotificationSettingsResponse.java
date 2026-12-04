@@ -10,6 +10,8 @@ public class NotificationSettingsResponse {
     @SerializedName("budgetAlertThresholdPercent") private int budgetAlertThresholdPercent;
     @SerializedName("budgetExceedAlertEnabled") private boolean budgetExceedAlertEnabled;
     @SerializedName("otherNotificationsEnabled") private boolean otherNotificationsEnabled;
+    @SerializedName("emailFinanceEnabled") private boolean emailFinanceEnabled;
+    @SerializedName("updatedAt") private String updatedAt;
 
     public boolean isNotificationsEnabled() { return notificationsEnabled; }
     public boolean isDailyReminderEnabled() { return dailyReminderEnabled; }
@@ -18,4 +20,6 @@ public class NotificationSettingsResponse {
     public int getBudgetAlertThresholdPercent() { return budgetAlertThresholdPercent; }
     public boolean isBudgetExceedAlertEnabled() { return budgetExceedAlertEnabled; }
     public boolean isOtherNotificationsEnabled() { return otherNotificationsEnabled; }
+    public boolean isEmailFinanceEnabled() { return emailFinanceEnabled; }
+    public String getUpdatedAt() { return updatedAt; }
 }

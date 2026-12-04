@@ -20,6 +20,7 @@ import com.example.fintrack.R;
 import com.example.fintrack.databinding.ActivitySettingNotificationBinding;
 import com.example.fintrack.app.FintrackApplication;
 import com.example.fintrack.app.core.network.Resource;
+import com.example.fintrack.app.notification.system.DailyReminderScheduler;
 import com.example.fintrack.app.user.remote.NotificationSettingsResponse;
 import com.example.fintrack.app.user.remote.UpdateNotificationSettingsRequest;
 import com.example.fintrack.app.user.viewmodel.UserViewModel;
@@ -37,6 +38,7 @@ public class SettingNotificationActivity extends AppCompatActivity {
     private SwitchMaterial switchLimitWarning;
     private SwitchMaterial switchBudgetWarning;
     private SwitchMaterial switchOtherNotifications;
+    private SwitchMaterial switchEmailFinance;
     private View layoutTimePickerRow;
     private View rowBudgetThreshold;
     private View btnSave;
@@ -71,6 +73,7 @@ public class SettingNotificationActivity extends AppCompatActivity {
         btnSave.setEnabled(false);
         setupListeners();
         setupObservers();
+        viewModel.fetchProfile();
         viewModel.fetchNotificationSettings();
     }
 
@@ -80,6 +83,7 @@ public class SettingNotificationActivity extends AppCompatActivity {
         switchLimitWarning = binding.switchLimitWarning;
         switchBudgetWarning = binding.switchBudgetWarning;
         switchOtherNotifications = binding.switchOtherNotifications;
+        switchEmailFinance = binding.switchEmailFinance;
         layoutTimePickerRow = binding.layoutTimePickerRow;
         rowBudgetThreshold = binding.rowBudgetThreshold;
         btnSave = binding.btnSaveNotificationSettings;
@@ -113,6 +117,15 @@ public class SettingNotificationActivity extends AppCompatActivity {
     }
 
     private void setupObservers() {
+        viewModel.getProfileResult().observe(this, resource -> {
+            if (resource != null && resource.getStatus() == Resource.Status.SUCCESS && resource.getData() != null) {
+                String tz = resource.getData().getTimeZone();
+                if (tz != null && !tz.trim().isEmpty()) {
+                    String userId = FintrackApplication.container(this).sessionStore().current().userId;
+                    DailyReminderScheduler.updateTimeZone(this, userId, tz.trim());
+                }
+            }
+        });
         viewModel.getNotificationSettingsResult().observe(this, resource -> {
             if (resource == null) return;
             if (resource.getStatus() == Resource.Status.LOADING) {
@@ -153,23 +166,21 @@ public class SettingNotificationActivity extends AppCompatActivity {
         switchLimitWarning.setChecked(settings.isBudgetAlertEnabled());
         switchBudgetWarning.setChecked(settings.isBudgetExceedAlertEnabled());
         switchOtherNotifications.setChecked(settings.isOtherNotificationsEnabled());
+        switchEmailFinance.setChecked(settings.isEmailFinanceEnabled());
         selectedThreshold = settings.getBudgetAlertThresholdPercent();
         String time = settings.getDailyReminderTime();
         if (time != null && !time.trim().isEmpty()) {
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\d{1,2}):(\\d{2})").matcher(time.trim());
-            if (m.find()) {
-                try {
-                    int h = Integer.parseInt(m.group(1));
-                    int min = Integer.parseInt(m.group(2));
-                    if (h >= 0 && h <= 23 && min >= 0 && min <= 59) {
-                        selectedHour = h;
-                        selectedMinute = min;
-                    }
-                } catch (NumberFormatException ignored) { }
-            }
+            int[] hm = DailyReminderScheduler.parseHourMinute(time);
+            selectedHour = hm[0];
+            selectedMinute = hm[1];
         }
         updateValues();
         updateEnabledState();
+        DailyReminderScheduler.schedule(
+                this,
+                settings.isNotificationsEnabled() && settings.isDailyReminderEnabled(),
+                selectedHour,
+                selectedMinute);
     }
 
     private void save() {
@@ -181,7 +192,7 @@ public class SettingNotificationActivity extends AppCompatActivity {
                 switchNotifications.isChecked(), switchDailyReminder.isChecked(),
                 String.format(Locale.ROOT, "%02d:%02d:00", selectedHour, selectedMinute),
                 switchLimitWarning.isChecked(), selectedThreshold, switchBudgetWarning.isChecked(),
-                switchOtherNotifications.isChecked()));
+                switchOtherNotifications.isChecked(), switchEmailFinance.isChecked()));
     }
 
     private void showTimePicker() {
@@ -221,6 +232,7 @@ public class SettingNotificationActivity extends AppCompatActivity {
         switchLimitWarning.setEnabled(enabled);
         switchBudgetWarning.setEnabled(enabled);
         switchOtherNotifications.setEnabled(enabled);
+        switchEmailFinance.setEnabled(enabled);
         setEnabled(layoutTimePickerRow, enabled && switchDailyReminder.isChecked());
         setEnabled(rowBudgetThreshold, enabled && switchLimitWarning.isChecked());
     }

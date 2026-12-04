@@ -60,6 +60,9 @@
     <string name="other_notifications_section">KHÁC</string>
     <string name="other_app_notifications">Thông báo khác từ ứng dụng</string>
     <string name="other_app_notifications_subtitle">Cập nhật tính năng, ưu đãi và thông tin quan trọng</string>
+    <string name="email_notifications_section">THÔNG BÁO QUA EMAIL</string>
+    <string name="email_finance_notifications">Nhận thông báo tài chính qua Email</string>
+    <string name="email_finance_notifications_subtitle">Nhận email nhắc nhở hằng ngày và cảnh báo ngân sách (cần email đã xác thực)</string>
     <string name="label_display_name">Tên hiển thị</string>
     <string name="timezone_picker_title">Chọn múi giờ</string>
     <string name="currency_vnd_read_only">VND (₫)</string>

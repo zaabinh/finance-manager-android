@@ -18,6 +18,7 @@ import com.example.fintrack.databinding.ActivitySettingUserBinding;
 import com.example.fintrack.app.FintrackApplication;
 import com.example.fintrack.app.core.network.Resource;
 import com.example.fintrack.app.core.session.SessionSnapshot;
+import com.example.fintrack.app.notification.system.DailyReminderScheduler;
 import com.example.fintrack.app.user.remote.UserProfileResponse;
 import com.example.fintrack.app.user.viewmodel.UserViewModel;
 
@@ -128,6 +129,8 @@ public class SettingUserActivity extends AppCompatActivity {
             savedTimeZone = TextUtils.isEmpty(profile.getTimeZone()) ? DEFAULT_TIMEZONE : profile.getTimeZone();
             if (!draft) selectedTimeZone = savedTimeZone;
             showTimezone(selectedTimeZone);
+            DailyReminderScheduler.updateTimeZone(
+                    this, FintrackApplication.container(this).sessionStore().current().userId, savedTimeZone);
         });
 
         userViewModel.getUpdateProfileResult().observe(this, resource -> {
@@ -145,6 +148,8 @@ public class SettingUserActivity extends AppCompatActivity {
                         selectedTimeZone = resource.getData().getTimeZone();
                         savedTimeZone = selectedTimeZone;
                         showName(updatedName); // UserViewModel đã lưu tên mới vào Session
+                        DailyReminderScheduler.updateTimeZone(
+                                this, FintrackApplication.container(this).sessionStore().current().userId, savedTimeZone);
                     }
                     etDisplayName.setEnabled(false);
                     break;
