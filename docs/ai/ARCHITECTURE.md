@@ -77,7 +77,8 @@ ai-service/
   app/schemas.py           Pydantic models = contract nội bộ
   app/providers/base.py    Protocol: generate_json(prompt, schema, images?) -> dict, usage
   app/providers/mock.py    deterministic, mặc định trong CI
-  app/providers/gemini.py  Google Gemini API (AI Studio key qua env GEMINI_API_KEY, model qua GEMINI_MODEL)
+  app/providers/openai_compat.py  client chuẩn OpenAI Chat Completions qua httpx; env LLM_API_KEY, LLM_BASE_URL, LLM_MODEL
+                           (Gemini: LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/)
   app/pipelines/voice.py   prompt + parse + normalize
   app/pipelines/receipt.py prompt VLM + kiểm tra nhất quán tổng tiền
   app/pipelines/chat.py    tool-calling turn

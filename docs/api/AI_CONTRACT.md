@@ -216,6 +216,53 @@ Mạng Docker nội bộ, header `X-Internal-Token` (shared secret ≥ 32 byte t
 | `POST /internal/v1/chat/turn` | `{message, pendingDraft, context, toolResults[]}` | `{answer}` hoặc `{toolCalls[]}` hoặc `{draft}` |
 | `GET /health` | — | `{status, provider, model}` |
 
+### 6.1 Schema nội bộ v1 (chốt cho AI-01/AI-02, 04/12)
+
+Mọi body JSON camelCase. `RawDraft` = TransactionDraft §2 với `walletId`, `destinationWalletId`, `categoryId`, `occurredAt`
+luôn `null`, `hints = {wallet, destinationWallet, category, date}`.
+
+```text
+Context      = {referenceTime: ISO-8601 có offset, timeZone: IANA, locale: "vi-VN",
+                wallets: [{name, type}], categories: [{name, type}]}
+POST /internal/v1/voice/extract
+  req  {transcript, alternatives: string[], context: Context}
+  res  {draft: RawDraft|null, warnings: string[], model, promptVersion}
+POST /internal/v1/receipts/extract   (multipart: part "image" = bytes + content-type, part "context" = JSON Context)
+  res  {receipt: ReceiptExtraction, draft: RawDraft|null, warnings: string[], model, promptVersion}
+       ReceiptExtraction = §3.2 receipt (documentType, paymentStatus, merchant, subtotalMinor, discountMinor,
+       taxMinor, totalMinor, paidMinor, currency, transactionDate, paymentMethod, evidence?)
+POST /internal/v1/chat/turn
+  req  {message, pendingDraft: RawDraft|null, context: Context,
+        toolResults: [{name, args, result: object}]}      // rỗng ở vòng đầu; Core gửi lại toàn bộ kết quả các vòng trước
+  res  {kind: "tool_calls"|"answer"|"draft", toolCalls?: [{name, args}], answer?: string,
+        draft?: RawDraft, model, promptVersion}
+GET /health -> {status: "UP", provider, model}            // không cần token
+```
+
+Lỗi của ai-service: body `{error, message}`; `401 UNAUTHORIZED` (thiếu/sai `X-Internal-Token`),
+`422 VALIDATION` (body sai), `502 BAD_OUTPUT` (model trả sai schema sau 1 lần retry), `504 TIMEOUT`,
+`503 PROVIDER_UNAVAILABLE` (provider lỗi/429/chưa cấu hình). Core map: 502→`AI_BAD_OUTPUT`, 504/timeout kết nối→`AI_TIMEOUT`,
+503/lỗi kết nối→`AI_UNAVAILABLE`; 401/422 là lỗi tích hợp → log và trả `AI_UNAVAILABLE`.
+
+### 6.2 Chi tiết đã triển khai (AI-01/AI-02, 04/12)
+
+- Chat: `propose_transaction` trả về dạng `{kind:"draft", draft}` và là lệnh duy nhất của lượt đó; `toolCalls` chỉ chứa
+  3 tool đọc. `propose_transaction` nằm trong `toolCalls` → `AI_BAD_OUTPUT`. Trường nhánh không dùng bị **bỏ hẳn**, không phải null.
+- Tối đa 3 lần gọi `chat/turn` cho một tin nhắn (lần thứ 4 → `AI_BAD_OUTPUT`), tối đa 5 tool call mỗi lượt.
+- `model` có dạng `"<provider>/<model>"`; `promptVersion` như `voice-v1`.
+- ai-service: ảnh > 7 MB → 413 `IMAGE_TOO_LARGE`, ảnh rỗng/context sai → 422 `VALIDATION`. Core luôn kiểm 6 MB trước;
+  mọi status khác 502/503/504 từ ai-service → `AI_UNAVAILABLE` + log cảnh báo.
+- Timeout: read timeout → `AI_TIMEOUT`; connect timeout/từ chối kết nối → `AI_UNAVAILABLE`. Chỉ 503/504/lỗi mạng tính vào circuit breaker.
+- `Retry-After` = độ dài cả cửa sổ quota (600 hoặc 86400 giây), là cận trên.
+- Quota kiểm **trước** validate input (request 400/413/415 vẫn tốn 1 lượt); quota ngày kiểm trước quota 10 phút.
+  AI tắt → 503 trước khi tính quota.
+- `hints.date` không parse được → hôm nay + `occurredAt` uncertain. Receipt draft không có ngày → dùng `transactionDate`.
+  `occurredAt` = ngày + giờ:phút hiện tại (cắt tới phút) theo timezone user.
+- Receipt: `UNREADABLE` → warning `UNREADABLE`; `OTHER` → `NOT_A_RECEIPT`; `INVOICE` → không có draft; `UNKNOWN` vẫn có draft.
+
+Env: ai-service đọc `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_PROVIDER` (`mock`|`openai_compat`, mặc định `mock`),
+`AI_INTERNAL_TOKEN`, `LLM_TIMEOUT_SECONDS`. Core đọc `AI_SERVICE_URL`, `AI_INTERNAL_TOKEN`, `AI_ENABLED`.
+
 `context` do Core dựng: `{referenceTime, timeZone, locale:"vi-VN", wallets:[{name,type}], categories:[{name,type}]}` — **chỉ tên**, không ID, không số dư. Core resolve tên → ID sau khi nhận kết quả.
 
 Chat tool loop do **Core điều khiển**: FastAPI trả `toolCalls`, Core kiểm tra allowlist, tự gắn `userId` từ JWT, thực thi, gửi `toolResults` lại; tối đa 3 vòng/turn. Tool allowlist v1:
