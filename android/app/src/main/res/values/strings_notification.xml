@@ -7,9 +7,22 @@
     <string name="no_notifications_desc">Bạn đã xem tất cả thông báo</string>
     <string name="section_today">Hôm nay</string>
     <string name="section_yesterday">Hôm qua</string>
+    <string name="section_earlier">Trước đó</string>
     <string name="notif_settings">Cài đặt thông báo</string>
     <string name="notification_not_connected_title">Chưa kết nối thông báo</string>
     <string name="notification_not_connected_body">Thông báo về tài khoản của bạn sẽ hiển thị tại đây khi được kết nối với máy chủ.</string>
     <string name="notification_selected">Đã chọn: %1$s</string>
     <string name="notification_all_marked_read">Đã đánh dấu đọc tất cả thông báo</string>
+    <string name="notification_load_more">Xem thêm</string>
+    <string name="notification_retry">Thử lại</string>
+    <string name="notification_delete_title">Xóa thông báo</string>
+    <string name="notification_delete_message">Bạn có chắc muốn xóa thông báo này không?</string>
+    <string name="notification_deleted">Đã xóa thông báo</string>
+    <string name="notification_target_unavailable">Nội dung liên kết không còn khả dụng</string>
+    <string name="notif_channel_reminder_name">Nhắc nhở hằng ngày</string>
+    <string name="notif_channel_reminder_desc">Nhắc nhở ghi chép thu chi hằng ngày</string>
+    <string name="notif_channel_budget_name">Cảnh báo ngân sách</string>
+    <string name="notif_channel_budget_desc">Thông báo khi ngân sách gần chạm hoặc vượt hạn mức</string>
+    <string name="notif_daily_local_title">Nhắc ghi chi tiêu hôm nay</string>
+    <string name="notif_daily_local_body">Đừng quên ghi lại các khoản thu chi hôm nay nhé!</string>
 </resources>
