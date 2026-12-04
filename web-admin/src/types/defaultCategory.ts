@@ -1,4 +1,5 @@
 export type CategoryType = 'EXPENSE' | 'INCOME'
+export type CategoryTypeFilter = 'ALL' | CategoryType
 
 export interface DefaultCategory {
   id: string
@@ -30,4 +31,5 @@ export interface DefaultCategoryParams {
   page: number
   size: number
   keyword: string
+  categoryType?: CategoryTypeFilter
 }

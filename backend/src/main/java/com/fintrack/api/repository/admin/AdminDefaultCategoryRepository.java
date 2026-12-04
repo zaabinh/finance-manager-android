@@ -23,6 +23,7 @@ public class AdminDefaultCategoryRepository {
             FROM fintrack.default_categories
             WHERE archived_at IS NULL
               AND (? = '' OR STRPOS(LOWER(name), LOWER(?)) > 0)
+              AND (? = 'ALL' OR category_type = ?)
             """;
 
     private static final RowMapper<AdminDefaultCategoryResponse> ROW_MAPPER =
@@ -41,19 +42,23 @@ public class AdminDefaultCategoryRepository {
         this.jdbc = jdbc;
     }
 
-    public List<AdminDefaultCategoryResponse> getCategories(String keyword, int size, long offset) {
-        String sql = "SELECT " + COLUMNS + "\n" + FILTER_SQL + """
-                ORDER BY sort_order, id
-                LIMIT ? OFFSET ?
-                """;
-        return jdbc.query(sql, ROW_MAPPER, keyword, keyword, size, offset);
-    }
+    public List<AdminDefaultCategoryResponse> getCategories(
+        String keyword, String categoryType, int size, long offset) {
+    String sql = "SELECT " + COLUMNS + "\n" + FILTER_SQL + """
+            ORDER BY CASE WHEN LOWER(TRIM(name)) IN ('khác', 'thu nhập khác') THEN 1 ELSE 0 END,
+            sort_order, id
+            LIMIT ? OFFSET ?
+            """;
+    return jdbc.query(sql, ROW_MAPPER,
+            keyword, keyword, categoryType, categoryType, size, offset);
+}
 
-    public long countCategories(String keyword) {
-        Long total = jdbc.queryForObject(
-                "SELECT COUNT(*)\n" + FILTER_SQL, Long.class, keyword, keyword);
-        return total == null ? 0L : total;
-    }
+public long countCategories(String keyword, String categoryType) {
+    Long total = jdbc.queryForObject(
+            "SELECT COUNT(*)\n" + FILTER_SQL, Long.class,
+            keyword, keyword, categoryType, categoryType);
+    return total == null ? 0L : total;
+}
 
     public Optional<AdminDefaultCategoryResponse> findById(UUID id) {
         String sql = "SELECT " + COLUMNS + """

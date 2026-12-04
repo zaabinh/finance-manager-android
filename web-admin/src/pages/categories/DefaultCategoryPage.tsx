@@ -10,7 +10,7 @@ import CategoryTable from '../../components/categories/CategoryTable'
 import { useDefaultCategories, useDefaultCategoryMutations } from '../../hooks/useDefaultCategories'
 import { getApiErrorMessage } from '../../utils/apiError'
 import type {
-  DefaultCategoryParams, DefaultCategory, DefaultCategoryRequest,
+  DefaultCategoryParams, DefaultCategory, DefaultCategoryRequest, CategoryTypeFilter,
 } from '../../types/defaultCategory'
 
 const PAGE_SIZE = 6
@@ -22,7 +22,7 @@ export default function DefaultCategoryPage() {
     const { createCategory, updateCategory, deleteCategory } = useDefaultCategoryMutations()
   const [keyword, setKeyword] = useState('')
   const [params, setParams] = useState<DefaultCategoryParams>({
-    page: 0, size: PAGE_SIZE, keyword: '',
+    page: 0, size: PAGE_SIZE, keyword: '', categoryType: 'ALL',
   })
 
   useEffect(() => {
@@ -44,6 +44,10 @@ export default function DefaultCategoryPage() {
   async function handleSaveCategory(data: DefaultCategoryRequest) {
   if (formState?.category) {
     await updateCategory.mutateAsync({ id: formState.category.id, data })
+    if ((params.categoryType ?? 'ALL') !== 'ALL' &&
+    params.categoryType !== data.categoryType) {
+  setParams((previous) => ({ ...previous, page: 0 }))
+}
   } else {
     await createCategory.mutateAsync(data)
   }
@@ -63,9 +67,9 @@ async function handleDeleteCategory() {
   setDeleteTarget(null)
 }
 
-  function handleResetSearch() {
+  function handleResetFilters() {
     setKeyword('')
-    setParams({ page: 0, size: PAGE_SIZE, keyword: '' })
+    setParams({ page: 0, size: PAGE_SIZE, keyword: '', categoryType: 'ALL' })
   }
 
   return (
@@ -96,6 +100,20 @@ async function handleDeleteCategory() {
               onChange={(event) => setKeyword(event.target.value)}
             />
           </div>
+          <select
+  aria-label="Lọc loại danh mục"
+  value={params.categoryType ?? 'ALL'}
+  onChange={(event) => setParams((previous) => ({
+    ...previous,
+    categoryType: event.target.value as CategoryTypeFilter,
+    page: 0,
+  }))}
+  className="h-11 rounded-control border border-line bg-surface px-4 text-sm text-ink outline-none transition-colors hover:border-brand focus:border-brand"
+>
+  <option value="ALL">Tất cả loại</option>
+  <option value="INCOME">Thu nhập</option>
+  <option value="EXPENSE">Chi tiêu</option>
+</select>
          <Button onClick={() => setFormState({ category: null })}>
             <Plus size={18} />
             Thêm danh mục
@@ -106,12 +124,12 @@ async function handleDeleteCategory() {
           <p className="text-sm text-ink-secondary">
             Tổng số: <span className="font-semibold text-ink">{data?.totalElements ?? '—'}</span> danh mục
           </p>
-          {keyword.trim() !== '' && (
-            <button type="button" onClick={handleResetSearch}
-              className="text-sm font-medium text-brand hover:underline">
-              Xóa tìm kiếm
-            </button>
-          )}
+          {(keyword.trim() !== '' || (params.categoryType ?? 'ALL') !== 'ALL') && (
+            <button type="button" onClick={handleResetFilters}
+            className="text-sm font-medium text-brand hover:underline">
+              Xóa bộ lọc
+              </button>
+            )}
         </div>
 
         {isPending ? (

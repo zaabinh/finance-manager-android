@@ -33,23 +33,33 @@ public class AdminDefaultCategoryService {
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public AdminDefaultCategoryListResponse getCategories(int page, int size, String keyword) {
-        if (page < 0) throw badRequest("Page must be greater than or equal to 0");
-        if (size < 1 || size > MAX_PAGE_SIZE) throw badRequest("Page size must be between 1 and 100");
 
-        String search = keyword == null ? "" : keyword.strip();
-        search = Normalizer.normalize(search, Normalizer.Form.NFC);
-        if (search.length() > 200) throw badRequest("Keyword must not exceed 200 characters");
+public AdminDefaultCategoryListResponse getCategories(
+        int page, int size, String keyword, String categoryType) {
+    if (page < 0) throw badRequest("Page must be greater than or equal to 0");
+    if (size < 1 || size > MAX_PAGE_SIZE)
+        throw badRequest("Page size must be between 1 and 100");
 
-        long total = repository.countCategories(search);
-        int totalPages = Math.toIntExact(total / size + (total % size == 0 ? 0 : 1));
-        long offset = (long) page * size;
+    String search = keyword == null ? "" : keyword.strip();
+    search = Normalizer.normalize(search, Normalizer.Form.NFC);
+    if (search.length() > 200)
+        throw badRequest("Keyword must not exceed 200 characters");
 
-        List<AdminDefaultCategoryResponse> items = offset >= total
-                ? List.of() : repository.getCategories(search, size, offset);
+    String type = categoryType == null || categoryType.isBlank()
+            ? "ALL" : categoryType.strip().toUpperCase(Locale.ROOT);
 
-        return new AdminDefaultCategoryListResponse(items, page, size, total, totalPages);
-    }
+    if (!"ALL".equals(type) && !VALID_TYPES.contains(type))
+        throw badRequest("Invalid category type filter");
+
+    long total = repository.countCategories(search, type);
+    int totalPages = Math.toIntExact(total / size + (total % size == 0 ? 0 : 1));
+    long offset = (long) page * size;
+
+    List<AdminDefaultCategoryResponse> items = offset >= total
+            ? List.of() : repository.getCategories(search, type, size, offset);
+
+    return new AdminDefaultCategoryListResponse(items, page, size, total, totalPages);
+}
 
     @Transactional
     public AdminDefaultCategoryResponse createCategory(AdminDefaultCategoryRequest request) {

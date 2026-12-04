@@ -26,16 +26,17 @@ public class AdminDefaultCategoryController {
     public AdminDefaultCategoryController(AdminDefaultCategoryService service) {
         this.service = service;
     }
-
     @GetMapping
     @Operation(summary = "Get default categories")
-    public ApiResponse<AdminDefaultCategoryListResponse> getCategories(
-            @RequestParam(name = "page", defaultValue = "0") int page,
-            @RequestParam(name = "size", defaultValue = "10") int size,
-            @RequestParam(name = "keyword", defaultValue = "") String keyword) {
-        var data = service.getCategories(page, size, keyword);
-        return new ApiResponse<>(true, "Default categories retrieved successfully", data, 200);
-    }
+
+public ApiResponse<AdminDefaultCategoryListResponse> getCategories(
+        @RequestParam(name = "page", defaultValue = "0") int page,
+        @RequestParam(name = "size", defaultValue = "10") int size,
+        @RequestParam(name = "keyword", defaultValue = "") String keyword,
+        @RequestParam(name = "categoryType", defaultValue = "ALL") String categoryType) {
+    var data = service.getCategories(page, size, keyword, categoryType);
+    return new ApiResponse<>(true, "Default categories retrieved successfully", data, 200);
+}
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
