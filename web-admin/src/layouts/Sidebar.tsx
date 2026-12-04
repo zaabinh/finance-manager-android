@@ -1,6 +1,6 @@
 import { useAuth } from '../hooks/useAuth'
 import logoMark from '../assets/logo-mark.svg'
-import { House, Users, Archive, Bell, Settings, UserRound,
+import { House, Users, Archive, Bell, Settings, UserRound, X,
 } from 'lucide-react'
 
 const menuItems = [
@@ -36,11 +36,13 @@ export type SidebarPage = (typeof menuItems)[number]['id']
 interface SidebarProps {
   activePage: SidebarPage
   onNavigate: (page: SidebarPage) => void
+   onClose?: () => void
 }
 
 export default function Sidebar({
   activePage,
   onNavigate,
+  onClose,
 }: SidebarProps) {
   const { user } = useAuth()
 
@@ -49,10 +51,20 @@ const displayName =
   user?.username ||
   'Quản trị viên'
   return (
-    <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col bg-brand text-white">
+    <aside className={`flex h-dvh shrink-0 flex-col bg-brand text-white ${
+  onClose ? 'w-full' : 'w-20 xl:w-64'
+}`}>
+  {onClose && (
+  <div className="flex justify-end px-3 pt-3">
+    <button type="button" aria-label="Đóng menu" onClick={onClose}
+      className="rounded-control p-2 hover:bg-white/10">
+      <X size={22} />
+    </button>
+  </div>
+)}
 
-<div className="border-b border-white/20 px-5 py-6">
-  <div className="flex items-center gap-3">
+<div className={`border-b border-white/20 py-6 ${onClose ? 'px-5' : 'px-2 xl:px-5'}`}>
+  <div className={`flex items-center gap-3 ${onClose ? '' : 'justify-center xl:justify-start'}`}>
     <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white">
       <img
         src={logoMark}
@@ -61,7 +73,7 @@ const displayName =
       />
     </div>
 
-    <div>
+    <div className={onClose ? 'min-w-0' : 'hidden xl:block'}>
       <h1 className="text-3xl font-bold">
         Đồng
       </h1>
@@ -86,11 +98,14 @@ const displayName =
             <button
               key={item.id}
               type="button"
+              aria-label={item.label}
+              title={item.label}
               aria-current={isActive ? 'page' : undefined}
               onClick={() => onNavigate(item.id)}
               className={`
                 flex h-11 w-full items-center gap-3
-                rounded-control px-4 text-left
+                rounded-control text-left
+                ${onClose ? 'px-4' : 'justify-center px-2 xl:justify-start xl:px-4'}
                 text-sm font-medium transition-colors
                 focus-visible:outline-2
                 focus-visible:outline-offset-2
@@ -104,19 +119,19 @@ const displayName =
             >
               <Icon size={22} className="shrink-0" />
 
-              <span>{item.label}</span>
+              <span className={onClose ? '' : 'hidden xl:inline'}>{item.label}</span>
             </button>
           )
         })}
       </nav>
 
       <div className="border-t border-white/20 p-4">
-        <div className="flex items-center gap-3">
+        <div className={`flex items-center gap-3 ${onClose ? '' : 'justify-center xl:justify-start'}`}>
           <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-subtle text-brand">
             <UserRound size={24} />
           </div>
 
-          <div className="min-w-0">
+          <div className={`min-w-0 ${onClose ? '' : 'hidden xl:block'}`}>
             <p className="truncate text-sm font-semibold">
               {displayName}
             </p>

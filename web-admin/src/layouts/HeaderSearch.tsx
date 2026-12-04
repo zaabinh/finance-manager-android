@@ -38,7 +38,7 @@ export default function HeaderSearch({ onNavigate }: HeaderSearchProps) {
   }
 
   return (
-    <div className="relative w-full max-w-lg"
+    <div className="relative w-full min-w-0 max-w-lg"
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
       }}

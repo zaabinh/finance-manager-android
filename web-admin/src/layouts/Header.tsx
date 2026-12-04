@@ -5,6 +5,7 @@ import {
   ChevronDown,
   UserRound,
   LogOut,
+  Menu,
 } from 'lucide-react'
 import HeaderSearch from './HeaderSearch'
 import type { SidebarPage } from './Sidebar'
@@ -14,6 +15,7 @@ interface HeaderProps {
   onProfileClick: () => void
   onLogout: () => void
   onNavigate: (page: SidebarPage) => void
+  onMenuClick: () => void
 }
 
 export default function Header({
@@ -21,6 +23,7 @@ export default function Header({
   onProfileClick,
   onLogout,
   onNavigate,
+  onMenuClick,
 }: HeaderProps) {
   const { user } = useAuth()
   const displayName =
@@ -59,11 +62,21 @@ export default function Header({
   }, [menuOpen])
 
   return (
-    <header className="sticky top-0 z-30 flex min-h-20 items-center justify-between gap-4 border-b border-line bg-surface px-6 py-4">
+    <header className="sticky top-0 z-30 flex min-h-20 flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-3 py-3 sm:px-4 md:flex-nowrap lg:px-6">
+  <button
+    type="button"
+    aria-label="Mở menu"
+    onClick={onMenuClick}
+    className="rounded-control p-2.5 text-ink-secondary hover:bg-brand-subtle md:hidden"
+  >
+    <Menu size={24} />
+  </button>
 
-      <HeaderSearch onNavigate={onNavigate} />
+  <div className="order-last min-w-0 basis-full md:order-none md:flex-1 md:basis-auto">
+    <HeaderSearch onNavigate={onNavigate} />
+  </div>
 
-      <div className="flex shrink-0 items-center gap-4">
+  <div className="flex shrink-0 items-center gap-2 sm:gap-4">
 
         <button
           type="button"
@@ -88,9 +101,9 @@ export default function Header({
               <UserRound size={22} />
             </div>
 
-            <span className="text-sm font-semibold text-ink">
+            <span className="hidden max-w-40 truncate text-sm font-semibold text-ink lg:block">
               {displayName}
-            </span>
+              </span>
 
             <ChevronDown
               size={18}
