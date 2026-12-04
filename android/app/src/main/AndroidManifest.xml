@@ -173,6 +173,11 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- AI Financial Chatbot Screen -->
+        <activity
+            android:name=".app.chatbot.ui.ChatbotActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <receiver
             android:name=".app.notification.system.DailyReminderReceiver"
             android:exported="false">
