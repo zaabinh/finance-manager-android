@@ -1,14 +1,8 @@
-import SettingsPage from '../pages/settings/SettingsPage'
-import CreateNotificationPage from '../pages/notifications/CreateNotificationPage'
-import NotificationPage from '../pages/notifications/NotificationPage'
-import DefaultCategoryPage from '../pages/categories/DefaultCategoryPage'
-import UserDetailsPage from '../pages/users/UserDetailsPage'
-import UserManagementPage from '../pages/users/UserManagementPage'
-import DashboardPage from '../pages/dashboard/DashboardPage'
+import { lazy, Suspense } from 'react'
+import { LoaderCircle } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import ProtectedRoute from './ProtectedRoute'
 import LoginPage from '../pages/auth/LoginPage'
-import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage'
 import {
   Routes,
   Route,
@@ -21,6 +15,14 @@ import {
 
 import AdminLayout from '../layouts/AdminLayout'
 import type { SidebarPage } from '../layouts/Sidebar'
+const DashboardPage = lazy(() => import('../pages/dashboard/DashboardPage'))
+const UserManagementPage = lazy(() => import('../pages/users/UserManagementPage'))
+const UserDetailsPage = lazy(() => import('../pages/users/UserDetailsPage'))
+const DefaultCategoryPage = lazy(() => import('../pages/categories/DefaultCategoryPage'))
+const NotificationPage = lazy(() => import('../pages/notifications/NotificationPage'))
+const CreateNotificationPage = lazy(() => import('../pages/notifications/CreateNotificationPage'))
+const SettingsPage = lazy(() => import('../pages/settings/SettingsPage'))
+const ForgotPasswordPage = lazy(() => import('../pages/auth/ForgotPasswordPage'))
 
 const pagePaths: Record<SidebarPage, string> = {
   dashboard: '/dashboard',
@@ -28,6 +30,15 @@ const pagePaths: Record<SidebarPage, string> = {
   categories: '/categories',
   notifications: '/notifications',
   settings: '/settings',
+}
+
+function PageLoading() {
+  return (
+    <div role="status" className="flex min-h-80 flex-col items-center justify-center gap-3">
+      <LoaderCircle size={32} className="animate-spin text-brand" />
+      <p className="text-sm text-ink-secondary">Đang tải trang...</p>
+    </div>
+  )
 }
 
 function AdminRouteLayout() {
@@ -65,7 +76,9 @@ async function handleLogout() {
       onNavigate={handleNavigate}
       onLogout={handleLogout}
     >
+      <Suspense fallback={<PageLoading />}>
       <Outlet />
+      </Suspense>
     </AdminLayout>
   )
 }
@@ -99,7 +112,14 @@ export default function AppRoutes() {
   return (
     <Routes>
   <Route path="/login" element={<LoginPage />} />
-  <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+  <Route
+  path="/forgot-password"
+  element={
+    <Suspense fallback={<PageLoading />}>
+      <ForgotPasswordPage />
+    </Suspense>
+  }
+/>
 
   <Route
   element={
