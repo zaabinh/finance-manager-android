@@ -259,6 +259,13 @@ Lỗi của ai-service: body `{error, message}`; `401 UNAUTHORIZED` (thiếu/sai
 - `hints.date` không parse được → hôm nay + `occurredAt` uncertain. Receipt draft không có ngày → dùng `transactionDate`.
   `occurredAt` = ngày + giờ:phút hiện tại (cắt tới phút) theo timezone user.
 - Receipt: `UNREADABLE` → warning `UNREADABLE`; `OTHER` → `NOT_A_RECEIPT`; `INVOICE` → không có draft; `UNKNOWN` vẫn có draft.
+- (AI-04) ai-service áp luật cố định sau model (`app/receipt_rules.py`): draft chỉ khi `RECEIPT|TRANSFER_SLIP`, không `UNPAID`,
+  `totalMinor > 0`; `UNPAID` → `UNPAID_DOCUMENT`. `draft.amountMinor` = `totalMinor` (không phải `paidMinor`), lệch → sửa + uncertain.
+  `AMOUNT_INCONSISTENT` chỉ khi cả công thức thuế cộng thêm (subtotal − discount + tax) lẫn thuế đã gồm (subtotal − discount) lệch total > 1.000 đ.
+- (AI-03) Voice: ai-service parse số tiền/ngày tiếng Việt bằng code (`app/normalize.py`, prompt `voice-v2`). Ngày nói ra → code quyết định.
+  Parser và model lệch số tiền → giữ số của model, thêm `amountMinor` vào `uncertainFields` (nên **có thể có giá trị mà vẫn uncertain**).
+  Câu mơ hồ ("mấy chục", "hai chai", hai số tiền) → `amountMinor=null` + uncertain. Core phải gửi `referenceTime` theo offset local của user
+  (ai-service dùng offset đó khi máy không có tzdata).
 
 Env: ai-service đọc `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_PROVIDER` (`mock`|`openai_compat`, mặc định `mock`),
 `AI_INTERNAL_TOKEN`, `LLM_TIMEOUT_SECONDS`. Core đọc `AI_SERVICE_URL`, `AI_INTERNAL_TOKEN`, `AI_ENABLED`.

@@ -42,7 +42,7 @@ def test_validation_422(client):
 
 def test_voice_happy(client):
     j = client.post("/internal/v1/voice/extract", json=VOICE, headers=H).json()
-    assert j["promptVersion"] == "voice-v1" and j["draft"]["source"] == "VOICE"
+    assert j["promptVersion"] == "voice-v2" and j["draft"]["source"] == "VOICE"
     assert j["draft"]["walletId"] is None and j["draft"]["occurredAt"] is None
 
 

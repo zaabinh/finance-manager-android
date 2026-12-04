@@ -1,4 +1,5 @@
 from ..schemas import Context, ReceiptResponse, ReceiptResult
+from ..receipt_rules import apply_rules
 from .common import load_prompt, run_validated, schema_of
 
 VERSION = "receipt-v1"
@@ -11,6 +12,5 @@ async def run(provider, model_id: str, image: bytes, content_type: str, ctx: Con
         lambda u: provider.generate_json(load_prompt(VERSION), u, schema, images=[(image, content_type)]),
         ReceiptResult.model_validate, user,
     )
-    if res.draft:
-        res.draft.source = "RECEIPT"
+    res = apply_rules(res)
     return ReceiptResponse(**res.model_dump(), model=model_id, promptVersion=VERSION)
