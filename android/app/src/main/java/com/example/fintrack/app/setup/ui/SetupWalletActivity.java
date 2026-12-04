@@ -60,6 +60,7 @@ public class SetupWalletActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivitySetupWalletBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot()); // Gắn giao diện XML vào Activity
+        com.example.fintrack.app.finance.ui.FinanceUi.insets(findViewById(android.R.id.content));
 
         displayName = getString(R.string.setup_default_display_name);
         // Lấy dữ liệu (Tên và Giờ nhắc nhở) truyền từ các màn hình trước sang

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_app_canvas"
@@ -17,11 +18,11 @@
 
         <ImageButton
             android:id="@+id/btnBack"
-            android:layout_width="@dimen/icon_back_size"
-            android:layout_height="@dimen/icon_back_size"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/action_back"
-            android:padding="4dp"
+            android:padding="12dp"
             android:src="@drawable/ic_arrow_back"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -73,8 +74,8 @@
                 android:paddingVertical="@dimen/spacing_12">
 
                 <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:layout_width="@dimen/icon_small_size"
+                    android:layout_height="@dimen/icon_small_size"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_bell"
                     app:tint="@color/text_secondary" />
@@ -91,15 +92,15 @@
                         android:layout_height="wrap_content"
                         android:text="@string/notifications_allowed"
                         android:textColor="@color/text_primary"
-                        android:textSize="14sp" />
+                        android:textSize="@dimen/text_size_body_primary" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="@dimen/spacing_2"
                         android:text="@string/notifications_allowed_subtitle"
                         android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
+                        android:textSize="@dimen/text_size_label" />
                 </LinearLayout>
 
                 <com.google.android.material.switchmaterial.SwitchMaterial
@@ -117,7 +118,7 @@
                 android:layout_marginBottom="@dimen/spacing_8"
                 android:text="@string/daily_notifications_section"
                 android:textColor="@color/text_secondary"
-                android:textSize="11sp"
+                android:textSize="@dimen/text_size_caption"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -145,15 +146,15 @@
                             android:layout_height="wrap_content"
                             android:text="@string/daily_record_reminder"
                             android:textColor="@color/text_primary"
-                            android:textSize="14sp" />
+                            android:textSize="@dimen/text_size_body_primary" />
 
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
+                            android:layout_marginTop="@dimen/spacing_2"
                             android:text="@string/daily_record_reminder_subtitle"
                             android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
+                            android:textSize="@dimen/text_size_label" />
                     </LinearLayout>
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
@@ -166,14 +167,14 @@
 
                 <View
                     android:layout_width="match_parent"
-                    android:layout_height="1dp"
+                    android:layout_height="@dimen/divider_height"
                     android:layout_marginStart="@dimen/spacing_16"
                     android:background="@color/divider_light" />
 
                 <LinearLayout
                     android:id="@+id/layoutTimePickerRow"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="@dimen/touch_target_min"
                     android:background="?attr/selectableItemBackground"
                     android:clickable="true"
                     android:focusable="true"
@@ -188,16 +189,17 @@
                         android:gravity="center_vertical"
                         android:text="@string/notif_time_label"
                         android:textColor="@color/text_primary"
-                        android:textSize="14sp" />
+                        android:textSize="@dimen/text_size_body_primary" />
 
                     <TextView
                         android:id="@+id/tvReminderTime"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:paddingHorizontal="@dimen/spacing_8"
-                        android:text="20:00"
-                        android:textColor="@color/color_primary"
-                        android:textSize="12sp" />
+                        android:text="@string/home_amount_placeholder"
+                        tools:text="@string/notif_time_default"
+                        android:textColor="@color/color_brand_fg"
+                        android:textSize="@dimen/text_size_label" />
 
                     <ImageView
                         android:layout_width="16dp"
@@ -215,7 +217,7 @@
                 android:layout_marginBottom="@dimen/spacing_8"
                 android:text="@string/financial_alerts_section"
                 android:textColor="@color/text_secondary"
-                android:textSize="11sp"
+                android:textSize="@dimen/text_size_caption"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -243,15 +245,15 @@
                             android:layout_height="wrap_content"
                             android:text="@string/near_limit_alert"
                             android:textColor="@color/text_primary"
-                            android:textSize="14sp" />
+                            android:textSize="@dimen/text_size_body_primary" />
 
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
+                            android:layout_marginTop="@dimen/spacing_2"
                             android:text="@string/near_limit_alert_subtitle"
                             android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
+                            android:textSize="@dimen/text_size_label" />
                     </LinearLayout>
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
@@ -264,7 +266,7 @@
 
                 <View
                     android:layout_width="match_parent"
-                    android:layout_height="1dp"
+                    android:layout_height="@dimen/divider_height"
                     android:layout_marginStart="@dimen/spacing_16"
                     android:background="@color/divider_light" />
 
@@ -284,20 +286,21 @@
                         android:layout_weight="1"
                         android:text="@string/budget_alert_threshold"
                         android:textColor="@color/text_primary"
-                        android:textSize="14sp" />
+                        android:textSize="@dimen/text_size_body_primary" />
 
                     <TextView
                         android:id="@+id/tvBudgetThreshold"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="80%"
-                        android:textColor="@color/color_primary"
-                        android:textSize="14sp" />
+                        android:text="@string/home_amount_placeholder"
+                        tools:text="@string/notif_threshold_default"
+                        android:textColor="@color/color_brand_fg"
+                        android:textSize="@dimen/text_size_body_primary" />
                 </LinearLayout>
 
                 <View
                     android:layout_width="match_parent"
-                    android:layout_height="1dp"
+                    android:layout_height="@dimen/divider_height"
                     android:layout_marginStart="@dimen/spacing_16"
                     android:background="@color/divider_light" />
 
@@ -320,15 +323,15 @@
                             android:layout_height="wrap_content"
                             android:text="@string/over_budget_alert"
                             android:textColor="@color/text_primary"
-                            android:textSize="14sp" />
+                            android:textSize="@dimen/text_size_body_primary" />
 
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
+                            android:layout_marginTop="@dimen/spacing_2"
                             android:text="@string/over_budget_alert_subtitle"
                             android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
+                            android:textSize="@dimen/text_size_label" />
                     </LinearLayout>
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
@@ -347,7 +350,7 @@
                 android:layout_marginBottom="@dimen/spacing_8"
                 android:text="@string/other_notifications_section"
                 android:textColor="@color/text_secondary"
-                android:textSize="11sp"
+                android:textSize="@dimen/text_size_caption"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -371,15 +374,15 @@
                         android:layout_height="wrap_content"
                         android:text="@string/other_app_notifications"
                         android:textColor="@color/text_primary"
-                        android:textSize="14sp" />
+                        android:textSize="@dimen/text_size_body_primary" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="@dimen/spacing_2"
                         android:text="@string/other_app_notifications_subtitle"
                         android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
+                        android:textSize="@dimen/text_size_label" />
                 </LinearLayout>
 
                 <com.google.android.material.switchmaterial.SwitchMaterial
@@ -397,7 +400,7 @@
                 android:layout_marginBottom="@dimen/spacing_8"
                 android:text="@string/email_notifications_section"
                 android:textColor="@color/text_secondary"
-                android:textSize="11sp"
+                android:textSize="@dimen/text_size_caption"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -421,15 +424,15 @@
                         android:layout_height="wrap_content"
                         android:text="@string/email_finance_notifications"
                         android:textColor="@color/text_primary"
-                        android:textSize="14sp" />
+                        android:textSize="@dimen/text_size_body_primary" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="@dimen/spacing_2"
                         android:text="@string/email_finance_notifications_subtitle"
                         android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
+                        android:textSize="@dimen/text_size_label" />
                 </LinearLayout>
 
                 <com.google.android.material.switchmaterial.SwitchMaterial

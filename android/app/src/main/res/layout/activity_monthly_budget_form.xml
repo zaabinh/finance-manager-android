@@ -56,6 +56,25 @@
                     android:contentDescription="@null" />
             </LinearLayout>
 
+            <LinearLayout
+                android:id="@+id/feedbackMonthlyBudgetError"
+                style="@style/Widget.App.FeedbackInline.Error"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_12"
+                android:accessibilityLiveRegion="polite"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <ImageView
+                    style="@style/Widget.App.FeedbackInline.Icon"
+                    android:src="@drawable/ic_circle_alert" />
+
+                <TextView
+                    android:id="@+id/tvMonthlyBudgetErrorMessage"
+                    style="@style/Widget.App.FeedbackInline.Message" />
+            </LinearLayout>
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -78,22 +97,30 @@
                 android:text="@string/monthly_budget_add_category"
                 app:icon="@drawable/ic_plus" />
 
-            <TextView
-                android:id="@+id/tvMonthlyBudgetTotal"
-                style="@style/Widget.App.TextView.Amount"
+            <LinearLayout
+                style="@style/Widget.App.CardOutlined"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_16"
-                android:accessibilityLiveRegion="polite"
-                android:textAppearance="@style/TextAppearance.App.TitleSection"
-                tools:text="Tổng ngân sách tháng: 5.000.000 đ" />
+                android:orientation="vertical"
+                android:padding="@dimen/spacing_16">
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_4"
-                android:text="@string/monthly_budget_total_hint"
-                android:textAppearance="@style/TextAppearance.App.Caption" />
+                <TextView
+                    android:id="@+id/tvMonthlyBudgetTotal"
+                    style="@style/Widget.App.TextView.Amount"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityLiveRegion="polite"
+                    android:textAppearance="@style/TextAppearance.App.TitleSection"
+                    tools:text="Tổng ngân sách tháng: 5.000.000 đ" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_4"
+                    android:text="@string/monthly_budget_total_hint"
+                    android:textAppearance="@style/TextAppearance.App.Caption" />
+            </LinearLayout>
 
             <include layout="@layout/view_budget_shortfall" />
         </LinearLayout>

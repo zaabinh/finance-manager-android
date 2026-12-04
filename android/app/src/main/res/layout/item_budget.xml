@@ -4,10 +4,10 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/cardBudget"
-    style="@style/Widget.App.CardOutlined"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="@dimen/spacing_12"
+    android:background="@drawable/bg_card_white"
     android:clickable="true"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground"
@@ -21,6 +21,7 @@
         android:orientation="horizontal">
 
         <FrameLayout
+            android:id="@+id/flBudgetIconContainer"
             android:layout_width="@dimen/icon_tile_size"
             android:layout_height="@dimen/icon_tile_size"
             android:layout_marginEnd="@dimen/spacing_12"
@@ -47,7 +48,7 @@
                 android:id="@+id/tvBudgetCategoryName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textAppearance="@style/TextAppearance.App.BodyPrimary"
+                android:textAppearance="@style/TextAppearance.App.TitleSection"
                 tools:text="Ăn uống &amp; Cafe" />
 
             <TextView
@@ -63,9 +64,21 @@
             android:id="@+id/tvBudgetPercentage"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_badge_neutral"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="4dp"
             android:textAppearance="@style/TextAppearance.App.Label"
             android:textColor="@color/text_secondary"
             tools:text="65%" />
+
+        <ImageView
+            android:id="@+id/ivBudgetChevron"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_marginStart="@dimen/spacing_4"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_chevron_right"
+            app:tint="@color/text_secondary" />
     </LinearLayout>
 
     <LinearLayout
@@ -77,6 +90,7 @@
 
         <TextView
             android:id="@+id/tvBudgetSpent"
+            style="@style/Widget.App.TextView.Amount"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -85,6 +99,7 @@
 
         <TextView
             android:id="@+id/tvBudgetLimit"
+            style="@style/Widget.App.TextView.Amount"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textAppearance="@style/TextAppearance.App.BodySecondary"

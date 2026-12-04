@@ -20,45 +20,167 @@
             android:background="@color/bg_app_canvas"
             app:elevation="0dp">
 
-            <com.google.android.material.appbar.MaterialToolbar
-                android:id="@+id/toolbarBudgets"
-                style="@style/Widget.App.Toolbar"
-                app:title="@string/budget_list_title" />
+            <TextView
+                android:id="@+id/tvBudgetTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_16"
+                android:gravity="center_vertical"
+                android:minHeight="@dimen/touch_target_min"
+                android:paddingHorizontal="@dimen/spacing_16"
+                android:text="@string/budget_list_title"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_size_title_page"
+                android:textStyle="bold" />
+
+            <!-- Monthly Total Budget Section -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="@dimen/spacing_16"
+                android:paddingTop="@dimen/spacing_12"
+                android:paddingBottom="@dimen/spacing_8">
+
+                <TextView
+                    android:id="@+id/tvMonthlySectionTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:accessibilityHeading="true"
+                    android:text="@string/total_month_budget"
+                    android:textAppearance="@style/TextAppearance.App.TitleSection"
+                    android:textColor="@color/text_primary" />
+
+                <TextView
+                    android:id="@+id/tvMonthlySectionMonth"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_badge_neutral"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="@dimen/spacing_4"
+                    android:textAppearance="@style/TextAppearance.App.Label"
+                    android:textColor="@color/text_secondary"
+                    tools:text="Tháng 12/2026" />
+            </LinearLayout>
 
             <!-- Summary Card -->
             <LinearLayout
-                style="@style/Widget.App.CardOutlined"
+                android:id="@+id/cardCurrentMonthSummary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/spacing_16"
                 android:layout_marginEnd="@dimen/spacing_16"
-                android:layout_marginBottom="@dimen/spacing_8"
+                android:background="@drawable/bg_card_white"
+                android:foreground="?attr/selectableItemBackground"
                 android:orientation="vertical"
                 android:padding="@dimen/spacing_16">
 
-                <TextView
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/total_month_budget"
-                    android:textAppearance="@style/TextAppearance.App.BodySecondary" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvSummaryTapHint"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/budget_summary_tap_hint"
+                        android:textAppearance="@style/TextAppearance.App.Label"
+                        android:textColor="@color/color_brand_fg"
+                        android:visibility="gone"
+                        tools:visibility="visible" />
+
+                    <TextView
+                        android:id="@+id/tvTotalBudgetPercent"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_badge_neutral"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="4dp"
+                        android:text="@string/budget_status_unset"
+                        android:textAppearance="@style/TextAppearance.App.Label"
+                        android:textColor="@color/text_secondary"
+                        tools:text="70%" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/tvTotalBudgetSummary"
                     style="@style/Widget.App.TextView.Amount"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_4"
-                    android:textAppearance="@style/TextAppearance.App.TitleSection"
+                    android:layout_marginTop="@dimen/spacing_8"
+                    android:textAppearance="@style/TextAppearance.App.AmountMedium"
                     tools:text="8.500.000&#160;đ / 12.000.000&#160;đ" />
 
                 <com.google.android.material.progressindicator.LinearProgressIndicator
                     android:id="@+id/progressTotalBudget"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_8"
+                    android:layout_marginTop="@dimen/spacing_12"
                     app:trackCornerRadius="4dp"
-                    app:trackThickness="6dp"
+                    app:trackThickness="8dp"
                     tools:progress="70" />
+
+                <TextView
+                    android:id="@+id/tvTotalBudgetStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_8"
+                    android:textAppearance="@style/TextAppearance.App.BodySecondary"
+                    tools:text="Còn lại 3.500.000&#160;đ trong ngân sách" />
+            </LinearLayout>
+
+            <!-- Category Budgets Section Header -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="@dimen/spacing_16"
+                android:paddingTop="@dimen/spacing_20"
+                android:paddingBottom="@dimen/spacing_8">
+
+                <TextView
+                    android:id="@+id/tvBudgetListSectionTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:accessibilityHeading="true"
+                    android:text="@string/monthly_budget_categories_title"
+                    android:textAppearance="@style/TextAppearance.App.TitleSection"
+                    android:textColor="@color/text_primary" />
+
+                <TextView
+                    android:id="@+id/tvCategorySectionCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_badge_neutral"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:textAppearance="@style/TextAppearance.App.Label"
+                    android:textColor="@color/text_secondary"
+                    android:visibility="gone"
+                    tools:text="4 danh mục"
+                    tools:visibility="visible" />
+
+                <TextView
+                    android:id="@+id/btnAddBudgetHeader"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/spacing_8"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:minHeight="@dimen/touch_target_min"
+                    android:paddingHorizontal="@dimen/spacing_8"
+                    android:text="@string/wallet_add_action"
+                    android:textAppearance="@style/TextAppearance.App.Label"
+                    android:textColor="@color/color_brand_fg" />
             </LinearLayout>
         </com.google.android.material.appbar.AppBarLayout>
 
@@ -73,9 +195,9 @@
                 android:layout_height="match_parent"
                 android:clipToPadding="false"
                 android:paddingStart="@dimen/spacing_16"
-                android:paddingTop="@dimen/spacing_8"
+                android:paddingTop="@dimen/spacing_4"
                 android:paddingEnd="@dimen/spacing_16"
-                android:paddingBottom="88dp"
+                android:paddingBottom="@dimen/spacing_20"
                 app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
                 tools:itemCount="3"
                 tools:listitem="@layout/item_budget" />
@@ -93,17 +215,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:visibility="gone" />
-
-            <com.google.android.material.floatingactionbutton.FloatingActionButton
-                android:id="@+id/fabAddBudget"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="bottom|end"
-                android:layout_margin="@dimen/spacing_16"
-                android:contentDescription="@string/budget_add_title"
-                app:srcCompat="@drawable/ic_plus"
-                app:tint="@color/white"
-                app:backgroundTint="@color/green_brand_700"/>
         </FrameLayout>
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 

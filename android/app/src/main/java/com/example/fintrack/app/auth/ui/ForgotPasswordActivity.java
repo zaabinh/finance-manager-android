@@ -44,6 +44,7 @@ public class ForgotPasswordActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityAuthForgotPasswordBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.example.fintrack.app.finance.ui.FinanceUi.insets(findViewById(android.R.id.content));
 
         // Khôi phục lại email nếu Activity bị hủy và tạo lại (ví dụ: khi xoay ngang/dọc điện thoại)
         if (savedInstanceState != null) {
@@ -67,6 +68,8 @@ public class ForgotPasswordActivity extends AppCompatActivity {
 
     /** Cài đặt các sự kiện tương tác bấm nút */
     private void setupListeners() {
+        binding.btnBack.setOnClickListener(v -> finish());
+
         // Bấm nút Gửi mã
         btnSend.setOnClickListener(v -> handleSend());
 
@@ -108,10 +111,13 @@ public class ForgotPasswordActivity extends AppCompatActivity {
                     btnSend.setEnabled(true);
                     btnSend.setText(R.string.btn_send);
                     String errorMsg = ErrorMapper.text(this, resource.getError()) != null ? ErrorMapper.text(this, resource.getError()) : getString(R.string.forgot_password_failed);
-                    Toast.makeText(this, errorMsg, Toast.LENGTH_LONG).show();
+                    binding.tvForgotErrorMessage.setText(errorMsg);
+                    binding.feedbackForgotError.setVisibility(android.view.View.VISIBLE);
+                    binding.feedbackForgotError.announceForAccessibility(errorMsg);
                     break;
 
                 case LOADING:
+                    binding.feedbackForgotError.setVisibility(android.view.View.GONE);
                     // Đang xử lý gọi API -> Khóa nút lại và đổi chữ thành trạng thái đang tải
                     btnSend.setEnabled(false);
                     btnSend.setText(getString(R.string.loading_send_code));
@@ -122,6 +128,7 @@ public class ForgotPasswordActivity extends AppCompatActivity {
 
     /** Kiểm tra tính hợp lệ của email trước khi gửi yêu cầu quên mật khẩu */
     private void handleSend() {
+        binding.feedbackForgotError.setVisibility(android.view.View.GONE);
         String email = etEmail.getText().toString().trim();
 
         // Kiểm tra xem ô email có bị để trống không

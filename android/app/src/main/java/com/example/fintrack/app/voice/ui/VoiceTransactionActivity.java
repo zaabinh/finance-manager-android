@@ -28,6 +28,7 @@ import androidx.core.content.ContextCompat;
 import com.example.fintrack.R;
 import com.example.fintrack.app.category.model.CategoryIcons;
 import com.example.fintrack.app.core.ui.HapticHelper;
+import com.example.fintrack.app.core.ui.PickerSheet;
 import com.example.fintrack.app.finance.data.FinanceAction;
 import com.example.fintrack.app.finance.domain.Category;
 import com.example.fintrack.app.finance.domain.FinanceBook;
@@ -212,7 +213,7 @@ public class VoiceTransactionActivity extends FinanceActivity {
                 cancelAutoSaveCountdown(false);
                 Toast.makeText(this, R.string.voice_autosave_disabled_notice, Toast.LENGTH_SHORT).show();
             } else if (parsedAmount > 0 && isResultShowing) {
-                startAutoSaveCountdown();
+                updateConversationalPrompt();
             }
         });
 
@@ -273,8 +274,13 @@ public class VoiceTransactionActivity extends FinanceActivity {
 
         binding.fieldResultCategory.setOnClickListener(v -> {
             cancelAutoSaveCountdown(true);
-            if (model.saveLoading()) return;
-            FinanceUi.category(this, selectedType, catId -> {
+            if (book == null || model.saveLoading()) return;
+            List<PickerSheet.Option> options = PickerSheet.categories(book.categories(), selectedType);
+            if (options.isEmpty()) {
+                Toast.makeText(this, R.string.finance_category_empty, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            PickerSheet.showInstant(this, R.string.picker_category_title, options, selectedCategoryId, 0, null, catId -> {
                 selectedCategoryId = catId;
                 renderCategoryUi();
             });
@@ -282,8 +288,14 @@ public class VoiceTransactionActivity extends FinanceActivity {
 
         binding.fieldResultWallet.setOnClickListener(v -> {
             cancelAutoSaveCountdown(true);
-            if (model.saveLoading()) return;
-            FinanceUi.wallet(this, walletId -> {
+            if (book == null || model.saveLoading()) return;
+            String exclude = selectedType == TransactionType.TRANSFER ? selectedDestinationWalletId : null;
+            List<PickerSheet.Option> options = PickerSheet.wallets(this, book.wallets(), exclude, book);
+            if (options.isEmpty()) {
+                Toast.makeText(this, R.string.finance_wallet_empty, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            PickerSheet.showInstant(this, R.string.picker_wallet_title, options, selectedWalletId, 0, null, walletId -> {
                 selectedWalletId = walletId;
                 renderWalletUi();
             });
@@ -308,6 +320,22 @@ public class VoiceTransactionActivity extends FinanceActivity {
                 cancelAutoSaveCountdown(true);
             }
             return false;
+        });
+
+            binding.etResultNote.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (binding.etResultNote.hasFocus()) cancelAutoSaveCountdown(true);
+            }
+            @Override public void afterTextChanged(android.text.Editable s) { }
+        });
+
+        binding.etResultAmount.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (binding.etResultAmount.hasFocus()) cancelAutoSaveCountdown(true);
+            }
+            @Override public void afterTextChanged(android.text.Editable s) { }
         });
 
         binding.btnConfirmTransaction.setOnClickListener(v -> {
@@ -476,26 +504,16 @@ public class VoiceTransactionActivity extends FinanceActivity {
 
     private void chooseDestinationWallet() {
         if (book == null || model.saveLoading()) return;
-        List<Wallet> available = new ArrayList<>();
-        for (Wallet w : book.wallets()) {
-            if (w.archivedAt == null && !w.id.equals(selectedWalletId)) {
-                available.add(w);
-            }
-        }
-        if (available.isEmpty()) {
+        List<PickerSheet.Option> options = PickerSheet.wallets(this, book.wallets(), selectedWalletId, book);
+        if (options.isEmpty()) {
             Toast.makeText(this, R.string.finance_wallet_empty, Toast.LENGTH_SHORT).show();
             return;
         }
-        CharSequence[] names = new CharSequence[available.size()];
-        for (int i = 0; i < available.size(); i++) names[i] = available.get(i).name;
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.transfer_destination_wallet_label)
-                .setItems(names, (dialog, which) -> {
-                    selectedDestinationWalletId = available.get(which).id;
-                    renderWalletUi();
-                    updateConversationalPrompt();
-                })
-                .show();
+        PickerSheet.showInstant(this, R.string.transfer_destination_wallet_label, options, selectedDestinationWalletId, 0, null, walletId -> {
+            selectedDestinationWalletId = walletId;
+            renderWalletUi();
+            updateConversationalPrompt();
+        });
     }
 
     @Override
@@ -958,7 +976,7 @@ public class VoiceTransactionActivity extends FinanceActivity {
             binding.layoutAmountPresets.setVisibility(View.GONE);
             binding.tvAmountMissingNotice.setVisibility(View.GONE);
             binding.layoutAmountAdjustment.setVisibility(View.VISIBLE);
-            startAutoSaveCountdown();
+            cancelAutoSaveCountdown(false);
             return;
         }
 
@@ -1019,9 +1037,17 @@ public class VoiceTransactionActivity extends FinanceActivity {
 
     private void startAutoSaveCountdown() {
         cancelAutoSaveCountdown(false);
+        long currentAmount = readCurrentAmount();
         boolean missingCategory = selectedType != TransactionType.TRANSFER
                 && (selectedCategoryId == null || selectedCategoryId.isEmpty());
-        if (binding == null || !binding.cbAutoSaveEnable.isChecked() || missingCategory || isSaving || lastSavedTransaction != null) {
+        boolean missingWallet = selectedWalletId == null || selectedWalletId.isEmpty();
+        boolean invalidTransfer = selectedType == TransactionType.TRANSFER
+                && (selectedDestinationWalletId == null || selectedDestinationWalletId.isEmpty()
+                || selectedDestinationWalletId.equals(selectedWalletId));
+        if (binding == null || !binding.cbAutoSaveEnable.isChecked() || !isResultShowing
+                || currentMissingField != MissingField.NONE || currentAmount <= 0
+                || missingCategory || missingWallet || invalidTransfer
+                || isSaving || lastSavedTransaction != null) {
             if (binding != null) {
                 binding.progressAutoSave.setVisibility(View.GONE);
                 binding.tvAutoSaveNotice.setVisibility(View.GONE);
@@ -1116,10 +1142,13 @@ public class VoiceTransactionActivity extends FinanceActivity {
 
         if (selectedType != TransactionType.TRANSFER && (selectedCategoryId == null || selectedCategoryId.isEmpty())) {
             Toast.makeText(this, R.string.finance_category_empty, Toast.LENGTH_SHORT).show();
-            FinanceUi.category(this, selectedType, catId -> {
-                selectedCategoryId = catId;
-                renderCategoryUi();
-            });
+            if (book != null) {
+                PickerSheet.showInstant(this, R.string.picker_category_title,
+                        PickerSheet.categories(book.categories(), selectedType), selectedCategoryId, 0, null, catId -> {
+                            selectedCategoryId = catId;
+                            renderCategoryUi();
+                        });
+            }
             return;
         }
 

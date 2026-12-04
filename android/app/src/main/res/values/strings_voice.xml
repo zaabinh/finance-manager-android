@@ -2,7 +2,6 @@
 <resources>
     <string name="voice_input_title">Nhập bằng giọng nói</string>
     <string name="voice_input_subtitle">Nói tự nhiên số tiền và nội dung thu chi của bạn</string>
-    <string name="voice_input_hint_example">Ví dụ: "Ăn trưa 45 nghìn", "Chi 50k cà phê" hoặc "Thu lương 15 triệu"</string>
     <string name="voice_state_idle">Chạm vào micro để nói</string>
     <string name="voice_state_listening">Đang lắng nghe bạn nói…</string>
     <string name="voice_state_processing">Đang phân tích giao dịch…</string>
@@ -10,17 +9,14 @@
     <string name="voice_permission_rationale">FinTrack cần quyền ghi âm micro để nhận diện giọng nói khi nhập giao dịch.</string>
     <string name="voice_permission_grant">Cho phép truy cập Micro</string>
     <string name="voice_result_title">Kết quả nhận diện</string>
-    <string name="voice_transcript_label">Nội dung đã nghe:</string>
     <string name="voice_amount_label">Số tiền:</string>
-    <string name="voice_type_label">Loại giao dịch:</string>
     <string name="voice_note_label">Ghi chú / Khoản chi:</string>
-    <string name="voice_category_label">Danh mục</string>
     <string name="voice_category_suggested_label">Danh mục (tự động gợi ý)</string>
     <string name="voice_wallet_label">Ví thanh toán</string>
     <string name="voice_source_wallet_label">Từ ví</string>
     <string name="voice_destination_wallet_label">Đến ví</string>
     <string name="voice_btn_confirm">Xác nhận &amp; Lưu giao dịch</string>
-    <string name="voice_btn_confirm_countdown">Xác nhận &amp; Lưu (%ds)</string>
+    <string name="voice_btn_confirm_countdown">Xác nhận &amp; Lưu (%1$ds)</string>
     <string name="voice_autosave_notice">Tự động lưu sau 5 giây. Chạm bất kỳ đâu để dừng.</string>
     <string name="voice_autosave_paused">Đã dừng tự động lưu</string>
     <string name="voice_autosave_enable_label">Tự động lưu sau khi nói</string>
@@ -95,20 +91,20 @@
     <string name="voice_help_example_item_4">• Thu nhập: "Thu lương 15 triệu", "Được thưởng 500k"</string>
     <string name="voice_help_example_item_5">• Chuyển tiền: "Chuyển 500k sang ví Momo"</string>
     <string name="voice_help_slang_title">3. Hỗ trợ từ lóng &amp; cách đọc dân dã</string>
-    <string name="voice_help_slang_desc">k, ngàn, lít (100k), lốp (100k), vé (100k), sọi (10k), củ (1 triệu), chai (1 triệu), rưỡi (50k/500k), hăm lăm (25k), năm nhăm (55k), trăm hai (120k)...</string>
+    <string name="voice_help_slang_desc">k, ngàn, lít (100k), lốp (100k), vé (100k), sọi (10k), củ (1 triệu), chai (1 triệu), rưỡi (50k/500k), hăm lăm (25k), năm nhăm (55k), trăm hai (120k)…</string>
     <string name="voice_help_btn_got_it">Đã hiểu, thử ngay!</string>
 
     <!-- Conversational Guidance & Supplement -->
-    <string name="voice_conversational_question_amount_expense">Bạn đã chi bao nhiêu cho \"%s\"?</string>
-    <string name="voice_conversational_question_amount_income">Bạn nhận được bao nhiêu từ \"%s\"?</string>
+    <string name="voice_conversational_question_amount_expense">Bạn đã chi bao nhiêu cho \"%1$s\"?</string>
+    <string name="voice_conversational_question_amount_income">Bạn nhận được bao nhiêu từ \"%1$s\"?</string>
     <string name="voice_conversational_question_amount_transfer">Bạn muốn chuyển bao nhiêu tiền?</string>
     <string name="voice_conversational_hint_amount">Chạm nút dưới để nói số tiền (vd: "35 nghìn", "50k") hoặc chọn số tiền nhanh bên dưới:</string>
     <string name="voice_action_speak_amount">Nói số tiền</string>
-    <string name="voice_conversational_question_note_expense">Bạn đã chi %s cho việc gì?</string>
-    <string name="voice_conversational_question_note_income">Bạn nhận được %s từ nguồn nào?</string>
+    <string name="voice_conversational_question_note_expense">Bạn đã chi %1$s cho việc gì?</string>
+    <string name="voice_conversational_question_note_income">Bạn nhận được %1$s từ nguồn nào?</string>
     <string name="voice_conversational_hint_note">Chạm nút dưới để nói nội dung (vd: "Cà phê sáng", "Đổ xăng", "Mua sách"):</string>
     <string name="voice_action_speak_note">Nói nội dung</string>
-    <string name="voice_conversational_question_dest_wallet">Chuyển %s sang ví nào?</string>
+    <string name="voice_conversational_question_dest_wallet">Chuyển %1$s sang ví nào?</string>
     <string name="voice_conversational_hint_dest_wallet">Chạm nút dưới để nói ví nhận (vd: "Sang MoMo", "Sang Tiền mặt"):</string>
     <string name="voice_action_speak_dest_wallet">Nói ví nhận</string>
     <string name="voice_supplement_listening_amount">Đang lắng nghe số tiền…</string>

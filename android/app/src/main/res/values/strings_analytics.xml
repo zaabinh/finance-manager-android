@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Analytics Feature -->
-    <string name="analytics_title">Phân tích</string>
-    <string name="category_breakdown">Phân tích theo danh mục</string>
     <string name="analytics_report_title">Phân tích báo cáo</string>
     <string name="btn_prev">← Trước</string>
     <string name="btn_next">Tiếp tục →</string>
@@ -10,7 +8,9 @@
     <string name="select_report_month">Chọn tháng báo cáo</string>
     <string name="analytics_not_connected_title">Chưa kết nối dữ liệu phân tích</string>
     <string name="analytics_not_connected_body">Tính năng này sẽ hiển thị số liệu thật khi được kết nối với máy chủ.</string>
+    <string name="analytics_go_history">Xem lịch sử giao dịch</string>
     <!-- Vietnamese has no plural forms. -->
+    <string name="analytics_week_bar_desc" tools:ignore="PluralsCandidate">Tuần %1$d chiếm %2$d%% chi tiêu</string>
     <string name="analytics_peak_week_header" tools:ignore="PluralsCandidate">Tuần %1$d chi tiêu cao nhất</string>
     <string name="analytics_peak_week_sub">%1$s · chiếm %2$d%% chi tiêu tháng.</string>
     <string name="analytics_budget_category">Khoản %1$s</string>
@@ -19,6 +19,57 @@
     <string name="analytics_budget_remaining">Còn %1$s</string>
     <string name="analytics_tip_suggestion">Gợi ý: %1$s</string>
     <string name="analytics_step_counter">PHÂN TÍCH %1$d / 5 · MINH HỌA</string>
+    <string name="analytics_step_counter_live">PHÂN TÍCH %1$d / 5 · THỰC TẾ</string>
+    <string name="analytics_slide1_title">Tháng này, tiền của bạn đã thay đổi thế nào?</string>
+    <string name="analytics_slide1_net_diff_label">Chênh lệch thu – chi</string>
+    <string name="analytics_slide1_income_label">Thu nhập</string>
+    <string name="analytics_slide1_expense_label">Chi tiêu</string>
+    <string name="analytics_slide2_title">Tiền của bạn đã đi đâu?</string>
+    <string name="analytics_slide2_tap_hint">Chạm để khám phá từng danh mục</string>
+    <string name="analytics_slide3_title">Chi tiêu không giống nhau mỗi tuần.</string>
+    <string name="analytics_slide3_weekly_label">Chi tiêu theo tuần</string>
+    <string name="analytics_week_1">T1</string>
+    <string name="analytics_week_2">T2</string>
+    <string name="analytics_week_3">T3</string>
+    <string name="analytics_week_4">T4</string>
+    <string name="analytics_slide4_title">Những Khoản đang cần bạn chú ý.</string>
+    <string name="analytics_slide4_alert_title">Sắp chạm hạn mức</string>
+    <string name="analytics_slide5_title">Một bước nhỏ cho tháng tiếp theo.</string>
+    <string name="analytics_slide5_subtitle">Bạn đã hiểu thêm về tiền của mình.</string>
+    <string name="analytics_demo_disclaimer">Dữ liệu minh họa · Không phải báo cáo tài chính thực tế</string>
+    <string name="analytics_live_disclaimer">Tổng hợp từ giao dịch đã ghi nhận · Không bao gồm chuyển khoản giữa các ví</string>
+    <string name="analytics_live_partial_disclaimer">Hiển thị 1.000 giao dịch gần nhất trong tháng · Hãy xem Lịch sử để kiểm tra toàn bộ</string>
+    <string name="analytics_loading_text">Đang tải số liệu phân tích…</string>
+    <string name="analytics_empty_month_title">Chưa có dữ liệu trong %1$s</string>
+    <string name="analytics_empty_month_body">Ghi giao dịch thu chi hoặc tạo ngân sách tháng để xem báo cáo chi tiết.</string>
+    <string name="analytics_error_title">Không thể tải dữ liệu phân tích</string>
+    <string name="analytics_pick_another_month">Chọn tháng khác</string>
+    <string name="analytics_other_category">Chưa phân loại</string>
+    <string name="analytics_no_expense_in_month">Chưa có khoản chi</string>
+    <string name="analytics_slide2_empty">Tháng này chưa có giao dịch chi tiêu nào.</string>
+    <string name="analytics_overview_surplus">Thu nhập đang cao hơn chi tiêu trong kỳ. Đây là chênh lệch dòng tiền, chưa phải số tiền tiết kiệm thực tế.</string>
+    <string name="analytics_overview_deficit">Chi tiêu đang cao hơn thu nhập trong kỳ. Bạn có thể rà soát các khoản lớn ở trang sau.</string>
+    <string name="analytics_overview_balanced">Thu nhập và chi tiêu trong tháng đang cân bằng.</string>
+    <string name="analytics_overview_zero_expense">Tháng này có thu nhập và chưa phát sinh giao dịch chi tiêu nào.</string>
+    <string name="analytics_budget_monthly_fallback">ngân sách %1$s</string>
+    <string name="analytics_budget_remaining_exceeded">Vượt %1$s</string>
+    <string name="analytics_budget_unset_label">Chưa thiết lập</string>
+    <string name="analytics_budget_unset_percent">Chưa có ngân sách</string>
+    <string name="analytics_budget_unset_note">Bạn chưa đặt ngân sách cho tháng này. Thiết lập hạn mức để theo dõi tiến độ chi tiêu.</string>
+    <string name="analytics_budget_exceeded_note">Khoản %1$s đã đạt %2$d%% hạn mức. Hãy rà soát các giao dịch thuộc danh mục này.</string>
+    <string name="analytics_budget_warning_note">Khoản %1$s đã dùng %2$d%% hạn mức. Cần chú ý các khoản chi tiếp theo.</string>
+    <string name="analytics_budget_healthy_note">Khoản %1$s hiện ở mức %2$d%% hạn mức đã đặt.</string>
+    <string name="analytics_slide4_exceeded_title">Đã vượt hạn mức</string>
+    <string name="analytics_slide4_healthy_title">Đang trong tầm kiểm soát</string>
+    <string name="analytics_slide4_unset_title">Chưa có hạn mức tháng</string>
+    <string name="analytics_tip_budget_exceeded">Danh mục %1$s đã dùng %2$d%% hạn mức tháng này. Bạn có thể xem lại chi tiết ngân sách hoặc điều chỉnh kế hoạch tháng tới.</string>
+    <string name="analytics_tip_budget_healthy">Danh mục chi nhiều nhất tháng là %1$s (%2$d%% tổng chi). Hãy đối chiếu với hạn mức ngân sách của bạn.</string>
+    <string name="analytics_tip_create_budget">Danh mục chi nhiều nhất tháng là %1$s (%2$d%% tổng chi). Đặt ngân sách tháng giúp bạn theo dõi mức chi hợp lý.</string>
+    <string name="analytics_tip_record_more">Ghi thêm các khoản thu chi hằng ngày để xem xu hướng theo danh mục và theo tuần.</string>
+    <string name="analytics_tip_action_review_category">Xem ngân sách %1$s</string>
+    <string name="analytics_tip_action_view_budgets">Mở trang Ngân sách</string>
+    <string name="analytics_tip_action_create_budget">Tạo ngân sách tháng</string>
+    <string name="analytics_tip_action_view_history">Xem Lịch sử giao dịch</string>
     <!-- Demo months; the mock analytics provider keys its data by these labels. -->
     <string-array name="analytics_demo_months">
         <item>Tháng 10</item>

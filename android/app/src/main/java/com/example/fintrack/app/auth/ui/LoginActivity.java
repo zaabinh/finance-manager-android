@@ -66,6 +66,7 @@ public class LoginActivity extends AppCompatActivity {
 
         binding = ActivityAuthLoginBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.example.fintrack.app.finance.ui.FinanceUi.insets(findViewById(android.R.id.content));
         if (savedInstanceState != null)
             pendingVerificationEmail = savedInstanceState.getString(KEY_PENDING_VERIFICATION_EMAIL);
 
@@ -138,13 +139,17 @@ public class LoginActivity extends AppCompatActivity {
                     String errorMsg = ErrorMapper.text(this, resource.getError()) != null ? ErrorMapper.text(this, resource.getError()) : getString(R.string.login_failed);
 
                     if ("AUTH_EMAIL_NOT_VERIFIED".equals(resource.getError().code)) {
+                        binding.feedbackLoginError.setVisibility(android.view.View.GONE);
                         promptResendVerification(etUsernameOrEmail.getText().toString().trim());
                     } else {
-                        Toast.makeText(this, errorMsg, Toast.LENGTH_LONG).show();
+                        binding.tvLoginErrorMessage.setText(errorMsg);
+                        binding.feedbackLoginError.setVisibility(android.view.View.VISIBLE);
+                        binding.feedbackLoginError.announceForAccessibility(errorMsg);
                     }
                     break;
 
                 case LOADING:
+                    binding.feedbackLoginError.setVisibility(android.view.View.GONE);
                     btnLogin.setEnabled(false);
                     btnLogin.setText(getString(R.string.loading_login));
                     break;
@@ -245,6 +250,7 @@ public class LoginActivity extends AppCompatActivity {
      * Kiểm tra tính hợp lệ (validate) của dữ liệu nhập vào và gọi hàm đăng nhập trong ViewModel
      */
     private void handleLogin() {
+        binding.feedbackLoginError.setVisibility(android.view.View.GONE);
         String usernameOrEmail = etUsernameOrEmail.getText().toString().trim();
         String password = etPassword.getText().toString();
 

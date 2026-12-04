@@ -143,11 +143,13 @@
                 android:id="@+id/tvResendOtp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:minHeight="@dimen/touch_target_min"
+                android:gravity="center"
                 android:layout_marginTop="@dimen/spacing_20"
                 android:background="?attr/selectableItemBackground"
-                android:padding="@dimen/spacing_8"
+                android:paddingHorizontal="@dimen/spacing_8"
                 android:text="@string/resend_otp_countdown"
-                android:textColor="@color/color_primary"
+                android:textColor="@color/color_brand_fg"
                 android:textAppearance="@style/TextAppearance.App.Button" />
 
         </LinearLayout>

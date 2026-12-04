@@ -6,6 +6,7 @@ import android.content.Context;
 import androidx.annotation.VisibleForTesting;
 
 import com.example.fintrack.app.core.di.AppContainer;
+import com.example.fintrack.app.core.ui.ThemePreference;
 
 /** Owns the single AppContainer of the process. */
 public class FintrackApplication extends Application {
@@ -14,6 +15,7 @@ public class FintrackApplication extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        ThemePreference.applySaved(this);
         container = new AppContainer(this);
     }
 

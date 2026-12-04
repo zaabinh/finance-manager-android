@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="end"
     android:orientation="vertical"
-    android:paddingStart="48dp"
-    android:paddingEnd="16dp"
+    android:paddingStart="@dimen/spacing_48"
+    android:paddingEnd="@dimen/spacing_16"
     android:paddingTop="6dp"
     android:paddingBottom="6dp">
 
@@ -14,9 +15,9 @@
         android:layout_height="wrap_content"
         android:background="@drawable/bg_chat_user_bubble"
         android:orientation="vertical"
-        android:paddingStart="16dp"
+        android:paddingStart="@dimen/spacing_16"
         android:paddingTop="10dp"
-        android:paddingEnd="16dp"
+        android:paddingEnd="@dimen/spacing_16"
         android:paddingBottom="10dp">
 
         <TextView
@@ -24,9 +25,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:lineSpacingExtra="2dp"
-            android:text="Tôi vừa ăn trưa 45k"
+            tools:text="Tôi vừa ăn trưa 45k"
             android:textColor="@color/text_on_primary"
-            android:textSize="15sp" />
+            android:textSize="@dimen/text_size_chat_body" />
     </LinearLayout>
 
     <TextView
@@ -34,8 +35,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="3dp"
-        android:text="14:30"
+        tools:text="14:30"
         android:textColor="@color/text_secondary"
-        android:textSize="11sp" />
+        android:textSize="@dimen/text_size_caption" />
 
 </LinearLayout>

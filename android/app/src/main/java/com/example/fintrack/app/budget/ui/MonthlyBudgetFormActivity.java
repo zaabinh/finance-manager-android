@@ -59,9 +59,20 @@ public final class MonthlyBudgetFormActivity extends FinanceActivity {
             if (c != null && l != null && c.size() == l.size()) { categories.addAll(c); limits.addAll(l); }
         }
         binding.fieldMonthlyBudgetPeriod.setOnClickListener(view -> FinanceUi.month(this, currentMonth(),
-                value -> { month = value; monthChosen = true; BudgetUi.hideShortfall(shortfallPanel); render(); }));
+                value -> {
+                    month = value;
+                    monthChosen = true;
+                    BudgetUi.hideShortfall(shortfallPanel);
+                    clearFormError();
+                    render();
+                }));
         binding.btnAddBudgetRow.setOnClickListener(view -> BudgetUi.pickExpenseCategory(this, book, new HashSet<>(categories),
-                category -> { categories.add(category); limits.add(""); rebuildRows(); }));
+                category -> {
+                    categories.add(category);
+                    limits.add("");
+                    clearFormError();
+                    rebuildRows();
+                }));
         binding.btnSaveMonthlyBudget.setOnClickListener(view -> save());
         rebuildRows();
     }
@@ -98,7 +109,12 @@ public final class MonthlyBudgetFormActivity extends FinanceActivity {
                 @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
                 @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
                 @Override public void afterTextChanged(Editable s) {
-                    if (index < limits.size()) { limits.set(index, s.toString()); BudgetUi.hideShortfall(shortfallPanel); updateTotal(); }
+                    if (index < limits.size()) {
+                        limits.set(index, s.toString());
+                        BudgetUi.hideShortfall(shortfallPanel);
+                        clearFormError();
+                        updateTotal();
+                    }
                 }
             });
             row.btnRemoveRow.setOnClickListener(view -> {
@@ -119,17 +135,39 @@ public final class MonthlyBudgetFormActivity extends FinanceActivity {
         binding.tvMonthlyBudgetTotal.setText(getString(R.string.monthly_budget_live_total, FinanceUi.money(total)));
     }
 
+    private void clearFormError() {
+        binding.feedbackMonthlyBudgetError.setVisibility(View.GONE);
+        binding.fieldMonthlyBudgetPeriod.setBackgroundResource(R.drawable.bg_field_selector);
+    }
+
+    private void showFormError(int messageRes) {
+        binding.tvMonthlyBudgetErrorMessage.setText(messageRes);
+        binding.feedbackMonthlyBudgetError.setVisibility(View.VISIBLE);
+        binding.feedbackMonthlyBudgetError.announceForAccessibility(getString(messageRes));
+    }
+
     private void save() {
         if (book == null || model.saveLoading()) return;
+        clearFormError();
         BudgetFormValidator.Result result = BudgetFormValidator.monthly(currentMonth(), book.monthlyBudgetFor(currentMonth()) != null,
                 categories, limits, () -> UUID.randomUUID().toString());
         if (!result.valid()) {
             switch (result.error) {
-                case NO_CATEGORIES: Toast.makeText(this, R.string.monthly_budget_category_required, Toast.LENGTH_SHORT).show(); break;
-                case MONTH_EXISTS: Toast.makeText(this, R.string.monthly_budget_exists, Toast.LENGTH_SHORT).show(); break;
+                case NO_CATEGORIES:
+                    showFormError(R.string.monthly_budget_category_required);
+                    binding.btnAddBudgetRow.requestFocus();
+                    break;
+                case MONTH_EXISTS:
+                    binding.fieldMonthlyBudgetPeriod.setBackgroundResource(R.drawable.bg_field_selector_error);
+                    showFormError(R.string.monthly_budget_exists);
+                    binding.fieldMonthlyBudgetPeriod.requestFocus();
+                    break;
                 default:
-                    Toast.makeText(this, R.string.finance_amount_error, Toast.LENGTH_SHORT).show();
-                    ItemMonthlyBudgetRowBinding.bind(binding.containerBudgetRows.getChildAt(result.row)).etRowLimit.requestFocus();
+                    showFormError(R.string.finance_amount_error);
+                    ItemMonthlyBudgetRowBinding rowBinding = ItemMonthlyBudgetRowBinding.bind(
+                            binding.containerBudgetRows.getChildAt(result.row));
+                    rowBinding.etRowLimit.setError(getString(R.string.finance_amount_error));
+                    rowBinding.etRowLimit.requestFocus();
             }
             return;
         }

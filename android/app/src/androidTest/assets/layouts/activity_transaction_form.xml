@@ -48,6 +48,58 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_16" />
 
+            <!-- Nút quét nhanh hóa đơn OCR để tự động điền -->
+            <LinearLayout
+                android:id="@+id/btnQuickOcrScan"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/touch_target_min"
+                android:layout_gravity="end"
+                android:layout_marginTop="@dimen/spacing_8"
+                android:background="@drawable/bg_badge_neutral"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="@dimen/spacing_12"
+                android:paddingVertical="@dimen/spacing_8">
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginEnd="6dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_camera"
+                    app:tint="@color/color_brand_fg" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/receipt_import_title"
+                    android:textColor="@color/color_brand_fg"
+                    android:textSize="@dimen/text_size_label"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/feedbackFormError"
+                style="@style/Widget.App.FeedbackInline.Error"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_12"
+                android:accessibilityLiveRegion="polite"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <ImageView
+                    style="@style/Widget.App.FeedbackInline.Icon"
+                    android:src="@drawable/ic_circle_alert" />
+
+                <TextView
+                    android:id="@+id/tvFormErrorMessage"
+                    style="@style/Widget.App.FeedbackInline.Message" />
+            </LinearLayout>
+
             <!-- Expense / Income: Danh mục + Ví -->
             <LinearLayout
                 android:id="@+id/groupExpenseIncome"
@@ -55,14 +107,34 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
+                <HorizontalScrollView
+                    android:id="@+id/scrollQuickCategories"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_12"
+                    android:clipToPadding="false"
+                    android:contentDescription="@string/transaction_category_quick_label"
+                    android:scrollbars="none"
+                    android:visibility="gone">
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/chipGroupQuickCategories"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        app:chipSpacingHorizontal="@dimen/spacing_8"
+                        app:singleLine="true"
+                        app:singleSelection="true" />
+                </HorizontalScrollView>
+
                 <LinearLayout
                     android:id="@+id/fieldCategory"
                     style="@style/Widget.App.FieldSelector"
-                    android:layout_marginTop="@dimen/spacing_16">
+                    android:layout_marginTop="@dimen/spacing_12">
 
                     <ImageView
                         android:id="@+id/ivCategoryIcon"
                         style="@style/Widget.App.FieldSelector.Icon"
+                        android:contentDescription="@null"
                         android:src="@drawable/ic_category" />
 
                     <LinearLayout style="@style/Widget.App.FieldSelector.Content">

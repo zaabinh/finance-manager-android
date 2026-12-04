@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_app_canvas"
@@ -18,11 +19,11 @@
 
         <ImageView
             android:id="@+id/btnBack"
-            android:layout_width="@dimen/icon_back_size"
-            android:layout_height="@dimen/icon_back_size"
+            android:layout_width="@dimen/touch_target_min"
+            android:layout_height="@dimen/touch_target_min"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@null"
-            android:padding="4dp"
+            android:contentDescription="@string/action_back"
+            android:padding="@dimen/spacing_12"
             android:src="@drawable/ic_arrow_back"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -33,15 +34,18 @@
             android:id="@+id/tvHeaderTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/spacing_8"
+            android:layout_marginStart="@dimen/spacing_8"
+            android:layout_marginEnd="56dp"
+            android:ellipsize="end"
             android:gravity="center"
+            android:maxLines="1"
             android:text="@string/analytics_report_title"
             android:textColor="@color/text_primary"
             android:textSize="@dimen/text_size_title_section"
             android:textStyle="bold"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintStart_toEndOf="@id/btnBack"
             app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -77,14 +81,14 @@
                 <!-- 5-segment Story Progress Indicator -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="4dp"
+                    android:layout_height="@dimen/progress_bar_height"
                     android:orientation="horizontal">
 
                     <View
                         android:id="@+id/progressSeg1"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_marginEnd="4dp"
+                        android:layout_marginEnd="@dimen/spacing_4"
                         android:layout_weight="1"
                         android:background="@drawable/bg_story_progress_active" />
 
@@ -92,7 +96,7 @@
                         android:id="@+id/progressSeg2"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_marginEnd="4dp"
+                        android:layout_marginEnd="@dimen/spacing_4"
                         android:layout_weight="1"
                         android:background="@drawable/bg_story_progress_inactive" />
 
@@ -100,7 +104,7 @@
                         android:id="@+id/progressSeg3"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_marginEnd="4dp"
+                        android:layout_marginEnd="@dimen/spacing_4"
                         android:layout_weight="1"
                         android:background="@drawable/bg_story_progress_inactive" />
 
@@ -108,7 +112,7 @@
                         android:id="@+id/progressSeg4"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_marginEnd="4dp"
+                        android:layout_marginEnd="@dimen/spacing_4"
                         android:layout_weight="1"
                         android:background="@drawable/bg_story_progress_inactive" />
 
@@ -125,8 +129,13 @@
                     android:id="@+id/btnSelectMonth"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:minHeight="48dp"
                     android:layout_marginTop="@dimen/spacing_16"
                     android:background="@drawable/bg_button_outline"
+                    android:clickable="true"
+                    android:contentDescription="@string/select_report_month"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
                     android:paddingHorizontal="@dimen/spacing_16"
                     android:paddingVertical="@dimen/spacing_8">
 
@@ -135,7 +144,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_centerVertical="true"
-                        android:text="Tháng 10"
+                        tools:text="Tháng 10"
                         android:textColor="@color/text_primary"
                         android:textSize="@dimen/text_size_body_primary"
                         android:textStyle="bold" />
@@ -164,9 +173,9 @@
                         android:id="@+id/tvStoryStepCounter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="CÂU CHUYỆN 1 / 5 · MINH HỌA"
-                        android:textColor="#C2E8D2"
-                        android:textSize="11sp"
+                        tools:text="CÂU CHUYỆN 1 / 5 · MINH HỌA"
+                        android:textColor="@color/text_on_primary_subtle"
+                        android:textSize="@dimen/text_size_caption"
                         android:textStyle="bold" />
 
                     <!-- SLIDE 1: Overview -->
@@ -181,9 +190,9 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_12"
-                            android:text="Tháng này, tiền của bạn đã thay đổi thế nào?"
+                            android:text="@string/analytics_slide1_title"
                             android:textColor="@color/white"
-                            android:textSize="22sp"
+                            android:textSize="@dimen/text_size_title_page"
                             android:textStyle="bold" />
 
                         <LinearLayout
@@ -195,8 +204,8 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Chênh lệch thu – chi"
-                                android:textColor="#C2E8D2"
+                                android:text="@string/analytics_slide1_net_diff_label"
+                                android:textColor="@color/text_on_primary_subtle"
                                 android:textSize="@dimen/text_size_body_secondary" />
 
                             <TextView
@@ -204,9 +213,9 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="@dimen/spacing_4"
-                                android:text="+5.000.000 đ"
+                                tools:text="+5.000.000 đ"
                                 android:textColor="@color/white"
-                                android:textSize="32sp"
+                                android:textSize="@dimen/text_size_amount_large"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
@@ -229,8 +238,8 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Thu nhập"
-                                    android:textColor="#C2E8D2"
+                                    android:text="@string/analytics_slide1_income_label"
+                                    android:textColor="@color/text_on_primary_subtle"
                                     android:textSize="@dimen/text_size_caption" />
 
                                 <TextView
@@ -238,7 +247,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="@dimen/spacing_4"
-                                    android:text="15 triệu"
+                                    tools:text="15 triệu"
                                     android:textColor="@color/white"
                                     android:textSize="@dimen/text_size_title_section"
                                     android:textStyle="bold" />
@@ -256,8 +265,8 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Chi tiêu"
-                                    android:textColor="#C2E8D2"
+                                    android:text="@string/analytics_slide1_expense_label"
+                                    android:textColor="@color/text_on_primary_subtle"
                                     android:textSize="@dimen/text_size_caption" />
 
                                 <TextView
@@ -265,7 +274,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="@dimen/spacing_4"
-                                    android:text="10 triệu"
+                                    tools:text="10 triệu"
                                     android:textColor="@color/white"
                                     android:textSize="@dimen/text_size_title_section"
                                     android:textStyle="bold" />
@@ -278,7 +287,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_20"
-                            android:text="Bạn thu nhiều hơn chi trong kỳ. Đây chưa phải số tiền tiết kiệm thực tế."
+                            tools:text="Bạn thu nhiều hơn chi trong kỳ. Đây chưa phải số tiền tiết kiệm thực tế."
                             android:textColor="@color/white"
                             android:textSize="@dimen/text_size_body_primary" />
                     </LinearLayout>
@@ -295,78 +304,98 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_12"
-                            android:text="Tiền của bạn đã đi đâu?"
+                            android:text="@string/analytics_slide2_title"
                             android:textColor="@color/white"
-                            android:textSize="22sp"
+                            android:textSize="@dimen/text_size_title_page"
                             android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvSlide2Empty"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_20"
+                            android:text="@string/analytics_slide2_empty"
+                            android:textColor="@color/text_on_primary_subtle"
+                            android:textSize="@dimen/text_size_body_primary"
+                            android:visibility="gone" />
 
                         <!-- Main Selected Category Box -->
                         <LinearLayout
+                            android:id="@+id/layoutSlide2Content"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/spacing_20"
-                            android:gravity="center_horizontal"
                             android:orientation="vertical">
 
-                            <ImageView
-                                android:id="@+id/ivSlide2CategoryIcon"
-                                android:layout_width="48dp"
-                                android:layout_height="48dp"
-                                android:contentDescription="@null"
-                                android:src="@drawable/ic_home"
-                                app:tint="@color/white" />
-
-                            <TextView
-                                android:id="@+id/tvSlide2CategoryPercent"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/spacing_8"
-                                android:text="40%"
-                                android:textColor="@color/white"
-                                android:textSize="36sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/tvSlide2CategoryDetail"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/spacing_4"
-                                android:text="Nhà ở · 4.000.000 đ"
-                                android:textColor="#C2E8D2"
-                                android:textSize="@dimen/text_size_body_primary" />
-
-                            <ProgressBar
-                                android:id="@+id/pbSlide2Progress"
-                                style="?android:attr/progressBarStyleHorizontal"
-                                android:layout_width="match_parent"
-                                android:layout_height="8dp"
-                                android:layout_marginTop="@dimen/spacing_16"
-                                android:max="100"
-                                android:progress="40"
-                                android:progressDrawable="@drawable/bg_story_progress_active" />
-                        </LinearLayout>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/spacing_20"
-                            android:text="Chạm để khám phá từng danh mục"
-                            android:textColor="#C2E8D2"
-                            android:textSize="@dimen/text_size_caption" />
-
-                        <!-- Category Pills Horizontal Scroll -->
-                        <HorizontalScrollView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/spacing_12"
-                            android:scrollbars="none">
-
                             <LinearLayout
-                                android:id="@+id/containerSlide2Pills"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/spacing_20"
+                                android:gravity="center_horizontal"
+                                android:orientation="vertical">
+
+                                <ImageView
+                                    android:id="@+id/ivSlide2CategoryIcon"
+                                    android:layout_width="@dimen/spacing_48"
+                                    android:layout_height="@dimen/spacing_48"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_home"
+                                    app:tint="@color/white" />
+
+                                <TextView
+                                    android:id="@+id/tvSlide2CategoryPercent"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="@dimen/spacing_8"
+                                    tools:text="40%"
+                                    android:textColor="@color/white"
+                                    android:textSize="@dimen/text_size_display"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/tvSlide2CategoryDetail"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="@dimen/spacing_4"
+                                    tools:text="Nhà ở · 4.000.000 đ"
+                                    android:textColor="@color/text_on_primary_subtle"
+                                    android:textSize="@dimen/text_size_body_primary" />
+
+                                <ProgressBar
+                                    android:id="@+id/pbSlide2Progress"
+                                    style="?android:attr/progressBarStyleHorizontal"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="@dimen/spacing_8"
+                                    android:layout_marginTop="@dimen/spacing_16"
+                                    android:max="100"
+                                    android:progress="40"
+                                    android:progressDrawable="@drawable/bg_story_progress_active" />
+                            </LinearLayout>
+
+                            <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:orientation="horizontal" />
-                        </HorizontalScrollView>
+                                android:layout_marginTop="@dimen/spacing_20"
+                                android:text="@string/analytics_slide2_tap_hint"
+                                android:textColor="@color/text_on_primary_subtle"
+                                android:textSize="@dimen/text_size_caption" />
+
+                            <!-- Category Pills Horizontal Scroll -->
+                            <HorizontalScrollView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/spacing_12"
+                                android:scrollbars="none">
+
+                                <com.google.android.material.chip.ChipGroup
+                                    android:id="@+id/containerSlide2Pills"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    app:chipSpacingHorizontal="@dimen/spacing_8"
+                                    app:selectionRequired="true"
+                                    app:singleLine="true"
+                                    app:singleSelection="true" />
+                            </HorizontalScrollView>
+                        </LinearLayout>
                     </LinearLayout>
 
                     <!-- SLIDE 3: Weekly Breakdown -->
@@ -381,17 +410,17 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_12"
-                            android:text="Chi tiêu không giống nhau mỗi tuần."
+                            android:text="@string/analytics_slide3_title"
                             android:textColor="@color/white"
-                            android:textSize="22sp"
+                            android:textSize="@dimen/text_size_title_page"
                             android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_16"
-                            android:text="Chi tiêu theo tuần"
-                            android:textColor="#C2E8D2"
+                            android:text="@string/analytics_slide3_weekly_label"
+                            android:textColor="@color/text_on_primary_subtle"
                             android:textSize="@dimen/text_size_body_secondary" />
 
                         <!-- Bar Chart Layout -->
@@ -404,6 +433,7 @@
 
                             <!-- T1 -->
                             <LinearLayout
+                                android:id="@+id/layoutWeek1"
                                 android:layout_width="0dp"
                                 android:layout_height="match_parent"
                                 android:layout_weight="1"
@@ -411,21 +441,24 @@
                                 android:orientation="vertical">
 
                                 <View
+                                    android:id="@+id/barWeek1"
                                     android:layout_width="40dp"
                                     android:layout_height="50dp"
                                     android:background="@drawable/bg_story_bar_inactive" />
 
                                 <TextView
+                                    android:id="@+id/tvWeek1Label"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="@dimen/spacing_8"
-                                    android:text="T1"
-                                    android:textColor="#C2E8D2"
+                                    android:text="@string/analytics_week_1"
+                                    android:textColor="@color/text_on_primary_subtle"
                                     android:textSize="@dimen/text_size_caption" />
                             </LinearLayout>
 
                             <!-- T2 -->
                             <LinearLayout
+                                android:id="@+id/layoutWeek2"
                                 android:layout_width="0dp"
                                 android:layout_height="match_parent"
                                 android:layout_weight="1"
@@ -433,21 +466,24 @@
                                 android:orientation="vertical">
 
                             <View
+                                android:id="@+id/barWeek2"
                                 android:layout_width="40dp"
                                 android:layout_height="75dp"
                                 android:background="@drawable/bg_story_bar_inactive" />
 
                             <TextView
+                                android:id="@+id/tvWeek2Label"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="@dimen/spacing_8"
-                                android:text="T2"
-                                android:textColor="#C2E8D2"
+                                android:text="@string/analytics_week_2"
+                                android:textColor="@color/text_on_primary_subtle"
                                 android:textSize="@dimen/text_size_caption" />
                         </LinearLayout>
 
                         <!-- T3 Peak -->
                         <LinearLayout
+                            android:id="@+id/layoutWeek3"
                             android:layout_width="0dp"
                             android:layout_height="match_parent"
                             android:layout_weight="1"
@@ -455,15 +491,17 @@
                             android:orientation="vertical">
 
                             <View
+                                android:id="@+id/barWeek3"
                                 android:layout_width="40dp"
                                 android:layout_height="105dp"
                                 android:background="@drawable/bg_story_bar_active" />
 
                             <TextView
+                                android:id="@+id/tvWeek3Label"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="@dimen/spacing_8"
-                                android:text="T3"
+                                android:text="@string/analytics_week_3"
                                 android:textColor="@color/white"
                                 android:textSize="@dimen/text_size_caption"
                                 android:textStyle="bold" />
@@ -471,6 +509,7 @@
 
                         <!-- T4 -->
                         <LinearLayout
+                            android:id="@+id/layoutWeek4"
                             android:layout_width="0dp"
                             android:layout_height="match_parent"
                             android:layout_weight="1"
@@ -478,16 +517,18 @@
                             android:orientation="vertical">
 
                             <View
+                                android:id="@+id/barWeek4"
                                 android:layout_width="40dp"
                                 android:layout_height="70dp"
                                 android:background="@drawable/bg_story_bar_inactive" />
 
                             <TextView
+                                android:id="@+id/tvWeek4Label"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="@dimen/spacing_8"
-                                android:text="T4"
-                                android:textColor="#C2E8D2"
+                                android:text="@string/analytics_week_4"
+                                android:textColor="@color/text_on_primary_subtle"
                                 android:textSize="@dimen/text_size_caption" />
                         </LinearLayout>
                     </LinearLayout>
@@ -505,7 +546,7 @@
                             android:id="@+id/tvSlide3PeakHeader"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Tuần 3 chi tiêu cao nhất"
+                            tools:text="Tuần 3 chi tiêu cao nhất"
                             android:textColor="@color/white"
                             android:textSize="@dimen/text_size_body_primary"
                             android:textStyle="bold" />
@@ -515,8 +556,8 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_4"
-                            android:text="3.400.000 đ · chiếm 34% chi tiêu tháng."
-                            android:textColor="#C2E8D2"
+                            tools:text="3.400.000 đ · chiếm 34% chi tiêu tháng."
+                            android:textColor="@color/text_on_primary_subtle"
                             android:textSize="@dimen/text_size_body_secondary" />
                     </LinearLayout>
                 </LinearLayout>
@@ -533,9 +574,9 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_12"
-                        android:text="Những Khoản đang cần bạn chú ý."
+                        android:text="@string/analytics_slide4_title"
                         android:textColor="@color/white"
-                        android:textSize="22sp"
+                        android:textSize="@dimen/text_size_title_page"
                         android:textStyle="bold" />
 
                     <!-- Budget Warning Card -->
@@ -554,8 +595,8 @@
                             android:orientation="horizontal">
 
                             <ImageView
-                                android:layout_width="32dp"
-                                android:layout_height="32dp"
+                                android:layout_width="@dimen/state_icon_size"
+                                android:layout_height="@dimen/state_icon_size"
                                 android:contentDescription="@null"
                                 android:src="@drawable/ic_coffee"
                                 app:tint="@color/white" />
@@ -570,15 +611,15 @@
                                     android:id="@+id/tvSlide4CategoryName"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Khoản Ăn uống"
-                                    android:textColor="#C2E8D2"
+                                    tools:text="Khoản Ăn uống"
+                                    android:textColor="@color/text_on_primary_subtle"
                                     android:textSize="@dimen/text_size_caption" />
 
                                 <TextView
                                     android:id="@+id/tvSlide4BudgetPercent"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="80% ngân sách"
+                                    tools:text="80% ngân sách"
                                     android:textColor="@color/white"
                                     android:textSize="@dimen/text_size_title_section"
                                     android:textStyle="bold" />
@@ -586,37 +627,42 @@
                         </LinearLayout>
 
                         <ProgressBar
+                            android:id="@+id/pbSlide4Budget"
                             style="?android:attr/progressBarStyleHorizontal"
                             android:layout_width="match_parent"
-                            android:layout_height="8dp"
+                            android:layout_height="@dimen/spacing_8"
                             android:layout_marginTop="@dimen/spacing_12"
                             android:max="100"
-                            android:progress="80"
-                            android:progressDrawable="@drawable/bg_story_progress_active" />
+                            android:progress="0"
+                            android:progressDrawable="@drawable/bg_story_progress_active"
+                            tools:progress="80" />
 
-                        <RelativeLayout
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/spacing_12">
+                            android:layout_marginTop="@dimen/spacing_12"
+                            android:orientation="horizontal">
 
                             <TextView
                                 android:id="@+id/tvSlide4Spent"
-                                android:layout_width="wrap_content"
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_alignParentStart="true"
-                                android:text="Đã chi 3.200.000 đ"
-                                android:textColor="#C2E8D2"
+                                android:layout_marginEnd="@dimen/spacing_8"
+                                android:layout_weight="1"
+                                tools:text="Đã chi 3.200.000 đ"
+                                android:textColor="@color/text_on_primary_subtle"
                                 android:textSize="@dimen/text_size_caption" />
 
                             <TextView
                                 android:id="@+id/tvSlide4Remaining"
-                                android:layout_width="wrap_content"
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_alignParentEnd="true"
-                                android:text="Còn 800.000 đ"
-                                android:textColor="#C2E8D2"
+                                android:layout_weight="1"
+                                android:gravity="end"
+                                tools:text="Còn 800.000 đ"
+                                android:textColor="@color/text_on_primary_subtle"
                                 android:textSize="@dimen/text_size_caption" />
-                        </RelativeLayout>
+                        </LinearLayout>
                     </LinearLayout>
 
                     <!-- Alert Box -->
@@ -629,9 +675,10 @@
                         android:padding="@dimen/spacing_16">
 
                         <TextView
+                            android:id="@+id/tvSlide4AlertTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Sắp chạm hạn mức"
+                            android:text="@string/analytics_slide4_alert_title"
                             android:textColor="@color/white"
                             android:textSize="@dimen/text_size_body_primary"
                             android:textStyle="bold" />
@@ -641,8 +688,8 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_4"
-                            android:text="Bạn đã sử dụng 80% ngân sách Ăn uống. Hãy kiểm tra các khoản chi sắp tới."
-                            android:textColor="#C2E8D2"
+                            tools:text="Bạn đã sử dụng 80% ngân sách Ăn uống. Hãy kiểm tra các khoản chi sắp tới."
+                            android:textColor="@color/text_on_primary_subtle"
                             android:textSize="@dimen/text_size_body_secondary" />
                     </LinearLayout>
                 </LinearLayout>
@@ -661,9 +708,9 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_12"
                         android:gravity="center"
-                        android:text="Một bước nhỏ cho tháng tiếp theo."
+                        android:text="@string/analytics_slide5_title"
                         android:textColor="@color/white"
-                        android:textSize="22sp"
+                        android:textSize="@dimen/text_size_title_page"
                         android:textStyle="bold" />
 
                     <!-- Leaf Circle Icon -->
@@ -672,7 +719,7 @@
                         android:layout_height="72dp"
                         android:layout_marginTop="@dimen/spacing_24"
                         android:background="@drawable/bg_story_card_light_green"
-                        android:padding="16dp">
+                        android:padding="@dimen/spacing_16">
 
                         <ImageView
                             android:layout_width="match_parent"
@@ -687,7 +734,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_20"
                         android:gravity="center"
-                        android:text="Bạn đã hiểu thêm về tiền của mình."
+                        android:text="@string/analytics_slide5_subtitle"
                         android:textColor="@color/white"
                         android:textSize="@dimen/text_size_title_section"
                         android:textStyle="bold" />
@@ -698,8 +745,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_8"
                         android:gravity="center"
-                        android:text="Tháng tới, hãy bắt đầu bằng việc xem lại hạn mức Ăn uống và các khoản chi dự kiến."
-                        android:textColor="#C2E8D2"
+                        tools:text="Tháng tới, hãy bắt đầu bằng việc xem lại hạn mức Ăn uống và các khoản chi dự kiến."
+                        android:textColor="@color/text_on_primary_subtle"
                         android:textSize="@dimen/text_size_body_secondary" />
 
                     <!-- Suggestion Action Chip -->
@@ -707,6 +754,7 @@
                         android:id="@+id/btnSlide5Suggestion"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:minHeight="@dimen/touch_target_min"
                         android:layout_marginTop="@dimen/spacing_24"
                         android:background="@drawable/bg_story_pill_selected"
                         android:clickable="true"
@@ -717,19 +765,19 @@
                         android:paddingVertical="@dimen/spacing_12">
 
                         <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
+                            android:layout_width="@dimen/icon_chevron_size"
+                            android:layout_height="@dimen/icon_chevron_size"
                             android:contentDescription="@null"
                             android:src="@drawable/ic_target"
-                            app:tint="@color/text_primary" />
+                            app:tint="@color/neutral_text_900" />
 
                         <TextView
                             android:id="@+id/tvSlide5SuggestionAction"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="@dimen/spacing_8"
-                            android:text="Gợi ý: Xem Khoản Ăn uống"
-                            android:textColor="@color/text_primary"
+                            tools:text="Gợi ý: Xem Khoản Ăn uống"
+                            android:textColor="@color/neutral_text_900"
                             android:textSize="@dimen/text_size_body_primary"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -737,13 +785,14 @@
 
                 <!-- Disclaimer Footer -->
                 <TextView
+                    android:id="@+id/tvAnalyticsDisclaimer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/spacing_24"
                     android:gravity="center"
-                    android:text="Dữ liệu minh họa · Không phải báo cáo tài chính thực tế"
-                    android:textColor="#80C2E8D2"
-                    android:textSize="11sp" />
+                    android:text="@string/analytics_demo_disclaimer"
+                    android:textColor="@color/text_on_primary_subtle"
+                    android:textSize="@dimen/text_size_caption" />
 
             </LinearLayout>
 
@@ -787,7 +836,7 @@
 
     </ScrollView>
 
-    <!-- Not-connected state (real flavors): shown instead of every chart and figure -->
+    <!-- Loading / Empty / Error state (real flavors or empty month) -->
     <LinearLayout
         android:id="@+id/layoutNotConnected"
         android:layout_width="0dp"
@@ -800,6 +849,14 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/rlHeader">
+
+        <ProgressBar
+            android:id="@+id/progressAnalyticsLoading"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/spacing_16"
+            android:indeterminate="true"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/tvNotConnectedTitle"
@@ -820,6 +877,32 @@
             android:text="@string/analytics_not_connected_body"
             android:textColor="@color/text_secondary"
             android:textSize="@dimen/text_size_body_secondary" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAnalyticsRetry"
+            style="@style/Widget.App.Button.Primary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_20"
+            android:text="@string/action_retry"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAnalyticsPickMonth"
+            style="@style/Widget.App.Button.Primary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_16"
+            android:text="@string/analytics_pick_another_month"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAnalyticsGoHistory"
+            style="@style/Widget.App.Button.Outline"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_12"
+            android:text="@string/analytics_go_history" />
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -124,7 +124,7 @@
                         android:layout_alignParentEnd="true"
                         android:layout_centerVertical="true"
                         android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="@string/label_password"
+                        android:contentDescription="@string/password_show_desc"
                         android:padding="12dp"
                         android:src="@drawable/ic_eye_close" />
 
@@ -147,6 +147,7 @@
                         android:checked="true"
                         android:minHeight="@dimen/touch_target_min"
                         android:paddingStart="@dimen/spacing_8"
+                        android:paddingEnd="0dp"
                         android:text="@string/remember_me"
                         android:textAppearance="@style/TextAppearance.App.BodySecondary" />
 
@@ -154,10 +155,31 @@
                         android:id="@+id/tvForgotPassword"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:minHeight="@dimen/touch_target_min"
+                        android:gravity="center_vertical"
                         android:background="?attr/selectableItemBackground"
-                        android:padding="@dimen/spacing_8"
+                        android:paddingHorizontal="@dimen/spacing_8"
                         android:text="@string/forgot_password_link"
                         android:textAppearance="@style/TextAppearance.App.Button" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/feedbackLoginError"
+                    style="@style/Widget.App.FeedbackInline.Error"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_12"
+                    android:accessibilityLiveRegion="polite"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <ImageView
+                        style="@style/Widget.App.FeedbackInline.Icon"
+                        android:src="@drawable/ic_circle_alert" />
+
+                    <TextView
+                        android:id="@+id/tvLoginErrorMessage"
+                        style="@style/Widget.App.FeedbackInline.Message" />
                 </LinearLayout>
 
                 <!-- Login Button Container -->
@@ -215,8 +237,10 @@
                 android:id="@+id/tvSignUp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:minHeight="@dimen/touch_target_min"
+                android:gravity="center"
                 android:background="?attr/selectableItemBackground"
-                android:padding="@dimen/spacing_4"
+                android:paddingHorizontal="@dimen/spacing_8"
                 android:text="@string/action_sign_up"
                 android:textAppearance="@style/TextAppearance.App.Button" />
 

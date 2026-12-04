@@ -19,6 +19,7 @@ import com.example.fintrack.R;
 import com.example.fintrack.databinding.ActivitySettingSecurityBinding;
 import com.example.fintrack.app.FintrackApplication;
 import com.example.fintrack.app.auth.ui.LoginActivity;
+import com.example.fintrack.app.auth.util.PasswordToggleHelper;
 import com.example.fintrack.app.auth.util.PasswordValidator;
 import com.example.fintrack.app.auth.viewmodel.AuthViewModel;
 import com.example.fintrack.app.core.network.Resource;
@@ -40,6 +41,9 @@ public class SettingSecurityActivity extends AppCompatActivity {
     private EditText etNewPassword;
     private EditText etConfirmPassword;
     private Button btnChangePassword;
+    private boolean isCurrentPasswordVisible = false;
+    private boolean isNewPasswordVisible = false;
+    private boolean isConfirmPasswordVisible = false;
     private AuthViewModel authViewModel;
     private UserViewModel userViewModel;
 
@@ -48,6 +52,7 @@ public class SettingSecurityActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivitySettingSecurityBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.example.fintrack.app.finance.ui.FinanceUi.insets(findViewById(android.R.id.content));
 
         authViewModel = new ViewModelProvider(this, FintrackApplication.container(this).viewModelFactory()).get(AuthViewModel.class);
         userViewModel = new ViewModelProvider(this, FintrackApplication.container(this).viewModelFactory()).get(UserViewModel.class);
@@ -86,10 +91,12 @@ public class SettingSecurityActivity extends AppCompatActivity {
             if (resource == null) return;
             switch (resource.getStatus()) {
                 case LOADING:
+                    binding.feedbackSecurityError.setVisibility(android.view.View.GONE);
                     btnChangePassword.setEnabled(false);
                     btnChangePassword.setText(R.string.loading_processing);
                     break;
                 case SUCCESS:
+                    binding.feedbackSecurityError.setVisibility(android.view.View.GONE);
                     btnChangePassword.setEnabled(true);
                     btnChangePassword.setText(R.string.btn_change_password);
                     Toast.makeText(this, R.string.msg_password_changed, Toast.LENGTH_SHORT).show();
@@ -101,7 +108,10 @@ public class SettingSecurityActivity extends AppCompatActivity {
                     btnChangePassword.setEnabled(true);
                     btnChangePassword.setText(R.string.btn_change_password);
                     String msg = ErrorMapper.text(this, resource.getError());
-                    Toast.makeText(this, msg != null ? msg : getString(R.string.error_server), Toast.LENGTH_LONG).show();
+                    String errText = msg != null ? msg : getString(R.string.error_server);
+                    binding.tvSecurityErrorMessage.setText(errText);
+                    binding.feedbackSecurityError.setVisibility(android.view.View.VISIBLE);
+                    binding.feedbackSecurityError.announceForAccessibility(errText);
                     break;
             }
         });
@@ -122,6 +132,16 @@ public class SettingSecurityActivity extends AppCompatActivity {
 
     private void setupListeners() {
         binding.btnBack.setOnClickListener(v -> finish());
+
+        binding.ivToggleCurrentPassword.setOnClickListener(v ->
+                isCurrentPasswordVisible = PasswordToggleHelper.togglePasswordVisibility(
+                        etCurrentPassword, binding.ivToggleCurrentPassword, isCurrentPasswordVisible));
+        binding.ivToggleNewPassword.setOnClickListener(v ->
+                isNewPasswordVisible = PasswordToggleHelper.togglePasswordVisibility(
+                        etNewPassword, binding.ivToggleNewPassword, isNewPasswordVisible));
+        binding.ivToggleConfirmPassword.setOnClickListener(v ->
+                isConfirmPasswordVisible = PasswordToggleHelper.togglePasswordVisibility(
+                        etConfirmPassword, binding.ivToggleConfirmPassword, isConfirmPasswordVisible));
 
         btnChangePassword.setOnClickListener(v -> handleChangePassword());
 
@@ -160,6 +180,7 @@ public class SettingSecurityActivity extends AppCompatActivity {
     }
 
     private void handleChangePassword() {
+        binding.feedbackSecurityError.setVisibility(android.view.View.GONE);
         String currentPass = etCurrentPassword.getText().toString().trim();
         String newPass = etNewPassword.getText().toString().trim();
         String confirmPass = etConfirmPassword.getText().toString().trim();
