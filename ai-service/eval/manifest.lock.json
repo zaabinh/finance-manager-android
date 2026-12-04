@@ -1,0 +1,16 @@
+{
+  "frozen_at": null,
+  "frozen_by": null,
+  "commit_sha": null,
+  "files": {
+    "fixtures/ledger.json": {"sha256": null, "rows": null},
+    "fixtures/context.json": {"sha256": null, "rows": null},
+    "voice/dev.jsonl": {"sha256": null, "rows": null},
+    "voice/holdout.jsonl": {"sha256": null, "rows": null},
+    "chat/dev.jsonl": {"sha256": null, "rows": null},
+    "chat/holdout.jsonl": {"sha256": null, "rows": null},
+    "chat/security.jsonl": {"sha256": null, "rows": null},
+    "receipt/manifest.jsonl": {"sha256": null, "rows": null}
+  },
+  "receipt_images": {}
+}
