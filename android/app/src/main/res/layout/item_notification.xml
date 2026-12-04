@@ -95,7 +95,8 @@
         android:layout_height="18dp"
         android:layout_marginStart="@dimen/spacing_8"
         android:contentDescription="@null"
+        android:importantForAccessibility="no"
         android:src="@drawable/ic_chevron_right"
-        app:tint="@color/text_disabled" />
+        app:tint="@color/text_secondary" />
 
 </LinearLayout>
