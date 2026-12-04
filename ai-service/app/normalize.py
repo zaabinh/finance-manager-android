@@ -166,6 +166,28 @@ def parse_amount(text: str) -> AmountParse:
     return AmountParse(values[0], False, cands)
 
 
+TYPED_UNIT = {"k": 1000, "nghìn": 1000, "ngàn": 1000, "tr": 10**6, "triệu": 10**6, "củ": 10**6,
+              "tỷ": 10**9, "tỉ": 10**9, "đồng": 1, "đ": 1, "vnđ": 1, "vnd": 1}
+GROUPED_RE = re.compile(r"\d{1,3}(?:[.,]\d{3})+")
+TYPED_RE = re.compile(r"(?<![\w/.,-])(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d{1,2})?)\s*"
+                      r"(k|nghìn|ngàn|triệu|tr|củ|tỷ|tỉ|đồng|vnđ|vnd|đ)?(\d)?(?![\w/])", re.I)
+
+
+def parse_typed_amount(text: str) -> int | None:
+    """The single VND amount written with digits in a typed message ("15 triệu", "50k", "1tr2", "120.000đ").
+    Bare ungrouped numbers ("2 ly", "2026", "1/12") are not money. None when absent or several differ."""
+    vals = set()
+    for num, unit, frac in TYPED_RE.findall(text):
+        grouped = bool(GROUPED_RE.fullmatch(num))
+        if not unit and not grouped:
+            continue
+        n = float(re.sub(r"[.,]", "", num)) if grouped else float(num.replace(",", "."))
+        mult = TYPED_UNIT[unit.lower()] if unit else 1
+        vals.add(round(n * mult + int(frac or 0) * mult / 10))  # "1tr2" = 1.200.000
+    v = vals.pop() if len(vals) == 1 else None
+    return v if v is not None and 1 <= v <= 999_999_999_999 else None
+
+
 def local_today(reference_time: datetime, tz: str) -> date:
     try:
         return reference_time.astimezone(ZoneInfo(tz)).date()

@@ -266,6 +266,9 @@ Lỗi của ai-service: body `{error, message}`; `401 UNAUTHORIZED` (thiếu/sai
   Parser và model lệch số tiền → giữ số của model, thêm `amountMinor` vào `uncertainFields` (nên **có thể có giá trị mà vẫn uncertain**).
   Câu mơ hồ ("mấy chục", "hai chai", hai số tiền) → `amountMinor=null` + uncertain. Core phải gửi `referenceTime` theo offset local của user
   (ai-service dùng offset đó khi máy không có tzdata).
+- (AI-05) Chat: prompt `chat-v2`. Số tiền gõ bằng chữ số ("15 triệu", "50k", "1tr2", "120.000đ") được parse bằng code
+  (`parse_typed_amount`). Model trả đúng ×100 → code sửa về số đồng; lệch kiểu khác → giữ số của model + `amountMinor` uncertain.
+  Yêu cầu ngoài ứng dụng (đặt vé, thanh toán...) → `answer` từ chối, không tool, không draft.
 
 Env: ai-service đọc `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_PROVIDER` (`mock`|`openai_compat`, mặc định `mock`),
 `AI_INTERNAL_TOKEN`, `LLM_TIMEOUT_SECONDS`. Core đọc `AI_SERVICE_URL`, `AI_INTERNAL_TOKEN`, `AI_ENABLED`.

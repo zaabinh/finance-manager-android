@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from app.normalize import local_today, parse_amount, resolve_date
-from app.pipelines import voice
-from app.schemas import VoiceRequest
+from app.normalize import local_today, parse_amount, parse_typed_amount, resolve_date
+from app.pipelines import chat, voice
+from app.schemas import ChatRequest, VoiceRequest
 from tests.conftest import CTX
 
 REF = datetime.fromisoformat("2026-12-03T10:00:00+07:00")  # Thursday
@@ -172,3 +172,46 @@ def test_voice_keeps_model_date_when_none_spoken():
     d, _ = run_voice("trưa ăn cơm bốn lăm nghìn", hints={"wallet": None, "destinationWallet": None,
                                                         "category": None, "date": "2026-12-01"})
     assert d.hints.date == "2026-12-01"
+
+
+@pytest.mark.parametrize("text,value", [
+    ("thêm khoản thu lương 15 triệu vào Vietcombank ngày 1/12", 15_000_000), ("sửa lại thành 50k", 50_000),
+    ("ăn trưa 1,5 triệu", 1_500_000), ("đổ xăng 120.000đ", 120_000), ("lương 1tr2", 1_200_000),
+    ("mua 2 ly trà sữa 90K", 90_000), ("chi 2.5tr", 2_500_000),
+    ("mua 3kg gạo", None), ("tháng 12/2026 tiêu bao nhiêu", None), ("ngân sách 2026-12", None),
+    ("50k à không 60k", None), ("đặt vé đi Đà Nẵng", None),
+])
+def test_typed_amount(text, value):
+    assert parse_typed_amount(text) == value
+
+
+class ScriptedChat:
+    def __init__(self, amount):
+        self.amount = amount
+
+    async def chat_with_tools(self, system, user, tools):
+        d = {"type": "INCOME", "amountMinor": self.amount, "currency": "VND", "note": None, "payee": None,
+             "occurredAt": None, "walletId": None, "destinationWalletId": None, "categoryId": None,
+             "hints": {"wallet": None, "destinationWallet": None, "category": None, "date": "2026-12-03"},
+             "missingFields": [], "uncertainFields": [], "source": "CHAT"}
+        return {"tool_calls": [{"name": "propose_transaction", "args": d}]}, {}
+
+
+def run_chat(message, amount):
+    req = ChatRequest(message=message, pendingDraft=None, context=CTX, toolResults=[])
+    return asyncio.run(chat.run(ScriptedChat(amount), "mock/x", req))["draft"]
+
+
+def test_chat_fixes_cents_amount():
+    d = run_chat("lương 15 triệu", 1_500_000_000)
+    assert d["amountMinor"] == 15_000_000 and d["uncertainFields"] == []
+
+
+def test_chat_other_disagreement_flags_not_overwrites():
+    d = run_chat("chia đôi bill 100k", 50_000)
+    assert d["amountMinor"] == 50_000 and d["uncertainFields"] == ["amountMinor"]
+
+
+def test_chat_no_typed_amount_keeps_model():
+    d = run_chat("ghi khoản lương tháng này", 15_000_000)
+    assert d["amountMinor"] == 15_000_000 and d["uncertainFields"] == []

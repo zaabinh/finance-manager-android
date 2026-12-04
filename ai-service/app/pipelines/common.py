@@ -3,6 +3,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from ..errors import AIError
+from ..schemas import RawDraft
 
 PROMPTS = Path(__file__).resolve().parent.parent / "prompts"
 
@@ -25,3 +26,11 @@ async def run_validated(call, parse, user: str):
 
 def schema_of(name: str, model: type[BaseModel]) -> dict:
     return {"name": name, "schema": model.model_json_schema()}
+
+
+def flag_amount(d: RawDraft) -> None:
+    """Deterministic check disagreed with the model: amount goes to uncertainFields for user review."""
+    if "amountMinor" in d.missingFields:
+        d.missingFields.remove("amountMinor")
+    if "amountMinor" not in d.uncertainFields:
+        d.uncertainFields.append("amountMinor")
