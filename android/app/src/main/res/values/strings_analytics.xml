@@ -1,29 +1,178 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Analytics Feature -->
-    <string name="analytics_title">Phân tích</string>
-    <string name="category_breakdown">Phân tích theo danh mục</string>
-    <string name="analytics_report_title">Phân tích báo cáo</string>
-    <string name="btn_prev">← Trước</string>
-    <string name="btn_next">Tiếp tục →</string>
-    <string name="btn_review">Xem lại →</string>
+<resources>
+
+    <!-- Shared Analytics -->
     <string name="select_report_month">Chọn tháng báo cáo</string>
     <string name="analytics_not_connected_title">Chưa kết nối dữ liệu phân tích</string>
     <string name="analytics_not_connected_body">Tính năng này sẽ hiển thị số liệu thật khi được kết nối với máy chủ.</string>
-    <!-- Vietnamese has no plural forms. -->
-    <string name="analytics_peak_week_header" tools:ignore="PluralsCandidate">Tuần %1$d chi tiêu cao nhất</string>
-    <string name="analytics_peak_week_sub">%1$s · chiếm %2$d%% chi tiêu tháng.</string>
-    <string name="analytics_budget_category">Khoản %1$s</string>
-    <string name="analytics_budget_percent">%1$d%% ngân sách</string>
-    <string name="analytics_budget_spent">Đã chi %1$s</string>
-    <string name="analytics_budget_remaining">Còn %1$s</string>
-    <string name="analytics_tip_suggestion">Gợi ý: %1$s</string>
-    <string name="analytics_step_counter">PHÂN TÍCH %1$d / 5 · MINH HỌA</string>
-    <!-- Demo months; the mock analytics provider keys its data by these labels. -->
-    <string-array name="analytics_demo_months">
-        <item>Tháng 10</item>
-        <item>Tháng 9</item>
-        <item>Tháng 8</item>
-        <item>Tháng 7</item>
-    </string-array>
+
+    <!-- Financial Report: General -->
+    <string name="financial_report_title">Báo cáo tài chính</string>
+    <string name="financial_report_previous_month">Tháng trước</string>
+    <string name="financial_report_next_month">Tháng sau</string>
+    <string name="financial_report_refresh">Làm mới</string>
+
+    <!-- Financial Report: Monthly Flow -->
+    <string name="financial_report_net_difference">Chênh lệch thu chi</string>
+    <string name="financial_report_income">Thu nhập</string>
+    <string name="financial_report_expense">Chi tiêu</string>
+    <string name="financial_report_comparison">So với tháng %1$s</string>
+    <string name="financial_report_partial">Tạm tính đến %1$s</string>
+    <string name="financial_report_completed">Kỳ báo cáo đã kết thúc</string>
+    <string name="financial_report_no_comparison">Chưa có dữ liệu kỳ trước</string>
+
+    <!-- Financial Report: Category Breakdown -->
+    <string name="financial_report_categories">Cơ cấu chi tiêu</string>
+    <string name="financial_report_view_transactions">Xem giao dịch danh mục</string>
+    <string name="financial_report_no_expense">Chưa phát sinh chi tiêu</string>
+    <string name="analytics_category_share">%1$s tổng chi tiêu</string>
+    <string name="analytics_category_archived">%1$s (Đã lưu trữ)</string>
+
+    <!-- Financial Report: Weekly Expense -->
+    <string name="financial_report_no_peak_week">Chưa có tuần phát sinh chi tiêu</string>
+    <string name="financial_report_peak_week">Tuần %1$d chi tiêu cao nhất · %2$s</string>
+
+    <!-- Financial Report: Budget -->
+    <string name="financial_report_budget_status">Tình trạng ngân sách</string>
+    <string name="financial_report_view_budgets">Xem ngân sách</string>
+    <string name="financial_report_no_budget">Chưa thiết lập ngân sách cho tháng này</string>
+    <string name="financial_report_budget_safe">An toàn</string>
+    <string name="financial_report_budget_warning">Cảnh báo</string>
+    <string name="financial_report_budget_exceeded">Chạm hoặc vượt hạn mức</string>
+    <string name="financial_report_budget_unknown">Chưa xác định</string>
+    <string name="analytics_budget_remaining_amount">Còn %1$s</string>
+    <string name="analytics_budget_exceeded_amount">Vượt %1$s</string>
+    <string name="analytics_budget_limit_reached">Đã chạm hạn mức</string>
+
+    <!-- Financial Report: States -->
+    <string name="financial_report_empty">Chưa có giao dịch thu chi trong tháng này.</string>
+    <string name="financial_report_loading">Đang tải báo cáo tài chính…</string>
+    <string name="financial_report_error">Không thể tải báo cáo tài chính.</string>
+    <string name="financial_report_retry">Thử lại</string>
+
+    <!-- Shared Charts -->
+    <string name="analytics_chart_total_expense">Tổng chi tiêu</string>
+    <string name="analytics_chart_weekly_title">Chi tiêu theo tuần</string>
+    <string name="analytics_chart_week_short">T%1$d</string>
+    <string name="analytics_chart_future_week">Chưa đến tuần này</string>
+
+    <!-- Financial Story: Preview -->
+    <string name="financial_story_title">Một tháng cùng Đồng</string>
+    <string name="financial_story_month">Nhìn lại tháng %1$s</string>
+    <string name="financial_story_description">Tháng trước đã để lại những dấu ấn gì? Cùng nhìn lại để quản lý dòng tiền tốt hơn trong tháng này.</string>
+    <string name="financial_story_open">Mở câu chuyện của tôi</string>
+    <string name="financial_report_story_unavailable">Chưa có kỳ tổng kết</string>
+
+    <!-- Financial Story: Navigation -->
+    <string name="btn_prev">← Trước</string>
+    <string name="btn_next">Tiếp tục →</string>
+
+    <!-- Financial Story: States -->
+    <string name="financial_story_loading">Đồng đang viết lại câu chuyện của bạn…</string>
+    <string name="financial_story_error">Chưa thể tải câu chuyện tài chính của bạn.</string>
+    <string name="financial_story_empty_title">Một chương còn bỏ ngỏ</string>
+    <string name="financial_story_empty_body">Tháng này chưa có giao dịch thu chi để tạo câu chuyện tài chính.</string>
+
+    <!-- Financial Story: Chapter Labels -->
+    <string name="story_v2_label_intro">MỘT THÁNG CÙNG ĐỒNG</string>
+    <string name="story_v2_label_flow">CHÊNH LỆCH THU CHI</string>
+    <string name="story_v2_label_category">DẤU ẤN CHI TIÊU</string>
+    <string name="story_v2_label_moment">KHOẢNH KHẮC</string>
+    <string name="story_v2_label_budget">KẾ HOẠCH CỦA BẠN</string>
+    <string name="story_v2_label_advice">THÁNG NÀY, HÃY THỬ…</string>
+    <string name="story_v2_label_ending">CHƯƠNG TIẾP THEO</string>
+
+    <!-- Financial Story: Intro -->
+    <string name="story_v2_intro_title">Tháng %1$d đã khép lại.</string>
+    <string name="story_v2_intro_highlight">Nhưng câu chuyện của bạn vẫn đang tiếp diễn.</string>
+    <string name="story_v2_intro_body">Cùng Đồng nhìn lại những dấu ấn vừa qua nhé!</string>
+
+    <!-- Financial Story: Cash Flow -->
+    <string name="story_v2_flow_positive_title">Bạn đã tạo được một khoản dư!</string>
+    <string name="story_v2_flow_positive_body">Thu nhập đã lớn hơn chi tiêu trong tháng qua.</string>
+    <string name="story_v2_flow_negative_title">Tiền ra đã nhiều hơn tiền vào.</string>
+    <string name="story_v2_flow_negative_body">Bạn đã chi tiêu vượt thu nhập trong tháng qua.</string>
+    <string name="story_v2_flow_balanced_title">Dòng tiền của bạn đang cân bằng.</string>
+    <string name="story_v2_flow_balanced_body">Thu nhập vừa đủ để trang trải chi tiêu trong tháng.</string>
+
+    <!-- Financial Story: Cash Flow Comparison -->
+    <string name="story_v2_flow_unchanged">Tháng trước: %1$s. Chênh lệch thu chi không thay đổi.</string>
+    <string name="story_v2_flow_to_deficit">Tháng trước: %1$s. Bạn đã chuyển từ thặng dư sang thâm hụt.</string>
+    <string name="story_v2_flow_recovered">Tháng trước: %1$s. Bạn đã thoát khỏi tình trạng thâm hụt.</string>
+    <string name="story_v2_flow_to_balance">Tháng trước: %1$s. Thu chi hiện đã cân bằng.</string>
+    <string name="story_v2_flow_new_surplus">Tháng trước: %1$s. Bạn đã bắt đầu tạo được khoản dư.</string>
+    <string name="story_v2_flow_new_deficit">Tháng trước: %1$s. Thu chi đã bắt đầu mất cân đối.</string>
+    <string name="story_v2_flow_surplus_growing">Tháng trước: %1$s. Khoản dư của bạn đang tăng lên.</string>
+    <string name="story_v2_flow_surplus_shrinking">Tháng trước: %1$s. Khoản dư của bạn đang thu hẹp.</string>
+    <string name="story_v2_flow_deficit_improving">Tháng trước: %1$s. Mức thâm hụt đã được cải thiện.</string>
+    <string name="story_v2_flow_deficit_worsening">Tháng trước: %1$s. Mức thâm hụt đang gia tăng.</string>
+
+    <!-- Financial Story: Category -->
+    <string name="story_v2_category_body">Đây là danh mục bạn dành nhiều tiền nhất trong tháng qua.</string>
+
+    <!-- Financial Story: Moment -->
+    <string name="story_v2_moment_title">Chỉ riêng tuần thứ %1$d…</string>
+    <string name="story_v2_moment_body">Đó là tỷ trọng chi tiêu cả tháng tập trung vào khoảng thời gian này.</string>
+    <string name="story_v2_moment_dates">%1$s – %2$s</string>
+    <string name="story_v2_week_label">Tuần</string>
+    <string name="story_v2_week_timeline_description">Tuần %1$d có mức chi tiêu cao nhất</string>
+
+    <!-- Financial Story: Budget -->
+    <string name="story_v2_budget_exceeded">%1$s đã vượt khỏi kế hoạch.</string>
+    <string name="story_v2_budget_reached">%1$s đã chạm giới hạn.</string>
+    <string name="story_v2_budget_warning">%1$s đang tiến gần giới hạn.</string>
+    <string name="story_v2_budget_safe">Bạn đã giữ đúng kế hoạch %1$s!</string>
+    <string name="story_v2_budget_used">Ngân sách đã dùng</string>
+    <string name="story_v2_budget_over">Vượt %1$s so với kế hoạch ban đầu.</string>
+    <string name="story_v2_budget_over_small">Đã vượt hạn mức một chút.</string>
+    <string name="story_v2_budget_left">Còn %1$s ngân sách.</string>
+    <string name="story_v2_budget_left_small">Chỉ còn rất ít ngân sách.</string>
+    <string name="story_v2_budget_used_all">Đã sử dụng hết ngân sách.</string>
+
+    <!-- Financial Story: Advice -->
+    <string name="story_v2_advice_deficit_budget_title">Bắt đầu từ %1$s</string>
+    <string name="story_v2_advice_deficit_budget_body">Thử rà soát những khoản chi chưa cần thiết trong danh mục %1$s để từng bước cân bằng lại thu chi.</string>
+
+    <string name="story_v2_advice_deficit_plan_title">Cho mỗi đồng một kế hoạch</string>
+    <string name="story_v2_advice_deficit_plan_body">Hãy đặt ngân sách cho những khoản chi chính dựa trên thu nhập dự kiến của tháng này.</string>
+
+    <string name="story_v2_advice_deficit_title">Cân bằng lại dòng tiền</string>
+    <string name="story_v2_advice_deficit_body">Thử xác định những khoản chi có thể cắt giảm để đưa chi tiêu về trong khả năng thu nhập.</string>
+
+    <string name="story_v2_advice_protect_title">Giữ lại nhiều hơn</string>
+    <string name="story_v2_advice_protect_body">Kiểm soát tốt hơn ngân sách %1$s để bảo vệ khoản dư mà bạn đã tạo được.</string>
+
+    <string name="story_v2_advice_budget_title">Giữ kế hoạch trong tầm tay</string>
+    <string name="story_v2_advice_budget_body">Hãy rà soát các khoản chi thuộc danh mục %1$s trước khi đặt ngân sách cho tháng mới.</string>
+
+    <string name="story_v2_advice_warning_title">Chủ động trước giới hạn</string>
+    <string name="story_v2_advice_warning_body">Thử kiểm tra ngân sách %1$s mỗi tuần để chủ động điều chỉnh các khoản chi tiếp theo.</string>
+
+    <string name="story_v2_advice_shrinking_title">Đừng để khoản dư nhỏ dần</string>
+    <string name="story_v2_advice_shrinking_body">Thử đặt mục tiêu giữ lại ít nhất một khoản bằng khoản dư của tháng vừa qua.</string>
+
+    <string name="story_v2_advice_moment_title">Chậm lại một nhịp</string>
+    <string name="story_v2_advice_moment_body">Thử lên lịch trước cho những khoản chi lớn để chủ động hơn với dòng tiền trong tháng này.</string>
+
+    <string name="story_v2_advice_plan_title">Bắt đầu với một kế hoạch nhỏ</string>
+    <string name="story_v2_advice_plan_body">Hãy thử thiết lập ngân sách cho một danh mục chi tiêu trong tháng này.</string>
+
+    <string name="story_v2_advice_surplus_title">Biến khoản dư thành mục tiêu</string>
+    <string name="story_v2_advice_surplus_body">Dành riêng một phần khoản dư cho quỹ dự phòng hoặc những dự định phía trước.</string>
+
+    <string name="story_v2_advice_balance_title">Tạo thêm khoảng dư</string>
+    <string name="story_v2_advice_balance_body">Thử giảm một khoản chi không thiết yếu để tạo thêm khoản dư trong tháng này.</string>
+
+    <!-- Financial Story: Ending -->
+    <string name="story_v2_ending_title">Tháng cũ khép lại.\nHành trình mới bắt đầu.</string>
+    <string name="story_v2_ending_body">Không cần hoàn hảo, chỉ cần tốt hơn chính mình của tháng trước.</string>
+    <string name="financial_story_closing">Mỗi đồng hôm nay, một bước gần hơn tới mục tiêu ngày mai.</string>
+    <string name="story_v2_open_report">Nhìn lại hành trình</string>
+    <string name="story_v2_close">Khép lại câu chuyện</string>
+
+    <!-- Financial Story: Navigation -->
+    <string name="story_v2_start">Chạm để bắt đầu</string>
+    <string name="story_v2_continue">Chạm hoặc vuốt để tiếp tục</string>
+    <string name="story_v2_step">%1$d/%2$d</string>
+
 </resources>

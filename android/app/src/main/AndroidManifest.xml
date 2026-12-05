@@ -154,7 +154,11 @@
 
         <!-- Analytics Screens -->
         <activity
-            android:name=".app.analytics.ui.AnalyticsActivity"
+            android:name=".app.analytics.ui.FinancialReportActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".app.analytics.ui.FinancialStoryActivity"
             android:exported="false" />
 
         <!-- OCR Screens -->

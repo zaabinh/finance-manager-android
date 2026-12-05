@@ -1,0 +1,369 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/layoutFinancialStory"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#16492F"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical"
+    android:paddingHorizontal="24dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvStoryMonthLabel"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:letterSpacing="0.08"
+            android:textAllCaps="true"
+            android:textColor="#D9EDBC"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            tools:text="Tháng 11/2026" />
+
+        <TextView
+            android:id="@+id/btnCloseStory"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/story_v2_close"
+            android:focusable="true"
+            android:gravity="center"
+            android:importantForAccessibility="yes"
+            android:text="×"
+            android:textColor="@color/white"
+            android:textSize="32sp" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/containerStoryProgress"
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:orientation="horizontal"
+        android:visibility="gone"
+        tools:visibility="visible" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:id="@+id/layoutStoryContent"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <androidx.core.widget.NestedScrollView
+                android:id="@+id/scrollFinancialStory"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:fillViewport="true"
+                android:overScrollMode="never"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/containerStorySlide"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:paddingVertical="24dp">
+
+                    <TextView
+                        android:id="@+id/tvStoryChapterLabel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:letterSpacing="0.12"
+                        android:textColor="#D9EDBC"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        tools:text="DẤU ẤN CHI TIÊU" />
+
+                    <ImageView
+                        android:id="@+id/ivStoryIcon"
+                        android:layout_width="84dp"
+                        android:layout_height="84dp"
+                        android:layout_marginTop="32dp"
+                        android:contentDescription="@null"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitCenter"
+                        app:tint="#D9EDBC"
+                        tools:src="@drawable/ic_sparkles" />
+
+                    <TextView
+                        android:id="@+id/tvStoryTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="28dp"
+                        android:gravity="center"
+                        android:lineSpacingExtra="4dp"
+                        android:textColor="@color/white"
+                        android:textSize="30sp"
+                        android:textStyle="bold"
+                        tools:text="Mua sắm" />
+
+                    <TextView
+                        android:id="@+id/tvStoryHighlight"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="24dp"
+                        android:gravity="center"
+                        android:textColor="#D9EDBC"
+                        android:textSize="48sp"
+                        android:textStyle="bold"
+                        tools:text="32,52%" />
+
+                    <TextView
+                        android:id="@+id/tvStoryBody"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="20dp"
+                        android:gravity="center"
+                        android:lineSpacingExtra="5dp"
+                        android:textColor="@color/white"
+                        android:textSize="18sp"
+                        tools:text="Đây là danh mục bạn dành nhiều tiền nhất trong tháng qua." />
+
+                    <com.example.fintrack.app.analytics.widget.StoryWeekTimelineView
+                        android:id="@+id/storyWeekTimeline"
+                        android:layout_width="match_parent"
+                        android:layout_height="96dp"
+                        android:layout_marginTop="28dp"
+                        android:visibility="gone" />
+
+                    <com.example.fintrack.app.analytics.widget.StoryBudgetRingView
+                        android:id="@+id/storyBudgetRing"
+                        android:layout_width="match_parent"
+                        android:layout_height="260dp"
+                        android:layout_marginTop="24dp"
+                        android:visibility="gone" />
+
+                    <View
+                        android:id="@+id/viewStoryDivider"
+                        android:layout_width="64dp"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="28dp"
+                        android:background="#40FFFFFF"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/tvStoryNote"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="24dp"
+                        android:gravity="center"
+                        android:lineSpacingExtra="4dp"
+                        android:textColor="#D9EDBC"
+                        android:textSize="16sp"
+                        android:visibility="gone"
+                        tools:text="Vượt 60% so với kế hoạch ban đầu." />
+
+                </LinearLayout>
+
+            </androidx.core.widget.NestedScrollView>
+
+            <LinearLayout
+                android:id="@+id/layoutStoryEndingActions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingTop="12dp"
+                android:paddingBottom="8dp"
+                android:visibility="gone">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnStoryOpenReport"
+                    style="@style/Widget.App.Button.Primary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="56dp"
+                    android:text="@string/story_v2_open_report"
+                    android:textAllCaps="false"
+                    android:textColor="#16492F"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/white"
+                    app:cornerRadius="18dp"
+                    app:icon="@drawable/ic_chevron_right"
+                    app:iconGravity="textEnd"
+                    app:iconSize="20dp"
+                    app:iconTint="#16492F"
+                    app:rippleColor="#2016492F" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnStoryFinish"
+                    style="@style/Widget.App.Button.Primary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:minHeight="48dp"
+                    android:elevation="0dp"
+                    android:text="@string/story_v2_close"
+                    android:textAllCaps="false"
+                    android:textColor="#D9EDBC"
+                    android:textSize="14sp"
+                    app:backgroundTint="@android:color/transparent"
+                    app:rippleColor="#20FFFFFF"
+                    app:strokeWidth="0dp" />
+
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvStoryNavigationHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:paddingVertical="16dp"
+                android:text="@string/story_v2_continue"
+                android:textColor="#D9EDBC"
+                android:textSize="12sp" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/layoutStoryLoading"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            tools:visibility="gone">
+
+            <com.google.android.material.progressindicator.CircularProgressIndicator
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:indeterminate="true"
+                app:indicatorColor="#D9EDBC"
+                app:trackColor="#30FFFFFF" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:gravity="center"
+                android:text="@string/financial_story_loading"
+                android:textColor="#D9EDBC"
+                android:textSize="16sp" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/layoutStoryError"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="72dp"
+                android:layout_height="72dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_sparkles"
+                app:tint="#D9EDBC" />
+
+            <TextView
+                android:id="@+id/tvStoryError"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:gravity="center"
+                android:text="@string/financial_story_error"
+                android:textColor="@color/white"
+                android:textSize="18sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRetryStory"
+                style="@style/Widget.App.Button.Primary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="@string/financial_report_retry"
+                android:textColor="#16492F"
+                app:backgroundTint="@color/white"
+                app:cornerRadius="16dp" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/layoutStoryEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="84dp"
+                android:layout_height="84dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_gift"
+                app:tint="#D9EDBC" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
+                android:gravity="center"
+                android:text="@string/financial_story_empty_title"
+                android:textColor="@color/white"
+                android:textSize="28sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center"
+                android:lineSpacingExtra="4dp"
+                android:text="@string/financial_story_empty_body"
+                android:textColor="#D9EDBC"
+                android:textSize="16sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCloseEmptyStory"
+                style="@style/Widget.App.Button.Primary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="32dp"
+                android:text="@string/story_v2_close"
+                android:textColor="#16492F"
+                app:backgroundTint="@color/white"
+                app:cornerRadius="16dp" />
+
+        </LinearLayout>
+
+    </FrameLayout>
+
+    <View
+        android:id="@+id/viewStoryFooterDivider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#30FFFFFF" />
+
+    <TextView
+        android:id="@+id/tvStoryBrand"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:letterSpacing="0.12"
+        android:paddingVertical="16dp"
+        android:text="@string/story_v2_label_intro"
+        android:textColor="#D9EDBC"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+
+</LinearLayout>
