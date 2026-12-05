@@ -1,0 +1,47 @@
+name: AI Service CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths: ['ai-service/**', '.github/workflows/ai-service-ci.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-service-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: AI Service Test (mock provider)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ai-service
+    env:
+      LLM_PROVIDER: mock  # no key in CI, never calls a real model
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: ai-service/pyproject.toml
+
+      - name: Install
+        run: pip install '.[dev]'
+
+      - name: Run tests
+        run: python -m pytest -q
+
+      - name: Check eval dataset
+        working-directory: ai-service/eval
+        run: python -X utf8 facts.py --check

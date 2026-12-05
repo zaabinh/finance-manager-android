@@ -225,7 +225,7 @@ public final class TransactionReviewActivity extends FinanceActivity {
     private void resolveCategory(String categoryHint) {
         if (category != null || book == null || categoryHint == null) return;
         Category cat = book.category(categoryHint);
-        if (cat != null && cat.type == TransactionType.EXPENSE) {
+        if (cat != null && cat.archivedAt == null && cat.type == TransactionType.EXPENSE) {
             category = cat.id;
             return;
         }
@@ -237,6 +237,12 @@ public final class TransactionReviewActivity extends FinanceActivity {
                 }
             }
         }
+    }
+
+    /** The wallet list includes archived wallets (status=ALL), which the server rejects for a new transaction. */
+    private String firstActiveWallet() {
+        for (Wallet w : book.wallets()) if (w.archivedAt == null) return w.id;
+        return null;
     }
 
     private void resolveWallet(String walletHint) {
@@ -304,9 +310,7 @@ public final class TransactionReviewActivity extends FinanceActivity {
             if (wallet == null && ocrWalletHint != null) {
                 resolveWallet(ocrWalletHint);
             }
-            if (wallet == null && !book.wallets().isEmpty()) {
-                wallet = book.wallets().get(0).id;
-            }
+            if (wallet == null) wallet = firstActiveWallet();
         }
 
         long amountVal = parseAmountInput();
@@ -405,9 +409,8 @@ public final class TransactionReviewActivity extends FinanceActivity {
         }
 
         if (wallet == null || wallet.isEmpty()) {
-            if (!book.wallets().isEmpty()) {
-                wallet = book.wallets().get(0).id;
-            } else {
+            wallet = firstActiveWallet();
+            if (wallet == null) {
                 Toast.makeText(this, R.string.finance_wallet_empty, Toast.LENGTH_SHORT).show();
                 return;
             }

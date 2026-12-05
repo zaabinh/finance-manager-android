@@ -3,4 +3,6 @@
 <full-backup-content>
     <!-- Bỏ qua file lưu session đăng nhập khi backup ứng dụng -->
     <exclude domain="sharedpref" path="fintrack_session_pref.xml" />
+    <!-- Lịch sử chatbot chứa số dư/giao dịch dạng văn bản thường -->
+    <exclude domain="sharedpref" path="fintrack_chatbot_prefs.xml" />
 </full-backup-content>

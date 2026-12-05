@@ -1,18 +1,15 @@
 package com.example.fintrack.app.voice.ui;
 
 import android.Manifest;
-import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
-import android.os.CountDownTimer;
 import android.os.Handler;
 import android.os.Looper;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.AlphaAnimation;
 import android.view.animation.Animation;
@@ -53,7 +50,7 @@ import java.util.UUID;
 
 /**
  * Màn hình Nhập giao dịch bằng giọng nói (Voice Transaction Input).
- * Tối ưu rảnh tay (Hands-Free): Đếm ngược tự lưu 3s, rung phản hồi xúc giác,
+ * Chỉ lưu khi người dùng bấm Xác nhận; rung phản hồi xúc giác,
  * nhận diện ví và mốc thời gian tự nhiên, cùng các chip điều chỉnh siêu tốc 1-chạm.
  */
 public class VoiceTransactionActivity extends FinanceActivity {
@@ -113,9 +110,7 @@ public class VoiceTransactionActivity extends FinanceActivity {
         }
     };
 
-    // Cài đặt Tự động lưu & Hoàn tác (Auto-save Settings & Undo)
-    private static final String PREFS_NAME = "fintrack_voice_prefs";
-    private static final String KEY_AUTOSAVE_ENABLED = "key_autosave_enabled";
+    // Hoàn tác (Undo)
     private String requestId = UUID.randomUUID().toString();
     private Transaction pendingTransaction;
     private Transaction lastSavedTransaction;
@@ -128,10 +123,6 @@ public class VoiceTransactionActivity extends FinanceActivity {
     private MissingField currentMissingField = MissingField.NONE;
     private VoiceTransactionParser.ParsedResult currentParsedResult;
     private boolean isSupplementListening = false;
-
-    // Bộ đếm ngược tự động lưu rảnh tay (Auto-save Countdown)
-    private CountDownTimer autoSaveTimer;
-    private boolean isAutoSaveActive = false;
 
     // Bộ yêu cầu quyền truy cập Micro
     private final ActivityResultLauncher<String> permissionLauncher = registerForActivityResult(
@@ -204,18 +195,6 @@ public class VoiceTransactionActivity extends FinanceActivity {
         setupPresetAmountChips();
         setupExamplePromptChips();
 
-        boolean autoSaveEnabled = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getBoolean(KEY_AUTOSAVE_ENABLED, false);
-        binding.cbAutoSaveEnable.setChecked(autoSaveEnabled);
-        binding.cbAutoSaveEnable.setOnCheckedChangeListener((btn, isChecked) -> {
-            getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putBoolean(KEY_AUTOSAVE_ENABLED, isChecked).apply();
-            if (!isChecked) {
-                cancelAutoSaveCountdown(false);
-                Toast.makeText(this, R.string.voice_autosave_disabled_notice, Toast.LENGTH_SHORT).show();
-            } else if (parsedAmount > 0 && isResultShowing) {
-                startAutoSaveCountdown();
-            }
-        });
-
         if (isResultShowing) {
             binding.layoutExamplePrompts.setVisibility(View.GONE);
             binding.cardRecognitionResult.setVisibility(View.VISIBLE);
@@ -230,10 +209,8 @@ public class VoiceTransactionActivity extends FinanceActivity {
         }
     }
 
-    @SuppressLint("ClickableViewAccessibility")
     private void setupListeners() {
         binding.btnMicTrigger.setOnClickListener(v -> {
-            cancelAutoSaveCountdown(false);
             if (isListening) {
                 stopListening();
             } else {
@@ -248,7 +225,6 @@ public class VoiceTransactionActivity extends FinanceActivity {
         });
 
         binding.btnSpeakSupplement.setOnClickListener(v -> {
-            cancelAutoSaveCountdown(false);
             isSupplementListening = true;
             checkPermissionAndStart();
         });
@@ -257,13 +233,11 @@ public class VoiceTransactionActivity extends FinanceActivity {
                 permissionLauncher.launch(Manifest.permission.RECORD_AUDIO));
 
         binding.btnRetryOnError.setOnClickListener(v -> {
-            cancelAutoSaveCountdown(false);
             binding.layoutVoiceError.setVisibility(View.GONE);
             checkPermissionAndStart();
         });
 
         binding.btnManualFromVoice.setOnClickListener(v -> {
-            cancelAutoSaveCountdown(false);
             openManualForm(null, 0);
         });
 
@@ -272,7 +246,6 @@ public class VoiceTransactionActivity extends FinanceActivity {
         binding.btnTypeTransfer.setOnClickListener(v -> selectType(TransactionType.TRANSFER));
 
         binding.fieldResultCategory.setOnClickListener(v -> {
-            cancelAutoSaveCountdown(true);
             if (model.saveLoading()) return;
             FinanceUi.category(this, selectedType, catId -> {
                 selectedCategoryId = catId;
@@ -281,7 +254,6 @@ public class VoiceTransactionActivity extends FinanceActivity {
         });
 
         binding.fieldResultWallet.setOnClickListener(v -> {
-            cancelAutoSaveCountdown(true);
             if (model.saveLoading()) return;
             FinanceUi.wallet(this, walletId -> {
                 selectedWalletId = walletId;
@@ -290,38 +262,19 @@ public class VoiceTransactionActivity extends FinanceActivity {
         });
 
         binding.fieldResultDestinationWallet.setOnClickListener(v -> {
-            cancelAutoSaveCountdown(true);
             if (model.saveLoading()) return;
             chooseDestinationWallet();
         });
 
-        // Chạm vào ô nhập số tiền hoặc ghi chú sẽ tự hủy đếm ngược tự lưu để người dùng tùy ý sửa
-        binding.etResultAmount.setOnTouchListener((v, event) -> {
-            if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                cancelAutoSaveCountdown(true);
-            }
-            return false;
-        });
-
-        binding.etResultNote.setOnTouchListener((v, event) -> {
-            if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                cancelAutoSaveCountdown(true);
-            }
-            return false;
-        });
-
         binding.btnConfirmTransaction.setOnClickListener(v -> {
-            cancelAutoSaveCountdown(false);
             saveTransactionDirectly();
         });
 
         binding.btnEditMore.setOnClickListener(v -> {
-            cancelAutoSaveCountdown(false);
             openEditInForm();
         });
 
         binding.btnRetryVoice.setOnClickListener(v -> {
-            cancelAutoSaveCountdown(false);
             isSupplementListening = false;
             currentMissingField = MissingField.NONE;
             currentParsedResult = null;
@@ -334,7 +287,6 @@ public class VoiceTransactionActivity extends FinanceActivity {
         });
 
         binding.btnSystemSpeechFromError.setOnClickListener(v -> {
-            cancelAutoSaveCountdown(false);
             launchSystemSpeechRecognizer();
         });
     }
@@ -349,7 +301,6 @@ public class VoiceTransactionActivity extends FinanceActivity {
     }
 
     private void simulatePrompt(String transcript) {
-        cancelAutoSaveCountdown(false);
         stopListening();
         binding.layoutExamplePrompts.setVisibility(View.GONE);
         handleRecognitionSuccess(transcript);
@@ -389,7 +340,6 @@ public class VoiceTransactionActivity extends FinanceActivity {
     }
 
     private void applyPresetAmount(long amount) {
-        cancelAutoSaveCountdown(false);
         updateAmountUi(amount);
         currentParsedResult = new VoiceTransactionParser.ParsedResult(
                 selectedType, parsedAmount, parsedNote, recognizedTranscript,
@@ -412,7 +362,6 @@ public class VoiceTransactionActivity extends FinanceActivity {
 
         // Chip nhân nghìn (+000) khi người dùng nói tắt (vd: "45" -> 45.000)
         binding.chipAdd000.setOnClickListener(v -> {
-            cancelAutoSaveCountdown(false);
             long cur = readCurrentAmount();
             if (cur > 0 && cur <= FinanceBook.MAX_AMOUNT / 1_000L) {
                 updateAmountUi(cur * 1_000L);
@@ -421,7 +370,6 @@ public class VoiceTransactionActivity extends FinanceActivity {
 
         // Chip xóa 1 số 0 ở cuối
         binding.chipRemove0.setOnClickListener(v -> {
-            cancelAutoSaveCountdown(false);
             long cur = readCurrentAmount();
             if (cur >= 10) {
                 updateAmountUi(cur / 10L);
@@ -430,7 +378,6 @@ public class VoiceTransactionActivity extends FinanceActivity {
     }
 
     private void adjustAmount(long delta) {
-        cancelAutoSaveCountdown(false);
         long cur = readCurrentAmount();
         long updated = Math.max(0, cur + delta);
         if (updated <= FinanceBook.MAX_AMOUNT) {
@@ -460,7 +407,6 @@ public class VoiceTransactionActivity extends FinanceActivity {
     }
 
     private void selectType(TransactionType type) {
-        cancelAutoSaveCountdown(true);
         if (selectedType == type) return;
         selectedType = type;
         if (selectedType != TransactionType.TRANSFER && book != null) {
@@ -504,25 +450,7 @@ public class VoiceTransactionActivity extends FinanceActivity {
 
         if (book == null) return;
 
-        // Tự động chọn ví thanh toán mặc định nếu chưa chọn
-        if (selectedWalletId == null && !book.wallets().isEmpty()) {
-            for (Wallet w : book.wallets()) {
-                if (w.archivedAt == null) {
-                    selectedWalletId = w.id;
-                    break;
-                }
-            }
-        }
-
-        // Tự động chọn ví nhận (chuyển khoản) nếu chưa chọn
-        if (selectedDestinationWalletId == null && book.wallets().size() > 1) {
-            for (Wallet w : book.wallets()) {
-                if (w.archivedAt == null && !w.id.equals(selectedWalletId)) {
-                    selectedDestinationWalletId = w.id;
-                    break;
-                }
-            }
-        }
+        // Ví chỉ được chọn khi transcript nhắc tới hoặc người dùng tự chọn; không tự gán ví đầu tiên.
 
         // Tự động gợi ý danh mục nếu chưa có
         if (selectedCategoryId == null && selectedType != TransactionType.TRANSFER) {
@@ -603,7 +531,6 @@ public class VoiceTransactionActivity extends FinanceActivity {
         chipView.setVisibility(View.VISIBLE);
         chipView.setText(category.name);
         chipView.setOnClickListener(v -> {
-            cancelAutoSaveCountdown(true);
             selectedCategoryId = category.id;
             renderCategoryUi();
         });
@@ -930,7 +857,6 @@ public class VoiceTransactionActivity extends FinanceActivity {
             binding.layoutAmountAdjustment.setVisibility(View.GONE);
             binding.layoutAmountPresets.setVisibility(View.VISIBLE);
             binding.tvAmountMissingNotice.setVisibility(View.VISIBLE);
-            cancelAutoSaveCountdown(false);
 
             binding.etResultAmount.requestFocus();
             binding.etResultAmount.postDelayed(() -> {
@@ -958,7 +884,6 @@ public class VoiceTransactionActivity extends FinanceActivity {
             binding.layoutAmountPresets.setVisibility(View.GONE);
             binding.tvAmountMissingNotice.setVisibility(View.GONE);
             binding.layoutAmountAdjustment.setVisibility(View.VISIBLE);
-            startAutoSaveCountdown();
             return;
         }
 
@@ -973,7 +898,6 @@ public class VoiceTransactionActivity extends FinanceActivity {
             binding.layoutAmountPresets.setVisibility(View.GONE);
             binding.tvAmountMissingNotice.setVisibility(View.GONE);
             binding.layoutAmountAdjustment.setVisibility(View.VISIBLE);
-            cancelAutoSaveCountdown(false);
             return;
         }
 
@@ -983,7 +907,6 @@ public class VoiceTransactionActivity extends FinanceActivity {
         binding.layoutAmountPresets.setVisibility(View.GONE);
         binding.tvAmountMissingNotice.setVisibility(View.GONE);
         binding.layoutAmountAdjustment.setVisibility(View.VISIBLE);
-        startAutoSaveCountdown();
     }
 
     private void matchSourceWallet(String hint) {
@@ -1017,70 +940,7 @@ public class VoiceTransactionActivity extends FinanceActivity {
         }
     }
 
-    private void startAutoSaveCountdown() {
-        cancelAutoSaveCountdown(false);
-        boolean missingCategory = selectedType != TransactionType.TRANSFER
-                && (selectedCategoryId == null || selectedCategoryId.isEmpty());
-        if (binding == null || !binding.cbAutoSaveEnable.isChecked() || missingCategory || isSaving || lastSavedTransaction != null) {
-            if (binding != null) {
-                binding.progressAutoSave.setVisibility(View.GONE);
-                binding.tvAutoSaveNotice.setVisibility(View.GONE);
-                binding.btnConfirmTransaction.setText(R.string.voice_btn_confirm);
-            }
-            return;
-        }
-
-        isAutoSaveActive = true;
-        binding.tvAutoSaveNotice.setVisibility(View.VISIBLE);
-        binding.progressAutoSave.setVisibility(View.VISIBLE);
-        binding.progressAutoSave.setMax(5000);
-        binding.progressAutoSave.setProgress(5000);
-
-        autoSaveTimer = new CountDownTimer(5000, 50) {
-            @Override
-            public void onTick(long millisUntilFinished) {
-                if (binding != null) {
-                    binding.progressAutoSave.setProgress((int) millisUntilFinished);
-                    int sec = (int) Math.ceil(millisUntilFinished / 1000.0);
-                    binding.btnConfirmTransaction.setText(getString(R.string.voice_btn_confirm_countdown, sec));
-                }
-            }
-
-            @Override
-            public void onFinish() {
-                isAutoSaveActive = false;
-                if (binding != null) {
-                    binding.progressAutoSave.setVisibility(View.GONE);
-                    binding.tvAutoSaveNotice.setVisibility(View.GONE);
-                    binding.btnConfirmTransaction.setText(R.string.voice_btn_confirm);
-                }
-                saveTransactionDirectly();
-            }
-        }.start();
-    }
-
-    private void cancelAutoSaveCountdown(boolean showNotice) {
-        if (autoSaveTimer != null) {
-            autoSaveTimer.cancel();
-            autoSaveTimer = null;
-        }
-        if (binding != null && binding.progressAutoSave != null) {
-            binding.progressAutoSave.setVisibility(View.GONE);
-        }
-        if (isAutoSaveActive) {
-            isAutoSaveActive = false;
-            if (binding != null) {
-                binding.tvAutoSaveNotice.setVisibility(View.GONE);
-                binding.btnConfirmTransaction.setText(R.string.voice_btn_confirm);
-            }
-            if (showNotice) {
-                Toast.makeText(this, R.string.voice_autosave_paused, Toast.LENGTH_SHORT).show();
-            }
-        }
-    }
-
     private void showErrorUi(String message) {
-        cancelAutoSaveCountdown(false);
         binding.tvVoiceStatus.setText(R.string.voice_state_error);
         binding.layoutVoiceError.setVisibility(View.VISIBLE);
         binding.tvVoiceErrorMessage.setText(message);
@@ -1154,7 +1014,7 @@ public class VoiceTransactionActivity extends FinanceActivity {
                 selectedType == TransactionType.TRANSFER ? selectedDestinationWalletId : null,
                 occurredAt,
                 note,
-                note
+                null // voice gives no payee; copying the note here duplicated it
         ).withClientRequestId(requestId);
 
         isSaving = true;
@@ -1186,7 +1046,6 @@ public class VoiceTransactionActivity extends FinanceActivity {
             Toast.makeText(this, R.string.voice_undo_success, Toast.LENGTH_SHORT).show();
             binding.cardRecognitionResult.setVisibility(View.VISIBLE);
             binding.btnConfirmTransaction.setEnabled(true);
-            cancelAutoSaveCountdown(false);
             return;
         }
 
@@ -1244,7 +1103,6 @@ public class VoiceTransactionActivity extends FinanceActivity {
         }
         intent.putExtra(TransactionFormActivity.EXTRA_PREFILL_TYPE, selectedType.name());
         if (note != null && !note.isEmpty()) {
-            intent.putExtra(TransactionFormActivity.EXTRA_PAYEE, note);
             intent.putExtra(TransactionFormActivity.EXTRA_NOTE, note);
         }
         if (selectedWalletId != null) {
@@ -1269,12 +1127,6 @@ public class VoiceTransactionActivity extends FinanceActivity {
     }
 
     @Override
-    protected void onPause() {
-        cancelAutoSaveCountdown(false);
-        super.onPause();
-    }
-
-    @Override
     protected void onStop() {
         stopListening();
         stopRotatingHints();
@@ -1283,7 +1135,6 @@ public class VoiceTransactionActivity extends FinanceActivity {
 
     @Override
     protected void onSaveInstanceState(@NonNull Bundle out) {
-        cancelAutoSaveCountdown(false);
         super.onSaveInstanceState(out);
         out.putString(STATE_TYPE, selectedType.name());
         out.putString(STATE_WALLET, selectedWalletId);
@@ -1299,7 +1150,6 @@ public class VoiceTransactionActivity extends FinanceActivity {
 
     @Override
     protected void onDestroy() {
-        cancelAutoSaveCountdown(false);
         stopListening();
         stopRotatingHints();
         if (undoSnackbar != null) {
