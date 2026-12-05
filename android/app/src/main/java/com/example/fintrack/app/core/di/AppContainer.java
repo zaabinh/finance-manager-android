@@ -5,6 +5,8 @@ import android.content.Context;
 import androidx.annotation.Nullable;
 
 import com.example.fintrack.BuildConfig;
+import com.example.fintrack.app.ai.data.AiRepository;
+import com.example.fintrack.app.ai.remote.AiApiService;
 import com.example.fintrack.app.analytics.provider.AnalyticsDataProvider;
 import com.example.fintrack.app.analytics.provider.AnalyticsProvider;
 import com.example.fintrack.app.auth.remote.AuthApiService;
@@ -64,6 +66,7 @@ public class AppContainer {
     private FinanceRepository financeRepository;
     private AnalyticsProvider analyticsProvider;
     private NotificationProvider notificationProvider;
+    private AiRepository aiRepository;
 
     public AppContainer(Context appContext) {
         this(appContext, AppExecutors.create());
@@ -123,6 +126,19 @@ public class AppContainer {
             financeOrigin = origin;
         }
         return financeRepository;
+    }
+
+    /**
+     * AI calls get a longer read timeout than the server's (voice/chat 20 s, receipt 40 s), so the app never gives up
+     * while the backend is still answering. Same interceptors and token refresh as every other request.
+     */
+    public synchronized AiRepository aiRepository() {
+        if (aiRepository == null) {
+            OkHttpClient client = okHttpClient().newBuilder().readTimeout(50, TimeUnit.SECONDS).writeTimeout(50, TimeUnit.SECONDS).build();
+            Retrofit ai = newRetrofit(new SessionCallFactory(client::newCall, () -> sessionStore().current()));
+            aiRepository = new AiRepository(ai.create(AiApiService.class), executors.main());
+        }
+        return aiRepository;
     }
 
     /** Demo figures in the mock flavor; null ("not connected") elsewhere, where nothing fabricated may be shown. */

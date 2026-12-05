@@ -14,8 +14,15 @@ public final class AppError {
     public final List<FieldError> fieldErrors;
     public final Long shortfallMinor;
     public final Throwable cause;
+    /** Seconds from a {@code Retry-After} header (429), else null. */
+    public final Long retryAfterSeconds;
     public AppError(Category category, Integer httpStatus, String code, List<FieldError> fields,
                     Long shortfallMinor, Throwable cause) {
+        this(category, httpStatus, code, fields, shortfallMinor, cause, null);
+    }
+    public AppError(Category category, Integer httpStatus, String code, List<FieldError> fields,
+                    Long shortfallMinor, Throwable cause, Long retryAfterSeconds) {
+        this.retryAfterSeconds = retryAfterSeconds;
         this.category = Objects.requireNonNull(category);
         this.httpStatus = httpStatus; this.code = code;
         this.fieldErrors = fields == null ? Collections.emptyList()

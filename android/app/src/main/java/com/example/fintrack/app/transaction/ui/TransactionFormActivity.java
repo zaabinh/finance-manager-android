@@ -27,7 +27,8 @@ public final class TransactionFormActivity extends FinanceActivity {
     private static final String STATE_INITIALIZED = "initialized", STATE_ID = "id", STATE_REQUEST_ID = "requestId",
             STATE_TYPE = "type", STATE_CATEGORY = "category", STATE_WALLET = "wallet",
             STATE_DESTINATION = "destination", STATE_DATE = "date", STATE_AWAITING_WALLET = "awaitingWallet",
-            STATE_AWAITING_DESTINATION = "awaitingDestination", STATE_AWAITING_CATEGORY = "awaitingCategory";
+            STATE_AWAITING_DESTINATION = "awaitingDestination", STATE_AWAITING_CATEGORY = "awaitingCategory",
+            STATE_AI_MISSING = "aiMissing", STATE_AI_UNCERTAIN = "aiUncertain";
     public static final String EXTRA_ID = "transaction_id";
     public static final String EXTRA_AMOUNT = "receipt_amount", EXTRA_PAYEE = "receipt_payee", EXTRA_NOTE = "transaction_note",
             EXTRA_CATEGORY = "receipt_category", EXTRA_WALLET = "receipt_wallet", EXTRA_DATE = "receipt_date";
@@ -38,8 +39,16 @@ public final class TransactionFormActivity extends FinanceActivity {
     public static final String EXTRA_PREFILL_AMOUNT_MINOR = "prefillAmountMinor";
     public static final String EXTRA_PREFILL_CATEGORY_ID = "prefillCategoryId";
     public static final String EXTRA_PREFILL_LOCAL_DATE = "prefillLocalDate";
+    /** AI draft review (AI_CONTRACT §2): draft field names to flag, and the names the user said when no ID matched. */
+    public static final String EXTRA_AI_MISSING = "aiMissingFields", EXTRA_AI_UNCERTAIN = "aiUncertainFields",
+            EXTRA_AI_HINT_WALLET = "aiHintWallet", EXTRA_AI_HINT_DESTINATION = "aiHintDestinationWallet",
+            EXTRA_AI_HINT_CATEGORY = "aiHintCategory";
     private String id, requestId, category, wallet, destination;
     private TransactionPrefill prefill;
+    /** Flags shown until the user touches the field; a field can hold a value and still be uncertain. */
+    private java.util.ArrayList<String> aiMissing = new java.util.ArrayList<>(), aiUncertain = new java.util.ArrayList<>();
+    private final java.util.Map<android.widget.TextView, CharSequence> baseLabels = new java.util.HashMap<>();
+    private boolean amountMarked;
     private long occurredAt = System.currentTimeMillis();
     private TransactionType type = TransactionType.EXPENSE;
     private boolean initialized, editing;
@@ -69,7 +78,18 @@ public final class TransactionFormActivity extends FinanceActivity {
             awaitingWallet = saved.getBoolean(STATE_AWAITING_WALLET);
             awaitingDestination = saved.getBoolean(STATE_AWAITING_DESTINATION);
             awaitingCategory = saved.getBoolean(STATE_AWAITING_CATEGORY);
+            aiMissing = orEmpty(saved.getStringArrayList(STATE_AI_MISSING));
+            aiUncertain = orEmpty(saved.getStringArrayList(STATE_AI_UNCERTAIN));
+        } else if (!editing) {
+            aiMissing = orEmpty(getIntent().getStringArrayListExtra(EXTRA_AI_MISSING));
+            aiUncertain = orEmpty(getIntent().getStringArrayListExtra(EXTRA_AI_UNCERTAIN));
         }
+        for (android.widget.TextView label : new android.widget.TextView[]{binding.tvCategoryLabel, binding.tvWalletLabel,
+                binding.tvSourceWalletLabel, binding.tvDestinationWalletLabel, binding.tvDateLabel, binding.tvNoteLabel,
+                binding.amountInput.tvAmountLabel}) baseLabels.put(label, label.getText());
+        binding.amountInput.etAmount.addTextChangedListener(clearsFlag(binding.amountInput.etAmount, "amountMinor"));
+        binding.etTransactionNote.addTextChangedListener(clearsFlag(binding.etTransactionNote, "note"));
+        binding.etTransactionPayee.addTextChangedListener(clearsFlag(binding.etTransactionPayee, "payee"));
         binding.segmentedTransactionType.btnTypeExpense.setOnClickListener(view -> selectType(TransactionType.EXPENSE));
         binding.segmentedTransactionType.btnTypeIncome.setOnClickListener(view -> selectType(TransactionType.INCOME));
         binding.segmentedTransactionType.btnTypeTransfer.setOnClickListener(view -> selectType(TransactionType.TRANSFER));
@@ -77,7 +97,7 @@ public final class TransactionFormActivity extends FinanceActivity {
         binding.fieldWallet.setOnClickListener(view -> chooseWallet(false));
         binding.fieldSourceWallet.setOnClickListener(view -> chooseWallet(false));
         binding.fieldDestinationWallet.setOnClickListener(view -> chooseWallet(true));
-        binding.fieldDate.setOnClickListener(view -> FinanceUi.dateTime(this, occurredAt, value -> { occurredAt = value; render(); }));
+        binding.fieldDate.setOnClickListener(view -> FinanceUi.dateTime(this, occurredAt, value -> { occurredAt = value; clearFlag("occurredAt"); render(); }));
         binding.btnSaveTransaction.setOnClickListener(view -> save());
 
         if (!editing) {
@@ -146,7 +166,7 @@ public final class TransactionFormActivity extends FinanceActivity {
     private void selectType(TransactionType value) {
         if (model.saveLoading()) return;
         if (type != value) category = null;
-        type = value; render();
+        type = value; clearFlag("type"); render();
     }
     private void chooseWallet(boolean target) {
         if (model.saveLoading()) return;
@@ -155,14 +175,14 @@ public final class TransactionFormActivity extends FinanceActivity {
         String other = type == TransactionType.TRANSFER ? (target ? wallet : destination) : null;
         com.example.fintrack.app.core.ui.PickerSheet.show(this, R.string.picker_wallet_title,
                 com.example.fintrack.app.core.ui.PickerSheet.wallets(book.wallets(), other), target ? destination : wallet,
-                R.string.picker_add_wallet, () -> createWallet(target), value -> { if (target) destination = value; else wallet = value; render(); });
+                R.string.picker_add_wallet, () -> createWallet(target), value -> { if (target) destination = value; else wallet = value; clearFlag(target ? "destinationWalletId" : "walletId"); render(); });
     }
     private void chooseCategory() {
         if (model.saveLoading()) return;
         if (book == null) { Toast.makeText(this, R.string.finance_category_empty, Toast.LENGTH_SHORT).show(); return; }
         com.example.fintrack.app.core.ui.PickerSheet.show(this, R.string.picker_category_title,
                 com.example.fintrack.app.core.ui.PickerSheet.categories(book.categories(), type), category,
-                R.string.picker_add_category, this::createCategory, value -> { category = value; render(); });
+                R.string.picker_add_category, this::createCategory, value -> { category = value; clearFlag("categoryId"); render(); });
     }
     private void createWallet(boolean target) {
         walletSheet = com.example.fintrack.app.wallet.ui.WalletSheet.show(this, (sheet, value) -> {
@@ -250,6 +270,66 @@ public final class TransactionFormActivity extends FinanceActivity {
         binding.tvDateValue.setText(FinanceUi.date(occurredAt, book.timeZone()));
         boolean same = transfer && wallet != null && wallet.equals(destination);
         FinanceUi.visible(binding.feedbackSameWallet, same); FinanceUi.visible(binding.feedbackTransferInfo, !same);
+        renderAiFlags();
+    }
+    /** Marks AI-flagged fields when the form opens, with text and not only color (issue #35 §5). */
+    private void renderAiFlags() {
+        mark(binding.fieldCategory, binding.tvCategoryLabel, "categoryId");
+        mark(binding.fieldWallet, binding.tvWalletLabel, "walletId");
+        mark(binding.fieldSourceWallet, binding.tvSourceWalletLabel, "walletId");
+        mark(binding.fieldDestinationWallet, binding.tvDestinationWalletLabel, "destinationWalletId");
+        mark(binding.fieldDate, binding.tvDateLabel, "occurredAt");
+        mark(null, binding.tvNoteLabel, "note");
+        boolean amountMissing = aiMissing.contains("amountMinor"), amountUncertain = aiUncertain.contains("amountMinor");
+        mark(null, binding.amountInput.tvAmountLabel, "amountMinor");
+        if (amountMissing || amountUncertain || amountMarked) binding.amountInput.layoutAmountRow.setBackgroundResource(amountMissing
+                ? R.drawable.bg_field_selector_error : amountUncertain ? R.drawable.bg_field_selector_uncertain : R.drawable.bg_amount_underline);
+        amountMarked = amountMissing || amountUncertain;
+        // The name the user said, when Core matched no wallet/category; never auto-picked (contract §1).
+        hint(binding.tvCategoryValue, category, EXTRA_AI_HINT_CATEGORY);
+        hint(binding.tvWalletValue, wallet, EXTRA_AI_HINT_WALLET);
+        hint(binding.tvSourceWalletValue, wallet, EXTRA_AI_HINT_WALLET);
+        hint(binding.tvDestinationWalletValue, destination, EXTRA_AI_HINT_DESTINATION);
+        java.util.List<String> labels = new java.util.ArrayList<>();
+        for (String field : new String[]{"type", "amountMinor", "categoryId", "walletId", "destinationWalletId", "occurredAt", "payee", "note"}) {
+            int label = "type".equals(field) ? R.string.transaction_field_type : "amountMinor".equals(field) ? R.string.transaction_field_amount
+                    : "categoryId".equals(field) ? R.string.transaction_field_category : "walletId".equals(field) ? R.string.transaction_field_wallet
+                    : "destinationWalletId".equals(field) ? R.string.transaction_field_destination_wallet
+                    : "occurredAt".equals(field) ? R.string.transaction_field_date : "payee".equals(field) ? R.string.transaction_field_payee
+                    : R.string.transaction_field_note;
+            if (aiMissing.contains(field) || aiUncertain.contains(field)) labels.add(getString(label));
+        }
+        binding.toolbarTransactionForm.setSubtitle(labels.isEmpty() ? null
+                : getString(R.string.ai_form_check, android.text.TextUtils.join(", ", labels)));
+    }
+    private void mark(View field, android.widget.TextView label, String name) {
+        boolean missing = aiMissing.contains(name), uncertain = !missing && aiUncertain.contains(name);
+        CharSequence base = baseLabels.get(label);
+        label.setText(missing ? getString(R.string.ai_field_missing, base) : uncertain ? getString(R.string.ai_field_uncertain, base) : base);
+        label.setTextColor(getColor(missing ? R.color.status_error : uncertain ? R.color.status_warning : R.color.text_secondary));
+        if (field != null) field.setBackgroundResource(missing ? R.drawable.bg_field_selector_error
+                : uncertain ? R.drawable.bg_field_selector_uncertain : R.drawable.bg_field_selector);
+    }
+    private void hint(android.widget.TextView value, String selectedId, String extra) {
+        String said = editing || selectedId != null ? null : getIntent().getStringExtra(extra);
+        value.setHint(said == null ? null : getString(R.string.ai_hint_said, said));
+    }
+    private void clearFlag(String field) {
+        aiMissing.remove(field);
+        aiUncertain.remove(field);
+    }
+    private android.text.TextWatcher clearsFlag(android.widget.EditText input, String field) {
+        return new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
+            // Only typing clears the flag: prefill and state restore change the text without focus.
+            @Override public void afterTextChanged(android.text.Editable s) {
+                if (input.hasFocus() && (aiMissing.remove(field) | aiUncertain.remove(field))) renderAiFlags();
+            }
+        };
+    }
+    private static java.util.ArrayList<String> orEmpty(java.util.ArrayList<String> values) {
+        return values == null ? new java.util.ArrayList<>() : values;
     }
     private void save() {
         if (book == null || model.saveLoading()) return;
@@ -319,6 +399,7 @@ public final class TransactionFormActivity extends FinanceActivity {
         super.onSaveInstanceState(out); out.putString(STATE_ID, id); out.putString(STATE_REQUEST_ID, requestId); out.putString(STATE_TYPE, type.name()); out.putString(STATE_CATEGORY, category);
         out.putBoolean(STATE_AWAITING_WALLET, awaitingWallet); out.putBoolean(STATE_AWAITING_DESTINATION, awaitingDestination);
         out.putBoolean(STATE_AWAITING_CATEGORY, awaitingCategory);
+        out.putStringArrayList(STATE_AI_MISSING, aiMissing); out.putStringArrayList(STATE_AI_UNCERTAIN, aiUncertain);
         out.putString(STATE_WALLET, wallet); out.putString(STATE_DESTINATION, destination); out.putLong(STATE_DATE, occurredAt); out.putBoolean(STATE_INITIALIZED, initialized);
     }
 }
