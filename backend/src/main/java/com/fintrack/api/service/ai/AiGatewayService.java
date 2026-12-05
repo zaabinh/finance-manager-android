@@ -40,6 +40,9 @@ public class AiGatewayService {
     public record Refs(ZoneId zone, Instant now, List<Named> wallets, List<Named> categories, Context context) {}
 
     private static final Duration TEN_MINUTES = Duration.ofMinutes(10), DAY = Duration.ofDays(1);
+    // shortcut: editing a draft by chat follow-up is off for the MVP (drafts are completed in the review form);
+    // set true to forward the client's pendingDraft again once Android supports it.
+    static final boolean CHAT_FOLLOW_UP_EDIT = false;
     private static final String UUID_PATTERN = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 
     private final AiServiceClient client;
@@ -117,7 +120,7 @@ public class AiGatewayService {
                 : null;
         if (conversationId == null) throw invalid("conversationId phải là UUID");
         // The client's pendingDraft is only context for the model: its IDs and timestamp are dropped, never trusted.
-        TransactionDraft pending = body.pendingDraft() == null ? null : raw(body.pendingDraft());
+        TransactionDraft pending = !CHAT_FOLLOW_UP_EDIT || body.pendingDraft() == null ? null : raw(body.pendingDraft());
         return chat.run(user, requestId, conversationId, message, pending, refs(user));
     }
 

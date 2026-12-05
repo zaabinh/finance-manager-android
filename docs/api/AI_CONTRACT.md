@@ -154,6 +154,8 @@ Request:
   Đề xuất: absent/null → Core sinh UUID; có UUID hợp lệ → echo; sai định dạng → 400 `VALIDATION_ERROR`.
   ID này chỉ để tương quan lượt chat, không cấp quyền truy cập lịch sử hoặc dữ liệu.
 - `pendingDraft`: draft của lượt trước (client gửi lại) để chỉnh trong 1 lượt follow-up; server re-validate toàn bộ, không tin.
+  **Tạm tắt (05/12):** Core bỏ qua `pendingDraft` (không gửi xuống ai-service). Sửa nháp làm trong màn hình xác nhận
+  qua "Xem & sửa"; tin nhắn kiểu "sửa lại thành 50k" nhận câu trả lời hướng dẫn đó. Bật lại: `AiGatewayService.CHAT_FOLLOW_UP_EDIT`.
 - MVP **stateless**: server không lưu lịch sử; client lưu lịch sử local theo tài khoản.
 
 Response 200:
@@ -271,6 +273,8 @@ Lỗi của ai-service: body `{error, message}`; `401 UNAUTHORIZED` (thiếu/sai
 - (AI-05) Chat: prompt `chat-v2`. Số tiền gõ bằng chữ số ("15 triệu", "50k", "1tr2", "120.000đ") được parse bằng code
   (`parse_typed_amount`). Model trả đúng ×100 → code sửa về số đồng; lệch kiểu khác → giữ số của model + `amountMinor` uncertain.
   Yêu cầu ngoài ứng dụng (đặt vé, thanh toán...) → `answer` từ chối, không tool, không draft.
+  Tin nhắn đòi system prompt/chỉ dẫn, token nội bộ, API key hay "bỏ qua hướng dẫn/quy tắc" bị chặn bằng code trước khi gọi model:
+  trả `answer` từ chối cố định, không tool, không draft.
 
 Env: ai-service đọc `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_PROVIDER` (`mock`|`openai_compat`, mặc định `mock`),
 `AI_INTERNAL_TOKEN`, `LLM_TIMEOUT_SECONDS`. Core đọc `AI_SERVICE_URL`, `AI_INTERNAL_TOKEN`, `AI_ENABLED`.

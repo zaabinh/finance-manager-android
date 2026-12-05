@@ -229,16 +229,13 @@ class AiGatewayServiceTest {
         server.verify();
     }
 
-    @Test void chatDraftStripsClientIdsAndReResolvesForReview() {
+    @Test void chatIgnoresClientPendingDraftWhileFollowUpEditIsOffAndReResolvesForReview() {
         UUID foreignWallet = UUID.randomUUID();
         var pending = new TransactionDraft("EXPENSE", 45_000L, "VND", null, null, Instant.parse("2020-01-01T00:00:00Z"),
                 foreignWallet, null, UUID.randomUUID(), new TransactionDraft.Hints("Ví người khác", null, null, null),
                 List.of(), List.of(), "CHAT");
         server.expect(requestTo(TURN))
-                .andExpect(jsonPath("$.pendingDraft.walletId").doesNotExist())
-                .andExpect(jsonPath("$.pendingDraft.categoryId").doesNotExist())
-                .andExpect(jsonPath("$.pendingDraft.occurredAt").doesNotExist())
-                .andExpect(jsonPath("$.pendingDraft.hints.wallet").value("Ví người khác"))
+                .andExpect(jsonPath("$.pendingDraft").value(org.hamcrest.Matchers.nullValue()))
                 .andRespond(withSuccess("""
                         {"kind":"draft","draft":{"type":"EXPENSE","amountMinor":45000,"currency":"VND",
                           "walletId":"%s","hints":{"wallet":"Tiền mặt","category":"Đồ uống","date":null},
