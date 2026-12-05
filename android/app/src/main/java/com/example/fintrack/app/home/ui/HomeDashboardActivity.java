@@ -10,7 +10,7 @@ import androidx.lifecycle.ViewModelProvider;
 import com.example.fintrack.BuildConfig;
 import com.example.fintrack.R;
 import com.example.fintrack.app.FintrackApplication;
-import com.example.fintrack.app.analytics.ui.AnalyticsActivity;
+import com.example.fintrack.app.analytics.ui.FinancialReportActivity;
 import com.example.fintrack.app.budget.ui.BudgetListActivity;
 import com.example.fintrack.app.budget.ui.MonthlyBudgetFormActivity;
 import com.example.fintrack.app.core.network.ErrorMapper;
@@ -224,7 +224,7 @@ public class HomeDashboardActivity extends AppCompatActivity {
         binding.btnActionRecord.setOnClickListener(v -> startActivity(new Intent(this, TransactionFormActivity.class)));
         binding.btnActionAddWallet.setOnClickListener(v -> startActivity(new Intent(this, WalletAddActivity.class)));
         binding.btnActionScan.setOnClickListener(v -> startActivity(new Intent(this, TransactionImportActivity.class)));
-        binding.btnActionReport.setOnClickListener(v -> startActivity(new Intent(this, AnalyticsActivity.class)));
+        binding.btnActionReport.setOnClickListener(v -> startActivity(new Intent(this, FinancialReportActivity.class)));
         // No budget this month: the link invites the user to create one instead of opening an empty list.
         binding.homeBudgetLink.setOnClickListener(v -> startActivity(new Intent(this,
                 summary != null && summary.hasBudget() ? BudgetListActivity.class : MonthlyBudgetFormActivity.class)));
