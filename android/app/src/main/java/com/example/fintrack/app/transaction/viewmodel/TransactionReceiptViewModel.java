@@ -1,66 +1,65 @@
 package com.example.fintrack.app.transaction.viewmodel;
 
-import com.example.fintrack.app.core.error.AppError;
-
-import android.content.Context;
+import android.content.ContentResolver;
 import android.net.Uri;
-import androidx.lifecycle.ViewModel;
+
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
-import com.example.fintrack.app.core.network.Resource;
+import androidx.lifecycle.ViewModel;
+
+import com.example.fintrack.app.ai.data.AiRepository;
+import com.example.fintrack.app.ai.data.ReceiptImage;
+import com.example.fintrack.app.ai.remote.AiApiService;
 import com.example.fintrack.app.core.di.AppExecutors;
-import com.example.fintrack.app.transaction.domain.TransactionParser;
-import com.google.mlkit.vision.common.InputImage;
-import com.google.mlkit.vision.text.TextRecognition;
-import com.google.mlkit.vision.text.TextRecognizer;
-import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
+import com.example.fintrack.app.core.error.AppError;
+import com.example.fintrack.app.core.network.RequestHandle;
+import com.example.fintrack.app.core.network.Resource;
+
+import java.io.IOException;
 
 /**
- * ViewModel quản lý quá trình đọc và trích xuất dữ liệu từ hình ảnh hóa đơn bằng Google ML Kit OCR.
+ * Sends one receipt photo to the backend AI (MOB-02). The result survives rotation, so a photo is uploaded once;
+ * leaving the screen cancels the request.
  */
 public final class TransactionReceiptViewModel extends ViewModel {
-    private final TextRecognizer recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
-    private final MutableLiveData<Resource<TransactionParser.Draft>> draft = new MutableLiveData<>();
-    private final Context appContext;
+    /** Local code when the photo cannot be read or stays over 6 MB after compression; shown like a 413/415. */
+    public static final String IMAGE_INVALID = "AI_IMAGE_UNSUPPORTED";
+    private final MutableLiveData<Resource<AiApiService.ReceiptResponse>> result = new MutableLiveData<>();
+    private final ContentResolver resolver;
+    private final AiRepository ai;
     private final AppExecutors executors;
+    private volatile boolean cleared;
+    private RequestHandle request = RequestHandle.NONE;
 
-    public TransactionReceiptViewModel(Context appContext, AppExecutors executors) {
-        this.appContext = appContext;
+    public TransactionReceiptViewModel(ContentResolver resolver, AiRepository ai, AppExecutors executors) {
+        this.resolver = resolver;
+        this.ai = ai;
         this.executors = executors;
     }
 
-    public LiveData<Resource<TransactionParser.Draft>> draft() { 
-        return draft; 
-    }
+    public LiveData<Resource<AiApiService.ReceiptResponse>> result() { return result; }
 
     public void read(Uri image) {
         // Rotation calls read() again: keep a finished or in-flight result, retry only after an error.
-        if (draft.getValue() != null && draft.getValue().getStatus() != Resource.Status.ERROR) return;
-        draft.postValue(Resource.loading(null));
-        executors.computation().execute(() -> {
+        if (result.getValue() != null && result.getValue().getStatus() != Resource.Status.ERROR) return;
+        result.setValue(Resource.loading(null));
+        executors.io().execute(() -> {
+            byte[] jpeg;
             try {
-                InputImage input = InputImage.fromFilePath(appContext, image);
-                recognizer.process(input).addOnSuccessListener(text -> {
-                    if (text == null || text.getText().trim().isEmpty()) {
-                        draft.postValue(Resource.error(AppError.local(AppError.Category.DOMAIN, "OCR_UNREADABLE", null), null));
-                    } else {
-                        TransactionParser.Draft parsed = TransactionParser.parse(text.getText());
-                        draft.postValue(Resource.success(parsed));
-                    }
-                }).addOnFailureListener(error -> draft.postValue(Resource.error(AppError.local(AppError.Category.DOMAIN, "OCR_UNREADABLE", null), null)));
-            } catch (Exception error) { 
-                draft.postValue(Resource.error(AppError.local(AppError.Category.DOMAIN, "OCR_UNREADABLE", null), null)); 
+                jpeg = ReceiptImage.compress(resolver, image);
+            } catch (IOException | RuntimeException | OutOfMemoryError error) {
+                result.postValue(Resource.error(AppError.local(AppError.Category.DOMAIN, IMAGE_INVALID, null), null));
+                return;
             }
+            executors.main().execute(() -> {
+                if (!cleared) request = ai.receipt(jpeg, result::setValue);
+            });
         });
     }
 
-    public void rescan(Uri image) {
-        draft.setValue(null);
-        read(image);
-    }
-
-    @Override 
-    protected void onCleared() { 
-        recognizer.close(); 
+    @Override
+    protected void onCleared() {
+        cleared = true;
+        request.cancel();
     }
 }
