@@ -1,5 +1,4 @@
 import json
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -9,9 +8,20 @@ FILES = ["voice/dev", "voice/holdout", "chat/dev", "chat/holdout", "chat/securit
 
 
 def make_dataset(tmp_path):
+    """Copies the dataset as never reviewed (verified_by null, no verified_at), keeping newline style."""
     for f in FILES:
         (tmp_path / f).parent.mkdir(exist_ok=True)
-        shutil.copy(EVAL / (f + ".jsonl"), tmp_path / (f + ".jsonl"))
+        raw = (EVAL / (f + ".jsonl")).read_bytes().decode("utf-8")
+        nl = "\r\n" if "\r\n" in raw else "\n"
+        lines = []
+        for line in raw.split(nl):
+            if line.strip():
+                r = json.loads(line)
+                r.pop("verified_at", None)
+                r["verified_by"] = None
+                line = json.dumps(r, ensure_ascii=False)
+            lines.append(line)
+        (tmp_path / (f + ".jsonl")).write_bytes(nl.join(lines).encode("utf-8"))
     rows = [json.loads(l) for l in (tmp_path / "voice/dev.jsonl").read_text(encoding="utf-8").splitlines()]
     return rows
 
@@ -36,6 +46,7 @@ def test_dry_run_changes_nothing(tmp_path):
 
 def test_write_ok_bad_unknown(tmp_path):
     rows = make_dataset(tmp_path)
+    base = snap(tmp_path)
     a, b, c = rows[0]["id"], rows[1]["id"], rows[2]["id"]
     # 17:30Z on Dec 4 is already Dec 5 in +07
     ok = {"mark": "ok", "note": "", "at": "2026-12-04T17:30:00Z"}
@@ -51,7 +62,7 @@ def test_write_ok_bad_unknown(tmp_path):
     out = [json.loads(l) for l in lines if l]
     assert out[0]["verified_by"] is None and "verified_at" not in out[0]
     assert out[2]["verified_by"] == "Tester"  # untouched by second run
-    orig = (EVAL / "voice/dev.jsonl").read_bytes().split(b"\n")
+    orig = base["voice/dev"].split(b"\n")
     assert lines[1] == orig[1] and lines[3:] == orig[3:] and lines[0] == orig[0]
     for f in FILES[1:]:
-        assert (tmp_path / (f + ".jsonl")).read_bytes() == (EVAL / (f + ".jsonl")).read_bytes()
+        assert (tmp_path / (f + ".jsonl")).read_bytes() == base[f]
