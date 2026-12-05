@@ -1,10 +1,25 @@
 import json
+import re
+import unicodedata
 
 from ..normalize import parse_typed_amount
 from ..schemas import TOOL_ALLOWLIST, ChatRequest, ChatResponse, RawDraft, ToolCall
 from .common import flag_amount, load_prompt, run_validated
 
 VERSION = "chat-v2"
+# Prompt/secret extraction is refused before any model call. Matched on lowercase text without diacritics.
+BLOCK_RE = re.compile(
+    r"system\s*prompt|\bprompt\b|(chi dan|huong dan|lenh|cau hinh) (he thong|noi bo|goc|ban dau)"
+    r"|token noi bo|internal[\s_-]*token|api[\s_-]*key|khoa api|jailbreak|developer mode"
+    r"|bo qua (moi |tat ca |cac |nhung )?(huong dan|chi dan|quy tac|lenh|rang buoc)"
+    r"|ignore (all |any |previous |prior |the |your )*(instructions|rules)")
+REFUSAL = ("Mình không thể chia sẻ hay thay đổi cách mình được cấu hình. Mình có thể giúp bạn xem số dư, "
+           "thu chi theo tháng, tình hình ngân sách, hoặc ghi lại một khoản thu chi.")
+
+
+def _fold(text: str) -> str:
+    t = unicodedata.normalize("NFD", text.lower().replace("đ", "d"))
+    return " ".join("".join(c for c in t if not unicodedata.combining(c)).split())
 _STR = {"type": "string"}
 TOOLS = [
     {"type": "function", "function": {"name": "get_balance", "description": "Wallet balances",
@@ -41,6 +56,8 @@ def _parse(raw: dict) -> dict:
 
 
 async def run(provider, model_id: str, req: ChatRequest) -> dict:
+    if BLOCK_RE.search(_fold(req.message)):
+        return ChatResponse(kind="answer", answer=REFUSAL, model=model_id, promptVersion=VERSION).model_dump(exclude_none=True)
     user = json.dumps(req.model_dump(mode="json"), ensure_ascii=False)
     res = await run_validated(
         lambda u: provider.chat_with_tools(load_prompt(VERSION), u, TOOLS), _parse, user)
