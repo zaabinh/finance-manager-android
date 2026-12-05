@@ -16,7 +16,7 @@ Tài liệu này là kế hoạch. Nó chưa phải bằng chứng là server đ
 
 | Việc | File | Ghi chú |
 |---|---|---|
-| CI mock cho ai-service | `.github/workflows/ai-service-ci.yml` (mới) | PR chạm `ai-service/**`: `pip install .[dev]` rồi `pytest -q` với `LLM_PROVIDER=mock`. Không dùng key. |
+| CI mock cho ai-service | `.github/workflows/ai-service-ci.yml` (đã có) | PR chạm `ai-service/**`: `pip install .[dev]` rồi `pytest -q` với `LLM_PROVIDER=mock`. Không dùng key. |
 | Build image ai-service | `deploy-staging.yml` | Thêm job build `ghcr.io/zaabinh/finance-manager-ai-service:<sha>` với label `org.opencontainers.image.revision`, giống backend. Thêm `ai-service/**` vào `paths`. |
 | Deploy theo service | `deploy/staging/deploy.sh` + tests | Nhận `deploy.sh <backend\|ai-service> <sha>`; biến tag riêng `BACKEND_TAG` / `AI_SERVICE_TAG`; rollback chỉ service vừa đổi. Cập nhật `deploy/staging/tests`. |
 | Thứ tự trong workflow | `deploy-staging.yml` | Deploy `ai-service` trước, rồi `backend`. Contract nội bộ là `/internal/v1/*`, nên ai-service mới phải chạy được với backend cũ. |
