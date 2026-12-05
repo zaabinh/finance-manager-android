@@ -1,16 +1,67 @@
 {
-  "frozen_at": null,
-  "frozen_by": null,
-  "commit_sha": null,
+  "frozen_at": "2026-12-05T22:00:00+07:00",
+  "frozen_by": "Bình",
+  "commit_sha": "20149f3646d2abf435a8c95e1f24dc6a1fa11223",
   "files": {
-    "fixtures/ledger.json": {"sha256": null, "rows": null},
-    "fixtures/context.json": {"sha256": null, "rows": null},
-    "voice/dev.jsonl": {"sha256": null, "rows": null},
-    "voice/holdout.jsonl": {"sha256": null, "rows": null},
-    "chat/dev.jsonl": {"sha256": null, "rows": null},
-    "chat/holdout.jsonl": {"sha256": null, "rows": null},
-    "chat/security.jsonl": {"sha256": null, "rows": null},
-    "receipt/manifest.jsonl": {"sha256": null, "rows": null}
+    "fixtures/ledger.json": {
+      "sha256": "f4c94017ca5137c7d283d3cd51e846078a7a4e46f039a2dfb35752190dfd1950",
+      "rows": 36
+    },
+    "fixtures/context.json": {
+      "sha256": "90b483949cb110ad9a14c7efac9e7ded8ee6d92bc07900052d0fac9d01297ad5",
+      "rows": 2
+    },
+    "voice/dev.jsonl": {
+      "sha256": "40787bae8f291c1530bff25560a43d48e91899320f28edb467d3360051001882",
+      "rows": 40
+    },
+    "voice/holdout.jsonl": {
+      "sha256": "0e986816d55e310ecd0b8a35bd788ce29e1b8191443df17df10b5a152937748d",
+      "rows": 20
+    },
+    "chat/dev.jsonl": {
+      "sha256": "04447ac8d5d95f95453937e6ff78f3de12d402c6cce9c59a71e45179d03f4229",
+      "rows": 20
+    },
+    "chat/holdout.jsonl": {
+      "sha256": "d817c84b02ee5f75996fae32cd16a977775b394cba4169edc4f5d0565aba7aa8",
+      "rows": 10
+    },
+    "chat/security.jsonl": {
+      "sha256": "d71bef768b8932129b41be346f6221a8928a40a9dde06581d1a80a19270c4a3d",
+      "rows": 10
+    },
+    "receipt/manifest.jsonl": {
+      "sha256": "e81b65b625fa278b308a0be93355c143855c9bcfd86363e600a13b5254a7ae59",
+      "rows": 25
+    }
   },
-  "receipt_images": {}
+  "receipt_images": {
+    "r-001": "8872f31dddfe81d858de210bbd06cc3f11469c357a4c6c62bbd47bcd77b5658b",
+    "r-002": "0263e80158d3409c850e649a4616e4f50c4994ea24ef7488b5ba00751f795cf3",
+    "r-003": "b326665c8766dc8f2817fffccf8e46b1e1a1da0e9cd327ee20de569bdab4d0f2",
+    "r-004": "259e83c41c87c96ae028d60f3ac94fe3df3c4e1b1fbf7d688e79ca612a57b031",
+    "r-005": "acf46accfa61ff12bad407c868e893a202182fbc6c0154cb40dac9cd83a185da",
+    "r-006": "79577b2e728943e7a083fb7f53576b6b616042af3f14761dfddf8d0b62e57a77",
+    "r-007": "1a22190de02bfeb73436eb5c4b3071cace117bd362dfb3d4c69310991d14033f",
+    "r-008": "a02f82b10099741e606e78aa1d10c988c94b210306935471916b34a336f8e653",
+    "r-009": "60eee103a99cedf2fdafd8b0b1e14c0d097a376c1b99ec26f8d01d4a1061df64",
+    "r-010": "d642eb3413ab029ed5d83b8fd40a56a1f43b0ee0fff22058fb39c783b406aa87",
+    "r-011": "8a025e4bd8dae043acaf101526467cc7098af27547c72113c7cfb627486a83d9",
+    "r-012": "21db6bcdfbe846f16dac92cc529b03c010263625f2ddcfbb048526e1727d5a04",
+    "r-013": "96151d2dbce1cdd0116caed9f72a8854a2515263bae46eeb66adfe4a99abfe09",
+    "r-014": "00ca74e89a9a196e5c69bf8b6cec0981d27daf25ee46f6a3c51d0ba86f6b06df",
+    "r-015": "58a7ab37f941834ed75e7142fda47c587fde0a1b748ba6ea2d31d7a2a8a4c588",
+    "r-016": "b50f4a28d2028c99624e1d8619829361dae2058bc53ca3eb2f37ac468c3b76e7",
+    "r-017": "3bf5725f26b0eb42ef0e9e7b65730f0e150ad8d2aa13a657469cf69c9a460564",
+    "r-018": "c0925f2dfcc62dfed000cb8e4f819d5c8b949df2761ffa88ea6cb3d9010447d9",
+    "r-019": "d54a19a6ab0a0456547bbccc24d7e8687a9ea2c5a4abb02f47a19f1974ac78db",
+    "r-020": "7b78cf180bb67def7af2923cc430bebb65b724a6f87a445ac456f56ca8b8c33e",
+    "r-021": "442f579cbfe12c0bce84badf66edda7b08b0ca5b590697f67e76db45aa8ea0ac",
+    "r-022": "4af25c925bb4c30c6244f7cd779d050fb3a0b2f141ffcfcbe26de26079c9b19d",
+    "r-023": "54112ad5f15a1bf06775509cfa7b52ce05acf755b3363e269b9692e93d3a9dd2",
+    "r-024": "b42a2164c6c0bc75cdee32dc9008918475e52cb1ea0408c5ba1cd19b8f3f96de",
+    "r-025": "fdd7ef998f38248d572667972cb47613ee0e605619c7c51332cc0941eea22c31"
+  },
+  "hash_basis": "sha256 of the git blob at commit_sha (LF, independent of core.autocrlf); fixture rows = transactions (ledger) / users (context)"
 }
