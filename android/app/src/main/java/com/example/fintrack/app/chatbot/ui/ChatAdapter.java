@@ -26,7 +26,7 @@ import java.util.Locale;
 public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     public interface OnChatActionListener {
-        void onActionClick(ChatMessage.ChatAction action);
+        void onActionClick(ChatMessage message);
         void onPromptClick(String prompt);
     }
 
@@ -48,6 +48,13 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             this.messages.addAll(list);
         }
         notifyDataSetChanged();
+    }
+
+    /** Swaps in an updated copy of a message (same id), e.g. a draft card that was saved. */
+    public void replaceMessage(ChatMessage message) {
+        for (int i = 0; i < messages.size(); i++) {
+            if (messages.get(i).id.equals(message.id)) { messages.set(i, message); notifyItemChanged(i); return; }
+        }
     }
 
     public void addMessage(ChatMessage message) {
@@ -137,7 +144,9 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 cardAction.setVisibility(View.VISIBLE);
                 tvActionTitle.setText(message.action.label);
 
-                if (message.action.type == ChatMessage.ActionType.CREATE_TRANSACTION) {
+                if (message.action.saved) {
+                    ivActionIcon.setImageResource(R.drawable.ic_circle_check);
+                } else if (message.action.type == ChatMessage.ActionType.CREATE_TRANSACTION) {
                     ivActionIcon.setImageResource(R.drawable.ic_plus);
                 } else if (message.action.type == ChatMessage.ActionType.VIEW_BUDGET) {
                     ivActionIcon.setImageResource(R.drawable.ic_nav_layers);
@@ -145,9 +154,11 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                     ivActionIcon.setImageResource(R.drawable.ic_action_report);
                 }
 
-                cardAction.setOnClickListener(v -> {
+                // A saved draft card is final: no second "Xem & sửa" that could save it twice.
+                cardAction.setEnabled(!message.action.saved);
+                cardAction.setOnClickListener(message.action.saved ? null : v -> {
                     if (listener != null) {
-                        listener.onActionClick(message.action);
+                        listener.onActionClick(message);
                     }
                 });
             } else {
