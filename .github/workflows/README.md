@@ -5,10 +5,9 @@
 | `backend-ci.yml` | PR targeting `develop` / `main`, manual dispatch | JDK 21 → Maven tests → package jar | `Backend Build and Test` |
 | `android-ci.yml` | PR targeting `develop` / `main`, Android/workflow pushes, manual dispatch | JDK 25 → debug APK → JVM unit tests | `Android Build and Test` |
 | `deploy-staging-checks.yml` | Deployment-code pushes / PRs targeting `develop` / `main`, manual dispatch | Bash syntax → mock-Docker regression tests | `Validate staging deployment` (path-filtered; do not require globally) |
-| `deploy-staging.yml` | Backend/deployment-code pushes to `develop`, manual dispatch on `develop` | Maven tests → GHCR full-SHA image → SSH deployment → public readiness | Deployment workflow; not a PR check |
-| Admin | Deferred by request | No `package.json` or application source yet | Not enabled |
+| `deploy-staging.yml` | Backend/AI/Web Admin/deployment-code pushes to `develop`, manual dispatch on `develop` | Maven + AI mock tests + Web Admin lint/build → three GHCR full-SHA images → AI, backend, Web Admin SSH deployment → public readiness | Deployment workflow; not a PR check |
 
-Staging CD code is configured; [admin setup](../../docs/deployment/CD_STAGING.md) is still required before use.
+Staging CD code is configured; [Vultr setup and existing-server upgrade](../../docs/deployment/VULTR_STAGING_GUIDE.md) are required before use, including the Web Admin baseline image, Compose service, `WEB_ADMIN_TAG` and updated privileged script.
 Production deployment, auto-merge, release signing and app publication are not configured. Backend/Android CI
 use read-only repository permissions and do not depend on a running backend/database/emulator. They cancel
 superseded runs and retain reports/build artifacts for seven days.

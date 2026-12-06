@@ -5,15 +5,14 @@ import android.content.Context;
 import androidx.annotation.Nullable;
 
 import com.example.fintrack.BuildConfig;
+import com.example.fintrack.app.ai.data.AiRepository;
+import com.example.fintrack.app.ai.remote.AiApiService;
 import com.example.fintrack.app.analytics.remote.AnalyticsApiService;
 import com.example.fintrack.app.analytics.repository.AnalyticsRepository;
-import com.example.fintrack.app.ai.data.RemoteAiAssistantBackend;
-import com.example.fintrack.app.ai.remote.AiApiService;
 import com.example.fintrack.app.auth.remote.AuthApiService;
 import com.example.fintrack.app.auth.repository.AuthRepository;
 import com.example.fintrack.app.budget.remote.BudgetApiService;
 import com.example.fintrack.app.category.remote.CategoryApiService;
-import com.example.fintrack.app.chatbot.data.ChatbotRepository;
 import com.example.fintrack.app.core.network.MockInterceptor;
 import com.example.fintrack.app.core.network.SessionAuthInterceptor;
 import com.example.fintrack.app.core.network.SessionCallFactory;
@@ -59,7 +58,6 @@ public class AppContainer {
     private Retrofit retrofit;
     private AuthApiService authApi;
     private UserApiService userApi;
-    private AiApiService aiApi;
     private AuthRepository authRepository;
     private UserRepository userRepository;
     private DashboardRepository dashboardRepository;
@@ -68,6 +66,7 @@ public class AppContainer {
     private SessionSnapshot financeOrigin;
     private FinanceRepository financeRepository;
     private NotificationProvider notificationProvider;
+    private AiRepository aiRepository;
 
     public AppContainer(Context appContext) {
         this(appContext, AppExecutors.create());
@@ -145,6 +144,19 @@ public class AppContainer {
         return financeRepository;
     }
 
+    /**
+     * AI calls get a longer read timeout than the server's (voice/chat 20 s, receipt 40 s), so the app never gives up
+     * while the backend is still answering. Same interceptors and token refresh as every other request.
+     */
+    public synchronized AiRepository aiRepository() {
+        if (aiRepository == null) {
+            OkHttpClient client = okHttpClient().newBuilder().readTimeout(50, TimeUnit.SECONDS).writeTimeout(50, TimeUnit.SECONDS).build();
+            Retrofit ai = newRetrofit(new SessionCallFactory(client::newCall, () -> sessionStore().current()));
+            aiRepository = new AiRepository(ai.create(AiApiService.class), executors.main());
+        }
+        return aiRepository;
+    }
+
     /** Demo notifications of the signed-in account in the mock flavor; null ("not connected") elsewhere. */
     @Nullable
     public synchronized NotificationProvider notificationProvider() {
@@ -172,17 +184,6 @@ public class AppContainer {
     private synchronized UserApiService userApi() {
         if (userApi == null) userApi = retrofit().create(UserApiService.class);
         return userApi;
-    }
-
-    public synchronized AiApiService aiApi() {
-        if (aiApi == null) aiApi = retrofit().create(AiApiService.class);
-        return aiApi;
-    }
-
-    public ChatbotRepository.AssistantBackend chatbotBackend() {
-        return BuildConfig.USE_MOCK
-                ? new ChatbotRepository.LocalRuleBasedBackend()
-                : new RemoteAiAssistantBackend(aiApi(), executors);
     }
 
     private synchronized Retrofit retrofit() {

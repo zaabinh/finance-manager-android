@@ -27,10 +27,6 @@
 -dontwarn okio.**
 -dontwarn javax.annotation.**
 
-# ML Kit & CameraX
--dontwarn com.google.mlkit.**
+# CameraX
 -dontwarn androidx.camera.**
--keep class com.google.mlkit.** { *; }
--keep class * implements com.google.firebase.components.ComponentRegistrar { *; }
--keep class com.google.firebase.components.ComponentDiscoveryService { *; }
 -keep class androidx.camera.** { *; }

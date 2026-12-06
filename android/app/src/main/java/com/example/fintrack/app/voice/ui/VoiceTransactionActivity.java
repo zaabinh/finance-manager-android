@@ -1,7 +1,6 @@
 package com.example.fintrack.app.voice.ui;
 
 import android.Manifest;
-import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
@@ -13,80 +12,47 @@ import android.speech.SpeechRecognizer;
 import android.view.View;
 import android.view.animation.AlphaAnimation;
 import android.view.animation.Animation;
-import android.view.inputmethod.InputMethodManager;
-import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 
-import com.example.fintrack.BuildConfig;
 import com.example.fintrack.R;
 import com.example.fintrack.app.FintrackApplication;
-import com.example.fintrack.app.ai.remote.AiDraftMapper;
-import com.example.fintrack.app.ai.remote.AiTransactionDraft;
-import com.example.fintrack.app.ai.remote.VoiceExtractRequest;
-import com.example.fintrack.app.ai.remote.VoiceExtractResponse;
-import com.example.fintrack.app.category.model.CategoryIcons;
+import com.example.fintrack.app.ai.remote.AiApiService;
+import com.example.fintrack.app.ai.ui.AiDrafts;
+import com.example.fintrack.app.core.error.AppError;
+import com.example.fintrack.app.core.network.RequestHandle;
+import com.example.fintrack.app.core.network.Resource;
 import com.example.fintrack.app.core.ui.HapticHelper;
-import com.example.fintrack.app.finance.data.FinanceAction;
-import com.example.fintrack.app.finance.domain.Category;
-import com.example.fintrack.app.finance.domain.FinanceBook;
-import com.example.fintrack.app.finance.domain.Transaction;
-import com.example.fintrack.app.finance.domain.TransactionType;
-import com.example.fintrack.app.finance.domain.Wallet;
-import com.example.fintrack.app.finance.domain.WalletType;
 import com.example.fintrack.app.finance.ui.FinanceActivity;
-import com.example.fintrack.app.finance.ui.FinanceUi;
 import com.example.fintrack.app.transaction.ui.TransactionFormActivity;
-import com.example.fintrack.app.voice.domain.VoiceCategoryPredictor;
-import com.example.fintrack.app.voice.domain.VoiceTransactionParser;
 import com.example.fintrack.databinding.ActivityVoiceTransactionBinding;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.snackbar.Snackbar;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
-import java.util.UUID;
 
 /**
- * Màn hình Nhập giao dịch bằng giọng nói (Voice Transaction Input).
- * Chỉ lưu khi người dùng bấm Xác nhận; rung phản hồi xúc giác,
- * nhận diện ví và mốc thời gian tự nhiên, cùng các chip điều chỉnh siêu tốc 1-chạm.
+ * Nhập giao dịch bằng giọng nói (MOB-01): SpeechRecognizer (vi-VN) → backend {@code /api/v1/ai/voice/extract}
+ * → màn hình xác nhận. Không phân tích câu nói trên máy và không tự lưu; khi AI lỗi chỉ còn đường nhập thủ công.
  */
 public class VoiceTransactionActivity extends FinanceActivity {
 
-    private static final String STATE_TYPE = "voice_selected_type";
-    private static final String STATE_WALLET = "voice_selected_wallet";
-    private static final String STATE_DESTINATION = "voice_selected_destination";
-    private static final String STATE_CATEGORY = "voice_selected_category";
-    private static final String STATE_AMOUNT = "voice_parsed_amount";
-    private static final String STATE_NOTE = "voice_parsed_note";
     private static final String STATE_TRANSCRIPT = "voice_transcript";
-    private static final String STATE_RESULT_SHOWING = "voice_result_showing";
-    private static final String STATE_OCCURRED_AT = "voice_occurred_at";
-    private static final String STATE_REQUEST_ID = "voice_request_id";
+    private static final String STATE_CANDIDATES = "voice_candidates";
+    private static final String STATE_ANALYZING = "voice_analyzing";
+    private static final int MAX_ALTERNATIVES = 3, MAX_CHARS = 500;
 
     private ActivityVoiceTransactionBinding binding;
     private SpeechRecognizer speechRecognizer;
     private boolean isListening = false;
-    private boolean isResultShowing = false;
-
-    private TransactionType selectedType = TransactionType.EXPENSE;
-    private String selectedWalletId;
-    private String selectedDestinationWalletId;
-    private String selectedCategoryId;
-
-    private long parsedAmount = 0;
-    private String parsedNote = "";
-    private String recognizedTranscript = "";
-    private long occurredAt = System.currentTimeMillis();
     private int consecutiveErrorCount = 0;
+    private ArrayList<String> candidates = new ArrayList<>();
+    private boolean analyzing;
+    private RequestHandle request = RequestHandle.NONE;
 
     // Bộ luân phiên gợi ý câu mẫu động (Rotating Hints)
     private final Handler rotatingHintHandler = new Handler(Looper.getMainLooper());
@@ -101,34 +67,18 @@ public class VoiceTransactionActivity extends FinanceActivity {
     private final Runnable rotatingHintRunnable = new Runnable() {
         @Override
         public void run() {
-            if (isListening && !isResultShowing) {
+            if (isListening && binding != null) {
                 rotatingHintIndex = (rotatingHintIndex + 1) % ROTATING_HINT_RES_IDS.length;
-                if (binding != null && binding.tvRotatingHint != null) {
-                    binding.tvRotatingHint.animate().alpha(0f).setDuration(200).withEndAction(() -> {
-                        if (binding != null && binding.tvRotatingHint != null) {
-                            binding.tvRotatingHint.setText(ROTATING_HINT_RES_IDS[rotatingHintIndex]);
-                            binding.tvRotatingHint.animate().alpha(1f).setDuration(200).start();
-                        }
-                    }).start();
-                }
+                binding.tvRotatingHint.animate().alpha(0f).setDuration(200).withEndAction(() -> {
+                    if (binding != null) {
+                        binding.tvRotatingHint.setText(ROTATING_HINT_RES_IDS[rotatingHintIndex]);
+                        binding.tvRotatingHint.animate().alpha(1f).setDuration(200).start();
+                    }
+                }).start();
                 rotatingHintHandler.postDelayed(this, 2500);
             }
         }
     };
-
-    // Hoàn tác (Undo)
-    private String requestId = UUID.randomUUID().toString();
-    private Transaction pendingTransaction;
-    private Transaction lastSavedTransaction;
-    private Snackbar undoSnackbar;
-    private boolean isSaving = false;
-    private boolean isUndoing = false;
-
-    // Trạng thái hội thoại gợi ý & bổ sung thông tin đa lượt (Conversational Guidance)
-    private enum MissingField { NONE, AMOUNT, NOTE, DESTINATION_WALLET }
-    private MissingField currentMissingField = MissingField.NONE;
-    private VoiceTransactionParser.ParsedResult currentParsedResult;
-    private boolean isSupplementListening = false;
 
     // Bộ yêu cầu quyền truy cập Micro
     private final ActivityResultLauncher<String> permissionLauncher = registerForActivityResult(
@@ -139,30 +89,24 @@ public class VoiceTransactionActivity extends FinanceActivity {
                     startListening();
                 } else {
                     binding.layoutPermissionRationale.setVisibility(View.VISIBLE);
-                    binding.tvVoiceStatus.setText(R.string.voice_state_error);
                     showErrorUi(getString(R.string.voice_permission_rationale));
                 }
             }
     );
 
-    // Bộ khởi chạy nhận diện giọng nói hệ thống (fallback khi SpeechRecognizer service không khả dụng)
+    // Nhận diện giọng nói hệ thống (khi dịch vụ SpeechRecognizer không khả dụng)
     private final ActivityResultLauncher<Intent> systemSpeechLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
                 isListening = false;
                 stopPulseAnimation();
-                binding.pbVoiceLoading.setVisibility(View.GONE);
-                binding.ivMicIcon.setVisibility(View.VISIBLE);
-
-                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                    ArrayList<String> matches = result.getData().getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-                    if (matches != null && !matches.isEmpty()) {
-                        consecutiveErrorCount = 0;
-                        binding.btnSystemSpeechFromError.setVisibility(View.GONE);
-                        handleRecognitionSuccess(matches);
-                    } else {
-                        showErrorUi(getString(R.string.voice_error_no_match));
-                    }
+                showIdleMic();
+                ArrayList<String> matches = result.getResultCode() == RESULT_OK && result.getData() != null
+                        ? result.getData().getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) : null;
+                if (matches != null && !matches.isEmpty()) {
+                    consecutiveErrorCount = 0;
+                    binding.btnSystemSpeechFromError.setVisibility(View.GONE);
+                    analyze(matches);
                 } else {
                     showErrorUi(getString(R.string.voice_error_no_match));
                 }
@@ -179,122 +123,39 @@ public class VoiceTransactionActivity extends FinanceActivity {
     protected void bind(Bundle saved) {
         binding.toolbarVoice.setNavigationOnClickListener(v -> finish());
         binding.toolbarVoice.findViewById(R.id.btnVoiceHelp).setOnClickListener(v -> showVoiceHelpDialog());
-
-        if (saved != null) {
-            String typeName = saved.getString(STATE_TYPE);
-            if (typeName != null) {
-                try { selectedType = TransactionType.valueOf(typeName); } catch (Exception ignored) {}
-            }
-            selectedWalletId = saved.getString(STATE_WALLET);
-            selectedDestinationWalletId = saved.getString(STATE_DESTINATION);
-            selectedCategoryId = saved.getString(STATE_CATEGORY);
-            parsedAmount = saved.getLong(STATE_AMOUNT, 0);
-            parsedNote = saved.getString(STATE_NOTE, "");
-            recognizedTranscript = saved.getString(STATE_TRANSCRIPT, "");
-            isResultShowing = saved.getBoolean(STATE_RESULT_SHOWING, false);
-            occurredAt = saved.getLong(STATE_OCCURRED_AT, System.currentTimeMillis());
-            requestId = saved.getString(STATE_REQUEST_ID, requestId);
-        }
-
+        // The old on-device result card (amount chips, category picker, direct save) is gone: drafts open the review form.
+        binding.cardRecognitionResult.setVisibility(View.GONE);
         setupListeners();
-        setupMicroAdjustmentChips();
-        setupPresetAmountChips();
         setupExamplePromptChips();
 
-        if (isResultShowing) {
-            binding.layoutExamplePrompts.setVisibility(View.GONE);
-            binding.cardRecognitionResult.setVisibility(View.VISIBLE);
-            binding.tvVoiceTranscript.setVisibility(View.VISIBLE);
-            binding.tvVoiceTranscript.setText(String.format("\"%s\"", recognizedTranscript));
-            binding.etResultAmount.setText(parsedAmount > 0 ? String.valueOf(parsedAmount) : "");
-            binding.etResultNote.setText(parsedNote);
-            binding.tvVoiceStatus.setText(R.string.voice_result_title);
-        } else {
-            binding.layoutExamplePrompts.setVisibility(View.VISIBLE);
-            checkPermissionAndStart();
+        if (saved != null && saved.getBoolean(STATE_ANALYZING)) {
+            // The request died with the old activity; send the same transcript again.
+            ArrayList<String> restored = saved.getStringArrayList(STATE_CANDIDATES);
+            if (restored != null && !restored.isEmpty()) { analyze(restored); return; }
         }
+        if (saved != null && saved.getString(STATE_TRANSCRIPT) != null) {
+            showTranscript(saved.getString(STATE_TRANSCRIPT));
+            return;
+        }
+        binding.layoutExamplePrompts.setVisibility(View.VISIBLE);
+        checkPermissionAndStart();
     }
+
+    @Override
+    protected void render() { }
 
     private void setupListeners() {
         binding.btnMicTrigger.setOnClickListener(v -> {
-            if (isListening) {
-                stopListening();
-            } else {
-                if (isResultShowing && currentMissingField != MissingField.NONE) {
-                    isSupplementListening = true;
-                } else {
-                    isSupplementListening = false;
-                    currentParsedResult = null;
-                }
-                checkPermissionAndStart();
-            }
+            if (analyzing) return;
+            if (isListening) stopListening(); else checkPermissionAndStart();
         });
-
-        binding.btnSpeakSupplement.setOnClickListener(v -> {
-            isSupplementListening = true;
-            checkPermissionAndStart();
-        });
-
-        binding.btnGrantPermission.setOnClickListener(v ->
-                permissionLauncher.launch(Manifest.permission.RECORD_AUDIO));
-
+        binding.btnGrantPermission.setOnClickListener(v -> permissionLauncher.launch(Manifest.permission.RECORD_AUDIO));
         binding.btnRetryOnError.setOnClickListener(v -> {
             binding.layoutVoiceError.setVisibility(View.GONE);
             checkPermissionAndStart();
         });
-
-        binding.btnManualFromVoice.setOnClickListener(v -> {
-            openManualForm(null, 0);
-        });
-
-        binding.btnTypeExpense.setOnClickListener(v -> selectType(TransactionType.EXPENSE));
-        binding.btnTypeIncome.setOnClickListener(v -> selectType(TransactionType.INCOME));
-        binding.btnTypeTransfer.setOnClickListener(v -> selectType(TransactionType.TRANSFER));
-
-        binding.fieldResultCategory.setOnClickListener(v -> {
-            if (model.saveLoading()) return;
-            FinanceUi.category(this, selectedType, catId -> {
-                selectedCategoryId = catId;
-                renderCategoryUi();
-            });
-        });
-
-        binding.fieldResultWallet.setOnClickListener(v -> {
-            if (model.saveLoading()) return;
-            FinanceUi.wallet(this, walletId -> {
-                selectedWalletId = walletId;
-                renderWalletUi();
-            });
-        });
-
-        binding.fieldResultDestinationWallet.setOnClickListener(v -> {
-            if (model.saveLoading()) return;
-            chooseDestinationWallet();
-        });
-
-        binding.btnConfirmTransaction.setOnClickListener(v -> {
-            saveTransactionDirectly();
-        });
-
-        binding.btnEditMore.setOnClickListener(v -> {
-            openEditInForm();
-        });
-
-        binding.btnRetryVoice.setOnClickListener(v -> {
-            isSupplementListening = false;
-            currentMissingField = MissingField.NONE;
-            currentParsedResult = null;
-            isResultShowing = false;
-            binding.cardRecognitionResult.setVisibility(View.GONE);
-            binding.tvVoiceTranscript.setVisibility(View.GONE);
-            binding.layoutVoiceError.setVisibility(View.GONE);
-            binding.layoutExamplePrompts.setVisibility(View.VISIBLE);
-            checkPermissionAndStart();
-        });
-
-        binding.btnSystemSpeechFromError.setOnClickListener(v -> {
-            launchSystemSpeechRecognizer();
-        });
+        binding.btnManualFromVoice.setOnClickListener(v -> openManualForm(transcript()));
+        binding.btnSystemSpeechFromError.setOnClickListener(v -> launchSystemSpeechRecognizer());
     }
 
     private void setupExamplePromptChips() {
@@ -308,8 +169,7 @@ public class VoiceTransactionActivity extends FinanceActivity {
 
     private void simulatePrompt(String transcript) {
         stopListening();
-        binding.layoutExamplePrompts.setVisibility(View.GONE);
-        handleRecognitionSuccess(transcript);
+        analyze(Collections.singletonList(transcript));
     }
 
     private void showVoiceHelpDialog() {
@@ -324,231 +184,13 @@ public class VoiceTransactionActivity extends FinanceActivity {
     private void startRotatingHints() {
         stopRotatingHints();
         rotatingHintIndex = 0;
-        if (binding != null && binding.tvRotatingHint != null) {
-            binding.tvRotatingHint.setText(ROTATING_HINT_RES_IDS[0]);
-            binding.tvRotatingHint.setAlpha(1f);
-        }
+        binding.tvRotatingHint.setText(ROTATING_HINT_RES_IDS[0]);
+        binding.tvRotatingHint.setAlpha(1f);
         rotatingHintHandler.postDelayed(rotatingHintRunnable, 2500);
     }
 
     private void stopRotatingHints() {
         rotatingHintHandler.removeCallbacks(rotatingHintRunnable);
-    }
-
-    private void setupPresetAmountChips() {
-        binding.chipPreset10k.setOnClickListener(v -> applyPresetAmount(10_000));
-        binding.chipPreset20k.setOnClickListener(v -> applyPresetAmount(20_000));
-        binding.chipPreset30k.setOnClickListener(v -> applyPresetAmount(30_000));
-        binding.chipPreset50k.setOnClickListener(v -> applyPresetAmount(50_000));
-        binding.chipPreset100k.setOnClickListener(v -> applyPresetAmount(100_000));
-        binding.chipPreset200k.setOnClickListener(v -> applyPresetAmount(200_000));
-        binding.chipPreset500k.setOnClickListener(v -> applyPresetAmount(500_000));
-    }
-
-    private void applyPresetAmount(long amount) {
-        updateAmountUi(amount);
-        currentParsedResult = new VoiceTransactionParser.ParsedResult(
-                selectedType, parsedAmount, parsedNote, recognizedTranscript,
-                selectedDestinationWalletId != null ? selectedDestinationWalletId : "",
-                selectedWalletId != null ? selectedWalletId : "", occurredAt
-        );
-        InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-        if (imm != null) {
-            imm.hideSoftInputFromWindow(binding.etResultAmount.getWindowToken(), 0);
-        }
-        updateConversationalPrompt();
-    }
-
-    private void setupMicroAdjustmentChips() {
-        // Chip cộng thêm tiền
-        binding.chipAdd10k.setOnClickListener(v -> adjustAmount(10_000));
-        binding.chipAdd20k.setOnClickListener(v -> adjustAmount(20_000));
-        binding.chipAdd50k.setOnClickListener(v -> adjustAmount(50_000));
-        binding.chipMinus10k.setOnClickListener(v -> adjustAmount(-10_000));
-
-        // Chip nhân nghìn (+000) khi người dùng nói tắt (vd: "45" -> 45.000)
-        binding.chipAdd000.setOnClickListener(v -> {
-            long cur = readCurrentAmount();
-            if (cur > 0 && cur <= FinanceBook.MAX_AMOUNT / 1_000L) {
-                updateAmountUi(cur * 1_000L);
-            }
-        });
-
-        // Chip xóa 1 số 0 ở cuối
-        binding.chipRemove0.setOnClickListener(v -> {
-            long cur = readCurrentAmount();
-            if (cur >= 10) {
-                updateAmountUi(cur / 10L);
-            }
-        });
-    }
-
-    private void adjustAmount(long delta) {
-        long cur = readCurrentAmount();
-        long updated = Math.max(0, cur + delta);
-        if (updated <= FinanceBook.MAX_AMOUNT) {
-            updateAmountUi(updated);
-            currentParsedResult = new VoiceTransactionParser.ParsedResult(
-                    selectedType, parsedAmount, parsedNote, recognizedTranscript,
-                    selectedDestinationWalletId != null ? selectedDestinationWalletId : "",
-                    selectedWalletId != null ? selectedWalletId : "", occurredAt
-            );
-            updateConversationalPrompt();
-        }
-    }
-
-    private long readCurrentAmount() {
-        String str = binding.etResultAmount.getText().toString().trim();
-        try {
-            return !str.isEmpty() ? Long.parseLong(str) : 0L;
-        } catch (NumberFormatException ignored) {
-            return 0L;
-        }
-    }
-
-    private void updateAmountUi(long val) {
-        parsedAmount = val;
-        binding.etResultAmount.setText(val > 0 ? String.valueOf(val) : "");
-        binding.etResultAmount.setSelection(binding.etResultAmount.getText().length());
-    }
-
-    private void selectType(TransactionType type) {
-        if (selectedType == type) return;
-        selectedType = type;
-        if (selectedType != TransactionType.TRANSFER && book != null) {
-            Category predicted = VoiceCategoryPredictor.predictCategory(
-                    book.categories(), selectedType, binding.etResultNote.getText().toString(), recognizedTranscript);
-            selectedCategoryId = predicted != null ? predicted.id : null;
-        } else {
-            selectedCategoryId = null;
-        }
-        render();
-        updateConversationalPrompt();
-    }
-
-    private void chooseDestinationWallet() {
-        if (book == null || model.saveLoading()) return;
-        List<Wallet> available = new ArrayList<>();
-        for (Wallet w : book.wallets()) {
-            if (w.archivedAt == null && !w.id.equals(selectedWalletId)) {
-                available.add(w);
-            }
-        }
-        if (available.isEmpty()) {
-            Toast.makeText(this, R.string.finance_wallet_empty, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        CharSequence[] names = new CharSequence[available.size()];
-        for (int i = 0; i < available.size(); i++) names[i] = available.get(i).name;
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.transfer_destination_wallet_label)
-                .setItems(names, (dialog, which) -> {
-                    selectedDestinationWalletId = available.get(which).id;
-                    renderWalletUi();
-                    updateConversationalPrompt();
-                })
-                .show();
-    }
-
-    @Override
-    protected void render() {
-        updateTypeSegmentUi();
-
-        if (book == null) return;
-
-        // Ví chỉ được chọn khi transcript nhắc tới hoặc người dùng tự chọn; không tự gán ví đầu tiên.
-
-        // Tự động gợi ý danh mục nếu chưa có
-        if (selectedCategoryId == null && selectedType != TransactionType.TRANSFER) {
-            Category predicted = VoiceCategoryPredictor.predictCategory(
-                    book.categories(), selectedType, parsedNote, recognizedTranscript);
-            if (predicted != null) {
-                selectedCategoryId = predicted.id;
-            }
-        }
-
-        renderCategoryUi();
-        renderWalletUi();
-
-        boolean isTransfer = selectedType == TransactionType.TRANSFER;
-        binding.fieldResultCategory.setVisibility(isTransfer ? View.GONE : View.VISIBLE);
-        binding.scrollCategoryChips.setVisibility(isTransfer ? View.GONE : View.VISIBLE);
-        binding.fieldResultDestinationWallet.setVisibility(isTransfer ? View.VISIBLE : View.GONE);
-        binding.tvResultWalletLabel.setText(isTransfer ? R.string.voice_source_wallet_label : R.string.voice_wallet_label);
-    }
-
-    private void updateTypeSegmentUi() {
-        binding.btnTypeExpense.setChecked(selectedType == TransactionType.EXPENSE);
-        binding.btnTypeIncome.setChecked(selectedType == TransactionType.INCOME);
-        binding.btnTypeTransfer.setChecked(selectedType == TransactionType.TRANSFER);
-    }
-
-    private void renderCategoryUi() {
-        if (book == null) {
-            binding.tvResultCategoryValue.setText("");
-            binding.ivResultCategoryIcon.setImageResource(R.drawable.ic_category);
-            binding.scrollCategoryChips.setVisibility(View.GONE);
-            return;
-        }
-        Category cat = selectedCategoryId != null ? book.category(selectedCategoryId) : null;
-        if (cat != null) {
-            binding.tvResultCategoryValue.setText(cat.name);
-            CategoryIcons.paint(binding.ivResultCategoryIcon, cat);
-        } else {
-            selectedCategoryId = null;
-            binding.tvResultCategoryValue.setText("");
-            binding.ivResultCategoryIcon.setImageResource(R.drawable.ic_category);
-        }
-
-        // Hiển thị 3 chip danh mục gợi ý 1-chạm (hữu ích cả khi chưa nhận diện được danh mục)
-        renderCategoryAlternativeChips();
-    }
-
-    private void renderCategoryAlternativeChips() {
-        if (book == null || selectedType == TransactionType.TRANSFER) {
-            binding.scrollCategoryChips.setVisibility(View.GONE);
-            return;
-        }
-
-        List<Category> alts = new ArrayList<>();
-        for (Category c : book.categories()) {
-            if (c.type == selectedType && c.archivedAt == null && !c.id.equals(selectedCategoryId)) {
-                alts.add(c);
-                if (alts.size() >= 3) break;
-            }
-        }
-
-        if (alts.isEmpty()) {
-            binding.scrollCategoryChips.setVisibility(View.GONE);
-            return;
-        }
-
-        binding.scrollCategoryChips.setVisibility(View.VISIBLE);
-        setupCategoryChip(binding.chipCategory1, alts.size() > 0 ? alts.get(0) : null);
-        setupCategoryChip(binding.chipCategory2, alts.size() > 1 ? alts.get(1) : null);
-        setupCategoryChip(binding.chipCategory3, alts.size() > 2 ? alts.get(2) : null);
-    }
-
-    private void setupCategoryChip(TextView chipView, Category category) {
-        if (category == null) {
-            chipView.setVisibility(View.GONE);
-            return;
-        }
-        chipView.setVisibility(View.VISIBLE);
-        chipView.setText(category.name);
-        chipView.setOnClickListener(v -> {
-            selectedCategoryId = category.id;
-            renderCategoryUi();
-        });
-    }
-
-    private void renderWalletUi() {
-        if (book == null) return;
-        Wallet source = selectedWalletId != null ? book.wallet(selectedWalletId) : null;
-        binding.tvResultWalletValue.setText(source != null ? source.name : "");
-
-        Wallet dest = selectedDestinationWalletId != null ? book.wallet(selectedDestinationWalletId) : null;
-        binding.tvResultDestinationWalletValue.setText(dest != null ? dest.name : "");
     }
 
     private void checkPermissionAndStart() {
@@ -563,14 +205,11 @@ public class VoiceTransactionActivity extends FinanceActivity {
 
     private void startListening() {
         binding.layoutVoiceError.setVisibility(View.GONE);
-
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             launchSystemSpeechRecognizer();
             return;
         }
-
         stopListening();
-
         try {
             speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
         } catch (Exception e) {
@@ -583,123 +222,80 @@ public class VoiceTransactionActivity extends FinanceActivity {
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "vi-VN");
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "vi-VN");
         intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
-        intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
+        intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1 + MAX_ALTERNATIVES);
 
         speechRecognizer.setRecognitionListener(new RecognitionListener() {
             private boolean isUiDestroyed() {
                 return isFinishing() || isDestroyed() || binding == null;
             }
 
-            @Override
-            public void onReadyForSpeech(Bundle params) {
+            @Override public void onReadyForSpeech(Bundle params) {
                 if (isUiDestroyed()) return;
                 isListening = true;
-                if (isSupplementListening) {
-                    if (currentMissingField == MissingField.AMOUNT) {
-                        binding.tvVoiceStatus.setText(R.string.voice_supplement_listening_amount);
-                    } else if (currentMissingField == MissingField.NOTE) {
-                        binding.tvVoiceStatus.setText(R.string.voice_supplement_listening_note);
-                    } else if (currentMissingField == MissingField.DESTINATION_WALLET) {
-                        binding.tvVoiceStatus.setText(R.string.voice_supplement_listening_dest);
-                    } else {
-                        binding.tvVoiceStatus.setText(R.string.voice_state_listening);
-                    }
-                } else {
-                    binding.tvVoiceStatus.setText(R.string.voice_state_listening);
-                }
-                binding.pbVoiceLoading.setVisibility(View.GONE);
-                binding.ivMicIcon.setVisibility(View.VISIBLE);
+                binding.tvVoiceStatus.setText(R.string.voice_state_listening);
+                showIdleMic();
                 startPulseAnimation();
-                if (!isSupplementListening) {
-                    startRotatingHints();
-                }
+                startRotatingHints();
                 HapticHelper.tick(VoiceTransactionActivity.this);
             }
 
-            @Override
-            public void onBeginningOfSpeech() {
-                stopRotatingHints();
-            }
+            @Override public void onBeginningOfSpeech() { stopRotatingHints(); }
 
-            @Override
-            public void onRmsChanged(float rmsdB) {
+            @Override public void onRmsChanged(float rmsdB) {
                 if (isUiDestroyed()) return;
                 float scale = 1.0f + Math.max(0f, rmsdB / 12f);
                 binding.viewPulseRingInner.setScaleX(scale);
                 binding.viewPulseRingInner.setScaleY(scale);
             }
 
-            @Override
-            public void onBufferReceived(byte[] buffer) {}
+            @Override public void onBufferReceived(byte[] buffer) { }
 
-            @Override
-            public void onEndOfSpeech() {
+            @Override public void onEndOfSpeech() {
                 if (isUiDestroyed()) return;
                 isListening = false;
                 stopPulseAnimation();
                 stopRotatingHints();
                 binding.tvVoiceStatus.setText(R.string.voice_state_processing);
-                binding.pbVoiceLoading.setVisibility(View.VISIBLE);
-                binding.ivMicIcon.setVisibility(View.INVISIBLE);
+                showBusyMic();
                 HapticHelper.doubleTick(VoiceTransactionActivity.this);
             }
 
-            @Override
-            public void onError(int error) {
+            @Override public void onError(int error) {
                 if (isUiDestroyed()) return;
                 isListening = false;
                 stopPulseAnimation();
                 stopRotatingHints();
-                binding.pbVoiceLoading.setVisibility(View.GONE);
-                binding.ivMicIcon.setVisibility(View.VISIBLE);
-
+                showIdleMic();
                 consecutiveErrorCount++;
-                if (consecutiveErrorCount >= 2) {
-                    binding.btnSystemSpeechFromError.setVisibility(View.VISIBLE);
-                } else {
-                    binding.btnSystemSpeechFromError.setVisibility(View.GONE);
-                }
-
-                String errorMsg = getErrorMessage(error);
-                showErrorUi(errorMsg);
+                binding.btnSystemSpeechFromError.setVisibility(consecutiveErrorCount >= 2 ? View.VISIBLE : View.GONE);
+                showErrorUi(getErrorMessage(error));
             }
 
-            @Override
-            public void onResults(Bundle results) {
+            @Override public void onResults(Bundle results) {
                 if (isUiDestroyed()) return;
                 isListening = false;
                 stopPulseAnimation();
-                binding.pbVoiceLoading.setVisibility(View.GONE);
-                binding.ivMicIcon.setVisibility(View.VISIBLE);
-
+                showIdleMic();
                 ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                 if (matches != null && !matches.isEmpty()) {
                     consecutiveErrorCount = 0;
                     binding.btnSystemSpeechFromError.setVisibility(View.GONE);
-                    handleRecognitionSuccess(matches);
+                    analyze(matches);
                 } else {
                     consecutiveErrorCount++;
-                    if (consecutiveErrorCount >= 2) {
-                        binding.btnSystemSpeechFromError.setVisibility(View.VISIBLE);
-                    }
+                    if (consecutiveErrorCount >= 2) binding.btnSystemSpeechFromError.setVisibility(View.VISIBLE);
                     showErrorUi(getString(R.string.voice_error_no_match));
                 }
             }
 
-            @Override
-            public void onPartialResults(Bundle partialResults) {
+            @Override public void onPartialResults(Bundle partialResults) {
                 if (isUiDestroyed()) return;
                 ArrayList<String> partial = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                if (partial != null && !partial.isEmpty()) {
-                    binding.tvVoiceTranscript.setVisibility(View.VISIBLE);
-                    binding.tvVoiceTranscript.setText(String.format("\"%s\"", partial.get(0)));
-                }
+                if (partial != null && !partial.isEmpty()) showTranscript(partial.get(0));
             }
 
-            @Override
-            public void onEvent(int eventType, Bundle params) {}
+            @Override public void onEvent(int eventType, Bundle params) { }
         });
-
         speechRecognizer.startListening(intent);
     }
 
@@ -707,22 +303,83 @@ public class VoiceTransactionActivity extends FinanceActivity {
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "vi-VN");
-        String prompt = getString(R.string.voice_input_subtitle);
-        if (isSupplementListening) {
-            if (currentMissingField == MissingField.AMOUNT) {
-                prompt = getString(R.string.voice_supplement_listening_amount);
-            } else if (currentMissingField == MissingField.NOTE) {
-                prompt = getString(R.string.voice_supplement_listening_note);
-            } else if (currentMissingField == MissingField.DESTINATION_WALLET) {
-                prompt = getString(R.string.voice_supplement_listening_dest);
-            }
-        }
-        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, prompt);
+        intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1 + MAX_ALTERNATIVES);
+        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.voice_input_subtitle));
         try {
             systemSpeechLauncher.launch(intent);
         } catch (Exception e) {
             showErrorUi(getString(R.string.voice_error_not_available));
         }
+    }
+
+    /** Best result first, then up to three alternatives, each cut to the contract's 500 characters. */
+    static ArrayList<String> clean(List<String> matches) {
+        ArrayList<String> out = new ArrayList<>();
+        for (String match : matches) {
+            if (match == null || match.trim().isEmpty()) continue;
+            String text = match.trim();
+            if (text.length() > MAX_CHARS) text = text.substring(0, MAX_CHARS);
+            if (!out.contains(text)) out.add(text);
+            if (out.size() == 1 + MAX_ALTERNATIVES) break;
+        }
+        return out;
+    }
+
+    private void analyze(List<String> matches) {
+        candidates = clean(matches);
+        if (candidates.isEmpty()) { showErrorUi(getString(R.string.voice_error_no_match)); return; }
+        analyzing = true;
+        binding.layoutExamplePrompts.setVisibility(View.GONE);
+        binding.layoutVoiceError.setVisibility(View.GONE);
+        showTranscript(candidates.get(0));
+        binding.tvVoiceStatus.setText(R.string.ai_voice_analyzing);
+        showBusyMic();
+        request.cancel();
+        request = FintrackApplication.container(this).aiRepository().voice(candidates.get(0),
+                new ArrayList<>(candidates.subList(1, candidates.size())), this::onVoiceResult);
+    }
+
+    private void onVoiceResult(Resource<AiApiService.VoiceResponse> result) {
+        analyzing = false;
+        showIdleMic();
+        if (result.getStatus() == Resource.Status.SUCCESS) {
+            AiApiService.VoiceResponse body = result.getData();
+            if (body.draft != null) {
+                startActivity(AiDrafts.reviewIntent(this, body.draft));
+                finish();
+            } else {
+                // NOT_A_TRANSACTION: offer to speak again or type it in.
+                showErrorUi(getString(R.string.ai_voice_not_transaction));
+            }
+            return;
+        }
+        AppError error = result.getError();
+        Integer status = error.httpStatus;
+        if (status != null && status >= 500 || error.category == AppError.Category.NETWORK) {
+            // AI unavailable: a blank form with what the user said kept in the note (issue #35 §2).
+            openManualForm(transcript());
+            return;
+        }
+        showErrorUi(AiDrafts.errorText(this, error));
+    }
+
+    private String transcript() {
+        return candidates.isEmpty() ? null : candidates.get(0);
+    }
+
+    private void showTranscript(String text) {
+        binding.tvVoiceTranscript.setVisibility(View.VISIBLE);
+        binding.tvVoiceTranscript.setText(String.format("\"%s\"", text));
+    }
+
+    private void showIdleMic() {
+        binding.pbVoiceLoading.setVisibility(View.GONE);
+        binding.ivMicIcon.setVisibility(View.VISIBLE);
+    }
+
+    private void showBusyMic() {
+        binding.pbVoiceLoading.setVisibility(View.VISIBLE);
+        binding.ivMicIcon.setVisibility(View.INVISIBLE);
     }
 
     private void stopListening() {
@@ -733,7 +390,7 @@ public class VoiceTransactionActivity extends FinanceActivity {
             try {
                 speechRecognizer.cancel();
                 speechRecognizer.destroy();
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) { }
             speechRecognizer = null;
         }
     }
@@ -741,7 +398,6 @@ public class VoiceTransactionActivity extends FinanceActivity {
     private void startPulseAnimation() {
         binding.viewPulseRingOuter.setVisibility(View.VISIBLE);
         binding.viewPulseRingInner.setVisibility(View.VISIBLE);
-
         AlphaAnimation pulse = new AlphaAnimation(0.2f, 0.8f);
         pulse.setDuration(800);
         pulse.setRepeatMode(Animation.REVERSE);
@@ -753,278 +409,6 @@ public class VoiceTransactionActivity extends FinanceActivity {
         binding.viewPulseRingOuter.clearAnimation();
         binding.viewPulseRingOuter.setVisibility(View.INVISIBLE);
         binding.viewPulseRingInner.setVisibility(View.INVISIBLE);
-    }
-
-    private void handleRecognitionSuccess(String speechText) {
-        handleRecognitionSuccess(Collections.singletonList(speechText));
-    }
-
-    private void handleRecognitionSuccess(List<String> candidates) {
-        if (isSupplementListening && currentParsedResult != null) {
-            isSupplementListening = false;
-            VoiceTransactionParser.ParsedResult merged = VoiceTransactionParser.mergeSupplement(currentParsedResult, candidates);
-            currentParsedResult = merged;
-            selectedType = merged.type;
-            parsedAmount = merged.amount;
-            parsedNote = merged.note;
-            recognizedTranscript = merged.rawTranscript;
-            occurredAt = merged.occurredAt;
-
-            if (book != null && !merged.sourceWalletHint.isEmpty()) {
-                matchSourceWallet(merged.sourceWalletHint);
-            }
-            if (selectedType == TransactionType.TRANSFER && !merged.destinationWalletHint.isEmpty() && book != null) {
-                matchDestinationWallet(merged.destinationWalletHint);
-            }
-
-            // Tự động dự đoán lại danh mục nếu ghi chú thay đổi
-            if (selectedType != TransactionType.TRANSFER && book != null) {
-                Category predicted = VoiceCategoryPredictor.predictCategory(
-                        book.categories(), selectedType, parsedNote, recognizedTranscript);
-                if (predicted != null) {
-                    selectedCategoryId = predicted.id;
-                }
-            }
-
-            Toast.makeText(this, R.string.voice_supplement_success_toast, Toast.LENGTH_SHORT).show();
-            HapticHelper.success(this);
-        } else if (!BuildConfig.USE_MOCK && candidates != null && !candidates.isEmpty()) {
-            isSupplementListening = false;
-            String primary = candidates.get(0);
-            List<String> alts = candidates.size() > 1 ? candidates.subList(1, candidates.size()) : Collections.emptyList();
-            binding.tvVoiceStatus.setText(R.string.voice_state_processing);
-            binding.pbVoiceLoading.setVisibility(View.VISIBLE);
-            FintrackApplication.container(this).executors().io().execute(() -> {
-                AiTransactionDraft remoteDraft = null;
-                try {
-                    retrofit2.Response<VoiceExtractResponse> response = FintrackApplication.container(this)
-                            .aiApi()
-                            .extractVoice(UUID.randomUUID().toString(), new VoiceExtractRequest(primary, alts))
-                            .execute();
-                    if (response.isSuccessful() && response.body() != null) {
-                        remoteDraft = response.body().draft;
-                    }
-                } catch (Exception ignored) {
-                }
-                final AiTransactionDraft resolved = remoteDraft;
-                FintrackApplication.container(this).executors().main().execute(() -> {
-                    if (isFinishing() || isDestroyed() || binding == null) return;
-                    binding.pbVoiceLoading.setVisibility(View.GONE);
-                    if (resolved != null) {
-                        applyRemoteVoiceDraft(primary, resolved);
-                    } else {
-                        applyLocalVoiceCandidates(candidates);
-                    }
-                    presentRecognitionResult();
-                });
-            });
-            return;
-        } else {
-            isSupplementListening = false;
-            applyLocalVoiceCandidates(candidates);
-        }
-
-        presentRecognitionResult();
-    }
-
-    private void applyLocalVoiceCandidates(List<String> candidates) {
-        currentParsedResult = VoiceTransactionParser.parseBest(candidates);
-        selectedType = currentParsedResult.type;
-        parsedAmount = currentParsedResult.amount;
-        parsedNote = currentParsedResult.note;
-        recognizedTranscript = currentParsedResult.rawTranscript;
-        occurredAt = currentParsedResult.occurredAt;
-
-        if (book != null && !currentParsedResult.sourceWalletHint.isEmpty()) {
-            matchSourceWallet(currentParsedResult.sourceWalletHint);
-        }
-        if (selectedType == TransactionType.TRANSFER && !currentParsedResult.destinationWalletHint.isEmpty() && book != null) {
-            matchDestinationWallet(currentParsedResult.destinationWalletHint);
-        }
-        if (selectedType != TransactionType.TRANSFER && book != null) {
-            Category predicted = VoiceCategoryPredictor.predictCategory(
-                    book.categories(), selectedType, parsedNote, recognizedTranscript);
-            selectedCategoryId = predicted != null ? predicted.id : null;
-        } else {
-            selectedCategoryId = null;
-        }
-    }
-
-    private void applyRemoteVoiceDraft(String primaryTranscript, AiTransactionDraft draft) {
-        selectedType = AiDraftMapper.parseType(draft.type);
-        parsedAmount = draft.amountMinor != null && draft.amountMinor > 0 ? draft.amountMinor : 0L;
-        parsedNote = draft.note != null && !draft.note.trim().isEmpty()
-                ? draft.note.trim()
-                : (draft.payee != null ? draft.payee.trim() : "");
-        recognizedTranscript = primaryTranscript != null ? primaryTranscript : "";
-        long parsedMillis = AiDraftMapper.parseInstantMillis(draft.occurredAt);
-        occurredAt = parsedMillis > 0 ? parsedMillis : System.currentTimeMillis();
-
-        String sourceHint = draft.hints != null && draft.hints.wallet != null ? draft.hints.wallet : "";
-        String destHint = draft.hints != null && draft.hints.destinationWallet != null ? draft.hints.destinationWallet : "";
-        currentParsedResult = new VoiceTransactionParser.ParsedResult(
-                selectedType, parsedAmount, parsedNote, recognizedTranscript, destHint, sourceHint, occurredAt);
-
-        if (book != null) {
-            if (draft.walletId != null && book.wallet(draft.walletId) != null) {
-                selectedWalletId = draft.walletId;
-            } else if (!sourceHint.isEmpty()) {
-                matchSourceWallet(sourceHint);
-            }
-            if (selectedType == TransactionType.TRANSFER) {
-                if (draft.destinationWalletId != null && book.wallet(draft.destinationWalletId) != null) {
-                    selectedDestinationWalletId = draft.destinationWalletId;
-                } else if (!destHint.isEmpty()) {
-                    matchDestinationWallet(destHint);
-                }
-            }
-            if (selectedType != TransactionType.TRANSFER) {
-                if (draft.categoryId != null && book.category(draft.categoryId) != null) {
-                    selectedCategoryId = draft.categoryId;
-                } else {
-                    Category predicted = VoiceCategoryPredictor.predictCategory(
-                            book.categories(), selectedType, parsedNote, recognizedTranscript);
-                    selectedCategoryId = predicted != null ? predicted.id : null;
-                }
-            } else {
-                selectedCategoryId = null;
-            }
-        }
-    }
-
-    private void presentRecognitionResult() {
-        isResultShowing = true;
-        binding.layoutVoiceError.setVisibility(View.GONE);
-        binding.layoutExamplePrompts.setVisibility(View.GONE);
-        stopRotatingHints();
-        binding.tvVoiceTranscript.setVisibility(View.VISIBLE);
-        binding.tvVoiceTranscript.setText(String.format("\"%s\"", recognizedTranscript));
-
-        binding.etResultAmount.setText(parsedAmount > 0 ? String.valueOf(parsedAmount) : "");
-        binding.etResultNote.setText(parsedNote);
-
-        binding.cardRecognitionResult.setVisibility(View.VISIBLE);
-        binding.tvVoiceStatus.setText(R.string.voice_result_title);
-        render();
-
-        updateConversationalPrompt();
-    }
-
-    private void matchDestinationWallet(String hint) {
-        if (book == null || hint == null || hint.isEmpty()) return;
-        String hintNorm = hint.toLowerCase(Locale.ROOT);
-        for (Wallet w : book.wallets()) {
-            if (w.archivedAt == null && w.name != null && w.name.toLowerCase(Locale.ROOT).contains(hintNorm)) {
-                selectedDestinationWalletId = w.id;
-                break;
-            }
-        }
-    }
-
-    private void updateConversationalPrompt() {
-        if (binding == null) return;
-
-        if (parsedAmount <= 0) {
-            currentMissingField = MissingField.AMOUNT;
-            binding.layoutConversationalPrompt.setVisibility(View.VISIBLE);
-            String question;
-            if (selectedType == TransactionType.EXPENSE) {
-                question = getString(R.string.voice_conversational_question_amount_expense,
-                        parsedNote != null && !parsedNote.isEmpty() ? parsedNote : getString(R.string.voice_input_title));
-            } else if (selectedType == TransactionType.INCOME) {
-                question = getString(R.string.voice_conversational_question_amount_income,
-                        parsedNote != null && !parsedNote.isEmpty() ? parsedNote : getString(R.string.voice_input_title));
-            } else {
-                question = getString(R.string.voice_conversational_question_amount_transfer);
-            }
-            binding.tvConversationalQuestion.setText(question);
-            binding.tvConversationalHint.setText(R.string.voice_conversational_hint_amount);
-            binding.btnSpeakSupplement.setText(R.string.voice_action_speak_amount);
-
-            binding.layoutAmountAdjustment.setVisibility(View.GONE);
-            binding.layoutAmountPresets.setVisibility(View.VISIBLE);
-            binding.tvAmountMissingNotice.setVisibility(View.VISIBLE);
-
-            binding.etResultAmount.requestFocus();
-            binding.etResultAmount.postDelayed(() -> {
-                InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-                if (imm != null) {
-                    imm.showSoftInput(binding.etResultAmount, InputMethodManager.SHOW_IMPLICIT);
-                }
-            }, 200);
-            return;
-        }
-
-        if (VoiceTransactionParser.isGenericNote(parsedNote) && selectedType != TransactionType.TRANSFER) {
-            currentMissingField = MissingField.NOTE;
-            binding.layoutConversationalPrompt.setVisibility(View.VISIBLE);
-            String question;
-            if (selectedType == TransactionType.INCOME) {
-                question = getString(R.string.voice_conversational_question_note_income, FinanceUi.money(parsedAmount));
-            } else {
-                question = getString(R.string.voice_conversational_question_note_expense, FinanceUi.money(parsedAmount));
-            }
-            binding.tvConversationalQuestion.setText(question);
-            binding.tvConversationalHint.setText(R.string.voice_conversational_hint_note);
-            binding.btnSpeakSupplement.setText(R.string.voice_action_speak_note);
-
-            binding.layoutAmountPresets.setVisibility(View.GONE);
-            binding.tvAmountMissingNotice.setVisibility(View.GONE);
-            binding.layoutAmountAdjustment.setVisibility(View.VISIBLE);
-            return;
-        }
-
-        if (selectedType == TransactionType.TRANSFER && (selectedDestinationWalletId == null ||
-                (selectedWalletId != null && selectedWalletId.equals(selectedDestinationWalletId)))) {
-            currentMissingField = MissingField.DESTINATION_WALLET;
-            binding.layoutConversationalPrompt.setVisibility(View.VISIBLE);
-            binding.tvConversationalQuestion.setText(getString(R.string.voice_conversational_question_dest_wallet, FinanceUi.money(parsedAmount)));
-            binding.tvConversationalHint.setText(R.string.voice_conversational_hint_dest_wallet);
-            binding.btnSpeakSupplement.setText(R.string.voice_action_speak_dest_wallet);
-
-            binding.layoutAmountPresets.setVisibility(View.GONE);
-            binding.tvAmountMissingNotice.setVisibility(View.GONE);
-            binding.layoutAmountAdjustment.setVisibility(View.VISIBLE);
-            return;
-        }
-
-        // Đầy đủ thông tin
-        currentMissingField = MissingField.NONE;
-        binding.layoutConversationalPrompt.setVisibility(View.GONE);
-        binding.layoutAmountPresets.setVisibility(View.GONE);
-        binding.tvAmountMissingNotice.setVisibility(View.GONE);
-        binding.layoutAmountAdjustment.setVisibility(View.VISIBLE);
-    }
-
-    private void matchSourceWallet(String hint) {
-        if (book == null || hint == null || hint.isEmpty()) return;
-        String hintNorm = hint.toLowerCase(Locale.ROOT);
-
-        for (Wallet w : book.wallets()) {
-            if (w.archivedAt != null) continue;
-            String nameNorm = w.name != null ? w.name.toLowerCase(Locale.ROOT) : "";
-
-            if (hintNorm.equals("thẻ") && (nameNorm.contains("thẻ") || nameNorm.contains("card") || nameNorm.contains("visa") || nameNorm.contains("tín dụng"))) {
-                selectedWalletId = w.id;
-                return;
-            }
-            if (hintNorm.equals("momo") && nameNorm.contains("momo")) {
-                selectedWalletId = w.id;
-                return;
-            }
-            if (hintNorm.equals("tiền mặt") && (nameNorm.contains("tiền mặt") || w.walletType == WalletType.CASH)) {
-                selectedWalletId = w.id;
-                return;
-            }
-            if (hintNorm.equals("ngân hàng") && (w.walletType == WalletType.BANK || nameNorm.contains("vcb") || nameNorm.contains("vietcombank") || nameNorm.contains("bank"))) {
-                selectedWalletId = w.id;
-                return;
-            }
-            if (nameNorm.contains(hintNorm)) {
-                selectedWalletId = w.id;
-                return;
-            }
-        }
     }
 
     private void showErrorUi(String message) {
@@ -1040,177 +424,16 @@ public class VoiceTransactionActivity extends FinanceActivity {
                 return getString(R.string.voice_error_network);
             case SpeechRecognizer.ERROR_AUDIO:
                 return getString(R.string.voice_error_audio);
-            case SpeechRecognizer.ERROR_NO_MATCH:
-            case SpeechRecognizer.ERROR_SPEECH_TIMEOUT:
             default:
                 return getString(R.string.voice_error_no_match);
         }
     }
 
-    private void saveTransactionDirectly() {
-        if (model.saveLoading() || isSaving || lastSavedTransaction != null) return;
-
-        long amount = readCurrentAmount();
-        if (amount <= 0) {
-            Toast.makeText(this, R.string.voice_amount_required, Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        if (selectedWalletId == null) {
-            Toast.makeText(this, R.string.voice_wallet_required, Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        if (selectedType != TransactionType.TRANSFER && (selectedCategoryId == null || selectedCategoryId.isEmpty())) {
-            Toast.makeText(this, R.string.finance_category_empty, Toast.LENGTH_SHORT).show();
-            FinanceUi.category(this, selectedType, catId -> {
-                selectedCategoryId = catId;
-                renderCategoryUi();
-            });
-            return;
-        }
-
-        if (selectedType == TransactionType.TRANSFER) {
-            if (selectedDestinationWalletId == null) {
-                Toast.makeText(this, R.string.voice_destination_wallet_required, Toast.LENGTH_SHORT).show();
-                chooseDestinationWallet();
-                return;
-            }
-            if (selectedDestinationWalletId.equals(selectedWalletId)) {
-                Toast.makeText(this, R.string.voice_destination_same_error, Toast.LENGTH_SHORT).show();
-                chooseDestinationWallet();
-                return;
-            }
-        }
-
-        String note = binding.etResultNote.getText().toString().trim();
-        if (note.isEmpty()) {
-            note = selectedType == TransactionType.INCOME ? getString(R.string.category_income)
-                    : selectedType == TransactionType.TRANSFER ? getString(R.string.transaction_type_transfer)
-                    : getString(R.string.category_expense);
-        }
-
-        String catId = selectedType == TransactionType.TRANSFER ? null : selectedCategoryId;
-
-        Transaction transaction = new Transaction(
-                UUID.randomUUID().toString(),
-                selectedType,
-                amount,
-                catId,
-                selectedWalletId,
-                selectedType == TransactionType.TRANSFER ? selectedDestinationWalletId : null,
-                occurredAt,
-                note,
-                null // voice gives no payee; copying the note here duplicated it
-        ).withClientRequestId(requestId);
-
-        isSaving = true;
-        binding.btnConfirmTransaction.setEnabled(false);
-        pendingTransaction = transaction;
-        model.change(FinanceAction.transaction(transaction, false), true);
-    }
-
-    @Override
-    protected CharSequence failure(com.example.fintrack.app.finance.ui.FinanceViewModel.Command command) {
-        isSaving = false;
-        isUndoing = false;
-        pendingTransaction = null;
-        if (command.failure != null && "TRANSACTION_REPLAY_VOIDED".equals(command.failure.code)) {
-            requestId = UUID.randomUUID().toString();
-        }
-        if (binding != null) {
-            binding.btnConfirmTransaction.setEnabled(true);
-        }
-        return super.failure(command);
-    }
-
-    @Override
-    protected void completed() {
-        if (isUndoing) {
-            isUndoing = false;
-            lastSavedTransaction = null;
-            requestId = UUID.randomUUID().toString();
-            Toast.makeText(this, R.string.voice_undo_success, Toast.LENGTH_SHORT).show();
-            binding.cardRecognitionResult.setVisibility(View.VISIBLE);
-            binding.btnConfirmTransaction.setEnabled(true);
-            return;
-        }
-
-        isSaving = false;
-        if (pendingTransaction != null) {
-            lastSavedTransaction = pendingTransaction;
-            pendingTransaction = null;
-            showUndoSnackbarAndFinish();
-        } else {
-            super.completed();
-        }
-    }
-
-    private void showUndoSnackbarAndFinish() {
-        HapticHelper.success(this);
-        binding.btnConfirmTransaction.setEnabled(false);
-        String msg = getString(R.string.voice_saved_success_format,
-                lastSavedTransaction.note, FinanceUi.money(lastSavedTransaction.amount));
-        if (undoSnackbar != null) {
-            undoSnackbar.dismiss();
-        }
-        undoSnackbar = Snackbar.make(binding.getRoot(), msg, 5000);
-        undoSnackbar.setAction(R.string.voice_action_undo, v -> undoLastTransaction());
-        undoSnackbar.addCallback(new Snackbar.Callback() {
-            @Override
-            public void onDismissed(Snackbar transientBottomBar, int event) {
-                if (undoSnackbar != transientBottomBar) return;
-                undoSnackbar = null;
-                if (event != DISMISS_EVENT_ACTION && !isUndoing && !isFinishing() && !isDestroyed()) {
-                    setResult(RESULT_OK);
-                    finish();
-                }
-            }
-        });
-        undoSnackbar.show();
-    }
-
-    private void undoLastTransaction() {
-        if (lastSavedTransaction == null || isUndoing) return;
-        isUndoing = true;
-        model.change(FinanceAction.deleteTransaction(lastSavedTransaction.id), true);
-    }
-
-    private void openEditInForm() {
-        long amount = readCurrentAmount();
-        String note = binding.etResultNote.getText().toString().trim();
-        openManualForm(note, amount);
-    }
-
-    private void openManualForm(String note, long amount) {
+    private void openManualForm(String note) {
         Intent intent = new Intent(this, TransactionFormActivity.class);
-        if (amount > 0) {
-            intent.putExtra(TransactionFormActivity.EXTRA_AMOUNT, amount);
-            intent.putExtra(TransactionFormActivity.EXTRA_PREFILL_AMOUNT_MINOR, amount);
-        }
-        intent.putExtra(TransactionFormActivity.EXTRA_PREFILL_TYPE, selectedType.name());
-        if (note != null && !note.isEmpty()) {
-            intent.putExtra(TransactionFormActivity.EXTRA_NOTE, note);
-        }
-        if (selectedWalletId != null) {
-            intent.putExtra(TransactionFormActivity.EXTRA_PREFILL_WALLET_ID, selectedWalletId);
-        }
-        if (selectedType == TransactionType.TRANSFER && selectedDestinationWalletId != null) {
-            intent.putExtra(TransactionFormActivity.EXTRA_PREFILL_DESTINATION_WALLET_ID, selectedDestinationWalletId);
-        }
-        if (selectedType != TransactionType.TRANSFER && selectedCategoryId != null) {
-            intent.putExtra(TransactionFormActivity.EXTRA_PREFILL_CATEGORY_ID, selectedCategoryId);
-        }
+        if (note != null) intent.putExtra(TransactionFormActivity.EXTRA_NOTE, note);
         startActivity(intent);
         finish();
-    }
-
-    @Override
-    protected void loading(boolean loading) {
-        FinanceUi.progress(binding.btnConfirmTransaction, loading);
-        binding.btnConfirmTransaction.setEnabled(!loading && !isSaving && lastSavedTransaction == null);
-        binding.btnEditMore.setEnabled(!loading);
-        binding.btnRetryVoice.setEnabled(!loading);
     }
 
     @Override
@@ -1223,27 +446,16 @@ public class VoiceTransactionActivity extends FinanceActivity {
     @Override
     protected void onSaveInstanceState(@NonNull Bundle out) {
         super.onSaveInstanceState(out);
-        out.putString(STATE_TYPE, selectedType.name());
-        out.putString(STATE_WALLET, selectedWalletId);
-        out.putString(STATE_DESTINATION, selectedDestinationWalletId);
-        out.putString(STATE_CATEGORY, selectedCategoryId);
-        out.putLong(STATE_AMOUNT, parsedAmount);
-        out.putString(STATE_NOTE, parsedNote);
-        out.putString(STATE_TRANSCRIPT, recognizedTranscript);
-        out.putBoolean(STATE_RESULT_SHOWING, isResultShowing);
-        out.putLong(STATE_OCCURRED_AT, occurredAt);
-        out.putString(STATE_REQUEST_ID, requestId);
+        out.putString(STATE_TRANSCRIPT, transcript());
+        out.putStringArrayList(STATE_CANDIDATES, candidates);
+        out.putBoolean(STATE_ANALYZING, analyzing);
     }
 
     @Override
     protected void onDestroy() {
         stopListening();
         stopRotatingHints();
-        if (undoSnackbar != null) {
-            Snackbar sb = undoSnackbar;
-            undoSnackbar = null;
-            sb.dismiss();
-        }
+        request.cancel();
         super.onDestroy();
     }
 }

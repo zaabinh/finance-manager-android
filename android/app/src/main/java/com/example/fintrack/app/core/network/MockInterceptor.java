@@ -81,6 +81,13 @@ public class MockInterceptor implements Interceptor {
             Thread.currentThread().interrupt();
         }
 
+        // shortcut: the mock flavor has no AI; screens show the "AI unavailable" path. Use dev + local compose to try AI.
+        if (path.contains("/api/v1/ai/")) {
+            return new Response.Builder().code(503).message("Service Unavailable").request(chain.request())
+                    .protocol(Protocol.HTTP_1_1).addHeader("content-type", MEDIA_TYPE_JSON.toString())
+                    .body(ResponseBody.create("{\"status\":503,\"errorCode\":\"AI_UNAVAILABLE\"}", MEDIA_TYPE_JSON)).build();
+        }
+
         // Lấy đoạn JSON mẫu tương ứng với đường dẫn API
         String jsonResponse = path.endsWith("/users/me/notification-settings")
                 ? handleNotificationSettings(chain.request())

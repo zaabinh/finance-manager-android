@@ -1,5 +1,6 @@
 package com.example.fintrack.app.chatbot.data;
 
+import com.example.fintrack.app.ai.remote.TransactionDraft;
 import com.example.fintrack.app.chatbot.domain.ChatMessage;
 
 import org.junit.Before;
@@ -10,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -140,5 +142,71 @@ public class ChatbotRepositoryTest {
         });
         assertNotNull(receivedErr[0]);
         assertEquals(1, errorRepo.getMessages().size());
+    }
+
+    @Test
+    public void markDraftSaved_survivesReload_andOnlyUpdatesCurrentAccount() {
+        ChatbotRepository alice = new ChatbotRepository(storage, "alice");
+        ChatbotRepository bob = new ChatbotRepository(storage, "bob");
+        ChatMessage review = reviewMessage();
+        alice.addMessage(review);
+        bob.addMessage(review);
+
+        ChatMessage saved = alice.markDraftSaved(review.id, "Saved");
+
+        assertNotNull(saved);
+        assertTrue(saved.action.saved);
+        assertFalse(review.action.saved);
+        ChatMessage restored = new ChatbotRepository(storage, "alice").getMessages().get(1);
+        assertEquals(review.id, restored.id);
+        assertEquals(review.content, restored.content);
+        assertEquals(review.timestamp, restored.timestamp);
+        assertEquals("Saved", restored.action.label);
+        assertTrue(restored.action.saved);
+        assertEquals(Long.valueOf(1234), restored.action.draft.amountMinor);
+        assertEquals("CHAT", restored.action.draft.source);
+        assertEquals("walletId", restored.action.draft.missingFields.get(0));
+        assertEquals("categoryId", restored.action.draft.uncertainFields.get(0));
+        ChatMessage otherAccount = new ChatbotRepository(storage, "bob").getMessages().get(1);
+        assertEquals(review.id, otherAccount.id);
+        assertFalse(otherAccount.action.saved);
+        assertEquals("Review draft", otherAccount.action.label);
+    }
+
+    @Test
+    public void replyFailure_preservesExistingDraftForReview() {
+        ChatbotRepository account = new ChatbotRepository(storage, "alice", (msg, book, cb) -> {
+            cb.onError(new RuntimeException("Backend timeout"));
+            return () -> {};
+        });
+        ChatMessage review = reviewMessage();
+        account.addMessage(review);
+        final Throwable[] received = new Throwable[1];
+
+        account.requestReply("Try again", null, new ChatbotRepository.ReplyCallback() {
+            @Override public void onSuccess(ChatMessage reply) {}
+            @Override public void onError(Throwable error) { received[0] = error; }
+        });
+
+        assertNotNull(received[0]);
+        List<ChatMessage> restored = new ChatbotRepository(storage, "alice").getMessages();
+        assertEquals(2, restored.size());
+        assertEquals(review.id, restored.get(1).id);
+        assertFalse(restored.get(1).action.saved);
+        assertEquals("Review draft", restored.get(1).action.label);
+        assertNotNull(restored.get(1).action.draft);
+        assertEquals(Long.valueOf(1234), restored.get(1).action.draft.amountMinor);
+    }
+
+    private static ChatMessage reviewMessage() {
+        TransactionDraft draft = new TransactionDraft();
+        draft.type = "EXPENSE";
+        draft.amountMinor = 1234L;
+        draft.currency = "VND";
+        draft.source = "CHAT";
+        draft.note = "Synthetic purchase";
+        draft.missingFields = java.util.Collections.singletonList("walletId");
+        draft.uncertainFields = java.util.Collections.singletonList("categoryId");
+        return ChatMessage.botMessage("Check this draft", ChatMessage.ChatAction.reviewDraft("Review draft", draft), null);
     }
 }

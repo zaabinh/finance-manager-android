@@ -48,10 +48,7 @@ public final class AppViewModelFactory implements ViewModelProvider.Factory {
         if (modelClass == TransactionListViewModel.class)
             return (T) new TransactionListViewModel(container.sessionStore(), container::financeRepository, container.executors());
         if (modelClass == TransactionReceiptViewModel.class)
-            return (T) new TransactionReceiptViewModel(
-                    container.appContext(),
-                    container.executors(),
-                    com.example.fintrack.BuildConfig.USE_MOCK ? null : container.aiApi());
+            return (T) new TransactionReceiptViewModel(container.appContext().getContentResolver(), container.aiRepository(), container.executors());
         throw new IllegalArgumentException("Unknown ViewModel: " + modelClass.getName());
     }
 }

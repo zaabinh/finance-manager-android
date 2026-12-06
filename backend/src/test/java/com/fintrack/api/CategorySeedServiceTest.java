@@ -13,20 +13,23 @@ class CategorySeedServiceTest {
     @Test void markerPreventsReseedingEvenWhenAllCategoriesAreArchived() {
         when(jdbc.queryForObject(contains("FOR UPDATE"),eq(Boolean.class),eq(owner))).thenReturn(true);
         new CategorySeedService(jdbc).initialize(owner);
-        verify(jdbc,never()).update(contains("INSERT INTO fintrack.categories"),any(),any(),any(),any(),any());
+        verify(jdbc,never()).update(contains("INSERT INTO fintrack.categories"),eq(owner));
         verify(jdbc,never()).queryForObject(contains("EXISTS"),eq(Boolean.class),eq(owner));
     }
     @Test void existingUserCategoriesArePreserved() {
         when(jdbc.queryForObject(contains("FOR UPDATE"),eq(Boolean.class),eq(owner))).thenReturn(false);
         when(jdbc.queryForObject(contains("EXISTS"),eq(Boolean.class),eq(owner))).thenReturn(true);
         new CategorySeedService(jdbc).initialize(owner);
-        verify(jdbc,never()).update(contains("INSERT INTO fintrack.categories"),any(),any(),any(),any(),any());
+        verify(jdbc,never()).update(contains("INSERT INTO fintrack.categories"),eq(owner));
         verify(jdbc).update(contains("SET categories_initialized=true"),eq(owner));
     }
-    @Test void genuinelyNewUserReceivesEightOwnedSeeds() {
+    @Test void newUserReceivesActiveDefaultCategories() {
         when(jdbc.queryForObject(anyString(),eq(Boolean.class),eq(owner))).thenReturn(false);
         new CategorySeedService(jdbc).initialize(owner);
-        verify(jdbc,times(8)).update(contains("INSERT INTO fintrack.categories"),eq(owner),anyString(),anyString(),anyString(),anyInt());
+        verify(jdbc).update(argThat(sql ->
+        sql.contains("INSERT INTO fintrack.categories")
+        && sql.contains("FROM fintrack.default_categories")
+        && sql.contains("WHERE archived_at IS NULL")),eq(owner));
         verify(jdbc).update(contains("SET categories_initialized=true"),eq(owner));
     }
 }

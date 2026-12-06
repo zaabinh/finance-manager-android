@@ -28,7 +28,7 @@ public final class HttpErrorParser {
                     }
                     String code = string(object, "errorCode");
                     return new AppError(AppError.Category.HTTP, response.code(), code == null ? "LOCAL_HTTP" : code,
-                            fields, exactLong(object.get("shortfallMinor")), null);
+                            fields, exactLong(object.get("shortfallMinor")), null, retryAfter(response));
                 }
             }
         } catch (IOException | RuntimeException error) {
@@ -40,6 +40,13 @@ public final class HttpErrorParser {
         return AppError.local(error instanceof IOException ? AppError.Category.NETWORK : AppError.Category.UNEXPECTED,
                 error instanceof SocketTimeoutException ? "LOCAL_TIMEOUT" : error instanceof IOException
                         ? "LOCAL_NETWORK" : "LOCAL_UNEXPECTED", error);
+    }
+    /** Delta-seconds form only (what the backend sends); an HTTP-date is ignored. */
+    static Long retryAfter(Response<?> response) {
+        String value = response.headers().get("Retry-After");
+        if (value == null) return null;
+        try { long seconds = Long.parseLong(value.trim()); return seconds >= 0 ? seconds : null; }
+        catch (NumberFormatException ignored) { return null; }
     }
     private static String string(JsonObject object, String key) {
         JsonElement value = object.get(key);

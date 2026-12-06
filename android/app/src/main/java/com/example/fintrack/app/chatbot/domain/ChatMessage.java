@@ -1,5 +1,6 @@
 package com.example.fintrack.app.chatbot.domain;
 
+import com.example.fintrack.app.ai.remote.TransactionDraft;
 import com.example.fintrack.app.finance.domain.TransactionType;
 
 import java.util.ArrayList;
@@ -32,8 +33,19 @@ public class ChatMessage {
         public final TransactionType transactionType;
         public final String note;
         public final String categoryName;
+        /** AI draft behind a CREATE_TRANSACTION card (null on cards from older app versions). */
+        public final TransactionDraft draft;
+        /** The user saved this draft from the review form; the card then reads "Đã lưu". */
+        public final boolean saved;
 
         public ChatAction(ActionType type, String label, long amount, TransactionType transactionType, String note, String categoryName) {
+            this(type, label, amount, transactionType, note, categoryName, null, false);
+        }
+
+        private ChatAction(ActionType type, String label, long amount, TransactionType transactionType, String note, String categoryName,
+                           TransactionDraft draft, boolean saved) {
+            this.draft = draft;
+            this.saved = saved;
             this.type = type;
             this.label = label != null ? label : "";
             this.amount = amount;
@@ -46,6 +58,16 @@ public class ChatMessage {
             String label = (type == TransactionType.INCOME ? "Lưu thu nhập: " : "Lưu chi tiêu: ")
                     + String.format("%,d đ", amount).replace(',', '.');
             return new ChatAction(ActionType.CREATE_TRANSACTION, label, amount, type, note, categoryName);
+        }
+
+        /** REVIEW_DRAFT from the backend: only opens the review form, never saves from the chat. */
+        public static ChatAction reviewDraft(String label, TransactionDraft draft) {
+            return new ChatAction(ActionType.CREATE_TRANSACTION, label, draft.amountMinor == null ? 0 : draft.amountMinor,
+                    null, draft.note, null, draft, false);
+        }
+
+        public ChatAction asSaved(String savedLabel) {
+            return new ChatAction(type, savedLabel, amount, transactionType, note, categoryName, draft, true);
         }
 
         public static ChatAction viewBudget() {
@@ -71,6 +93,10 @@ public class ChatMessage {
         this.timestamp = timestamp > 0 ? timestamp : System.currentTimeMillis();
         this.action = action;
         this.promptSuggestions = promptSuggestions != null ? Collections.unmodifiableList(promptSuggestions) : Collections.emptyList();
+    }
+
+    public ChatMessage withAction(ChatAction value) {
+        return new ChatMessage(id, sender, content, timestamp, value, promptSuggestions);
     }
 
     public static ChatMessage userMessage(String text) {

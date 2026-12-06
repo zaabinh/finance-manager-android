@@ -70,6 +70,35 @@ public class FinanceFlowTest {
         assertEquals(125_000, store.read().transaction("demo-expense").amount);
         assertEquals(before + 30_000, store.read().spent(store.read().budget("demo-budget")));
     }
+    @Test public void aiDraftWithoutWalletStaysUnresolvedAfterRotationAndCannotSave() throws Exception {
+        com.example.fintrack.app.ai.remote.TransactionDraft draft = new com.example.fintrack.app.ai.remote.TransactionDraft();
+        draft.type = "EXPENSE";
+        draft.amountMinor = 10000L;
+        draft.categoryId = "food";
+        draft.missingFields = java.util.Collections.singletonList("walletId");
+        draft.uncertainFields = java.util.Collections.emptyList();
+        MockFinanceStore store = new MockFinanceStore(context, owner);
+        int before = store.read().snapshot().transactions.size();
+        try (ActivityScenario<TransactionFormActivity> scenario = ActivityScenario.launch(
+                com.example.fintrack.app.ai.ui.AiDrafts.reviewIntent(context, draft))) {
+            drain();
+            onView(withId(R.id.tvWalletValue)).check(matches(withText("")));
+            scenario.recreate(); drain();
+            onView(withId(R.id.tvWalletValue)).check(matches(withText("")));
+            onView(withId(R.id.btnSaveTransaction)).perform(click()); drain();
+            onView(withId(R.id.feedbackFormError)).check(matches(isDisplayed()));
+            assertEquals(before, store.read().snapshot().transactions.size());
+        }
+    }
+    @Test public void manualEntryStillDefaultsToTheCashWallet() throws Exception {
+        try (ActivityScenario<TransactionFormActivity> scenario = ActivityScenario.launch(TransactionFormActivity.class)) {
+            drain();
+            FinanceBook book = new MockFinanceStore(context, owner).read();
+            String expected = book.wallet("demo-cash").name + " \u00b7 "
+                    + com.example.fintrack.app.finance.ui.FinanceUi.money(book.balance("demo-cash"));
+            onView(withId(R.id.tvWalletValue)).check(matches(withText(expected)));
+        }
+    }
     @Test public void reportMonthSurvivesBudgetListRotationAndCreateNavigation() throws Exception {
         String month = "2025-01";
         String label = com.example.fintrack.app.finance.ui.FinanceUi.monthLabel(context, month).toString();
