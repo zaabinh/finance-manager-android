@@ -5,10 +5,10 @@ import android.content.Context;
 import androidx.annotation.Nullable;
 
 import com.example.fintrack.BuildConfig;
+import com.example.fintrack.app.analytics.remote.AnalyticsApiService;
+import com.example.fintrack.app.analytics.repository.AnalyticsRepository;
 import com.example.fintrack.app.ai.data.RemoteAiAssistantBackend;
 import com.example.fintrack.app.ai.remote.AiApiService;
-import com.example.fintrack.app.analytics.provider.AnalyticsDataProvider;
-import com.example.fintrack.app.analytics.provider.AnalyticsProvider;
 import com.example.fintrack.app.auth.remote.AuthApiService;
 import com.example.fintrack.app.auth.repository.AuthRepository;
 import com.example.fintrack.app.budget.remote.BudgetApiService;
@@ -63,10 +63,10 @@ public class AppContainer {
     private AuthRepository authRepository;
     private UserRepository userRepository;
     private DashboardRepository dashboardRepository;
+    private AnalyticsRepository analyticsRepository;
     private NotificationRepository notificationRepository;
     private SessionSnapshot financeOrigin;
     private FinanceRepository financeRepository;
-    private AnalyticsProvider analyticsProvider;
     private NotificationProvider notificationProvider;
 
     public AppContainer(Context appContext) {
@@ -107,6 +107,22 @@ public class AppContainer {
         return dashboardRepository;
     }
 
+    public synchronized AnalyticsRepository analyticsRepository() {
+        if (analyticsRepository == null) {
+
+            analyticsRepository = BuildConfig.USE_MOCK
+                    ? new AnalyticsRepository(
+                    sessionStore(),
+                    this::financeRepository,
+                    executors)
+                    : new AnalyticsRepository(
+                    retrofit().create(AnalyticsApiService.class),
+                    executors.main());
+        }
+
+        return analyticsRepository;
+    }
+
     public synchronized NotificationRepository notificationRepository() {
         if (notificationRepository == null)
             notificationRepository = new NotificationRepository(retrofit().create(NotificationApiService.class), executors.main());
@@ -127,13 +143,6 @@ public class AppContainer {
             financeOrigin = origin;
         }
         return financeRepository;
-    }
-
-    /** Demo figures in the mock flavor; null ("not connected") elsewhere, where nothing fabricated may be shown. */
-    @Nullable
-    public synchronized AnalyticsProvider analyticsProvider() {
-        if (BuildConfig.USE_MOCK && analyticsProvider == null) analyticsProvider = new AnalyticsDataProvider();
-        return analyticsProvider;
     }
 
     /** Demo notifications of the signed-in account in the mock flavor; null ("not connected") elsewhere. */

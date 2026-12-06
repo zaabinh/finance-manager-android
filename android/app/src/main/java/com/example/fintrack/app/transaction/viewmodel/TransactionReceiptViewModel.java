@@ -84,7 +84,7 @@ public final class TransactionReceiptViewModel extends ViewModel {
                         draft.postValue(Resource.success(parsed));
                     }
                 }).addOnFailureListener(error -> draft.postValue(Resource.error(AppError.local(AppError.Category.DOMAIN, "OCR_UNREADABLE", null), null)));
-            } catch (Throwable error) { 
+            } catch (Throwable error) {
                 draft.postValue(Resource.error(AppError.local(AppError.Category.DOMAIN, "OCR_UNREADABLE", null), null)); 
             }
         });
@@ -151,7 +151,7 @@ public final class TransactionReceiptViewModel extends ViewModel {
     }
 
     @Override 
-    protected synchronized void onCleared() { 
+    protected synchronized void onCleared() {
         if (recognizer != null) {
             recognizer.close();
             recognizer = null;

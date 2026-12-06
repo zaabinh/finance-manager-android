@@ -10,7 +10,7 @@ import androidx.lifecycle.ViewModelProvider;
 import com.example.fintrack.BuildConfig;
 import com.example.fintrack.R;
 import com.example.fintrack.app.FintrackApplication;
-import com.example.fintrack.app.analytics.ui.AnalyticsActivity;
+import com.example.fintrack.app.analytics.ui.FinancialReportActivity;
 import com.example.fintrack.app.budget.ui.BudgetListActivity;
 import com.example.fintrack.app.budget.ui.MonthlyBudgetFormActivity;
 import com.example.fintrack.app.category.model.CategoryIcons;
@@ -36,7 +36,6 @@ import com.example.fintrack.app.notification.ui.NotificationActivity;
 import com.example.fintrack.app.notification.viewmodel.NotificationViewModel;
 import com.example.fintrack.app.transaction.ui.TransactionDetailActivity;
 import com.example.fintrack.app.transaction.ui.TransactionFormActivity;
-import com.example.fintrack.app.transaction.ui.TransactionImportActivity;
 import com.example.fintrack.app.transaction.ui.TransactionListActivity;
 import com.example.fintrack.app.user.remote.NotificationSettingsResponse;
 import com.example.fintrack.app.user.viewmodel.UserViewModel;
@@ -403,7 +402,7 @@ public class HomeDashboardActivity extends AppCompatActivity {
         binding.btnActionTransfer.setOnClickListener(v -> startActivity(new Intent(this, TransactionFormActivity.class)
                 .putExtra(TransactionFormActivity.EXTRA_PREFILL_TYPE, TransactionType.TRANSFER.name())));
         binding.btnActionScan.setOnClickListener(v -> startActivity(new Intent(this, com.example.fintrack.app.ocr.ui.OcrCameraActivity.class)));
-        binding.btnActionReport.setOnClickListener(v -> startActivity(new Intent(this, AnalyticsActivity.class)));
+        binding.btnActionReport.setOnClickListener(v -> startActivity(new Intent(this, FinancialReportActivity.class)));
         binding.btnManageWallets.setOnClickListener(v -> startActivity(new Intent(this, WalletListActivity.class)));
         binding.btnSeeAllTransactions.setOnClickListener(v -> startActivity(new Intent(this, TransactionListActivity.class)));
         binding.btnRecordFirstTransaction.setOnClickListener(v -> startActivity(new Intent(this, TransactionFormActivity.class)));

@@ -11,6 +11,7 @@ import com.example.fintrack.app.budget.adapter.BudgetAdapter;
 import com.example.fintrack.app.finance.ui.FinanceActivity;
 import com.example.fintrack.app.finance.ui.FinanceUi;
 import com.example.fintrack.databinding.ActivityBudgetListBinding;
+import com.example.fintrack.app.transaction.ui.TransactionListActivity;
 import java.util.Collections;
 import java.util.List;
 
@@ -22,6 +23,8 @@ import java.util.List;
 public final class BudgetListActivity extends FinanceActivity {
     private ActivityBudgetListBinding binding;
     private BudgetAdapter categoryAdapter;
+    public static final String EXTRA_MONTH = "month";
+    private String targetMonth;
 
     @Override protected com.example.fintrack.app.finance.data.FinanceRepository.Scope readScope() {
         return com.example.fintrack.app.finance.data.FinanceRepository.Scope.BUDGETS;
@@ -33,6 +36,11 @@ public final class BudgetListActivity extends FinanceActivity {
     @Override
     protected void bind(Bundle saved) {
         FinanceUi.navigation(this, R.id.navBudget);
+        String requested = getIntent().getStringExtra(EXTRA_MONTH);
+        if (requested != null && requested.matches("[0-9]{4}-(0[1-9]|1[0-2])")
+                && requested.compareTo("0001-01") >= 0 && requested.compareTo("9998-12") <= 0) {
+            targetMonth = requested;
+        }
         categoryAdapter = new BudgetAdapter(null, null, null);
         binding.rvBudgets.setAdapter(categoryAdapter);
         binding.btnAddBudgetHeader.setOnClickListener(view -> add());
@@ -42,7 +50,7 @@ public final class BudgetListActivity extends FinanceActivity {
     /** Thêm ngân sách danh mục (nếu đã có ngân sách tháng hiện tại) hoặc tạo ngân sách tháng mới. */
     private void add() {
         if (book != null) {
-            String month = book.monthAt(System.currentTimeMillis());
+            String month = targetMonth != null ? targetMonth : book.monthAt(System.currentTimeMillis());
             MonthlyBudget current = book.monthlyBudgetFor(month);
             if (current != null) {
                 startActivity(new Intent(this, BudgetFormActivity.class)
@@ -50,7 +58,9 @@ public final class BudgetListActivity extends FinanceActivity {
                 return;
             }
         }
-        startActivity(new Intent(this, MonthlyBudgetFormActivity.class));
+        Intent intent = new Intent(this, MonthlyBudgetFormActivity.class);
+        if (targetMonth != null) intent.putExtra(TransactionListActivity.EXTRA_MONTH, targetMonth);
+        startActivity(intent);
     }
 
     @Override
@@ -59,7 +69,7 @@ public final class BudgetListActivity extends FinanceActivity {
     @Override
     protected void render() {
         if (book == null) return;
-        String month = book.monthAt(System.currentTimeMillis());
+        String month = targetMonth != null ? targetMonth : book.monthAt(System.currentTimeMillis());
         CharSequence monthLabel = FinanceUi.monthLabel(this, month);
         binding.tvMonthlySectionMonth.setText(monthLabel);
 
