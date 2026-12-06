@@ -7,6 +7,10 @@ import com.fintrack.api.dto.response.admin.AdminNotificationListResponse;
 import com.fintrack.api.repository.admin.AdminNotificationRepository;
 import com.fintrack.api.exception.AppException;
 import com.fintrack.api.exception.ErrorCode;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -73,8 +77,12 @@ public class AdminNotificationService {
         return repository.findById(id).orElseThrow(this::notFound);
     }
 
-    @Transactional
-    public AdminNotificationResponse sendNotification(UUID senderId, AdminNotificationRequest request) {
+   @Transactional(isolation = Isolation.READ_COMMITTED)
+   public AdminNotificationResponse sendNotification(
+        UUID senderId, UUID idempotencyKey,
+        AdminNotificationRequest request) {
+            if (idempotencyKey == null)
+            throw badRequest("Idempotency-Key is required");
         if (request == null)
             throw badRequest("Notification request is required");
 
@@ -99,7 +107,34 @@ public class AdminNotificationService {
         if (requestedIds.size() > BATCH_SIZE || requestedIds.stream().anyMatch(Objects::isNull))
             throw badRequest("Invalid recipient IDs");
 
-        requestedIds = requestedIds.stream().distinct().toList();
+        requestedIds = requestedIds.stream()
+    .distinct()
+    .sorted()
+    .toList();
+
+String requestHash = hashRequest(
+    title, body, targetType, requestedIds
+);
+
+repository.lockIdempotencyKey(senderId, idempotencyKey);
+
+var existing = repository.findByIdempotencyKey(
+    senderId, idempotencyKey
+);
+
+if (existing.isPresent()) {
+    var saved = existing.get();
+
+    if (!saved.requestHash().equals(requestHash)) {
+        throw new AppException(
+            HttpStatus.CONFLICT,
+            ErrorCode.REQUEST_ERROR,
+            "Idempotency-Key was already used with a different request"
+        );
+    }
+
+    return saved.response();
+}
         List<UUID> recipients = repository.findRecipientIds(targetType, requestedIds);
 
         if (recipients.isEmpty())
@@ -108,7 +143,7 @@ public class AdminNotificationService {
             throw badRequest("One or more recipients are invalid or inactive");
 
         repository.lockRecipients(recipients);
-        var notification = repository.createNotification(senderId, title, body, targetType, recipients.size());
+        var notification = repository.createNotification( senderId, title, body, targetType, recipients.size(), idempotencyKey, requestHash );
 
         int inserted = 0;
         for (int i = 0; i < recipients.size(); i += BATCH_SIZE) {
@@ -128,6 +163,38 @@ public class AdminNotificationService {
         if (!repository.deleteNotification(id))
             throw notFound();
     }
+
+    private String hashRequest(String title, String body,
+        String targetType, List<UUID> recipientIds) {
+
+    StringBuilder canonical = new StringBuilder();
+
+    appendField(canonical, title);
+    appendField(canonical, body);
+    appendField(canonical, targetType);
+
+    for (UUID id : recipientIds) {
+        appendField(canonical, id.toString());
+    }
+
+    try {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+
+        return HexFormat.of().formatHex(
+            digest.digest(
+                canonical.toString().getBytes(StandardCharsets.UTF_8)
+            )
+        );
+    } catch (NoSuchAlgorithmException exception) {
+        throw new IllegalStateException("SHA-256 is unavailable", exception);
+    }
+}
+
+private void appendField(StringBuilder builder, String value) {
+    builder.append(value.length())
+        .append(':')
+        .append(value);
+}
 
     private String normalize(String value, String fallback) {
         return value == null || value.isBlank() ? fallback : value.strip().toUpperCase(Locale.ROOT);

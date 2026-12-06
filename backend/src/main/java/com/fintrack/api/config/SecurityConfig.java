@@ -83,7 +83,7 @@ public class SecurityConfig {
         var configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(allowedOrigins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
+        configuration.setAllowedHeaders(List.of( "Authorization", "Content-Type", "Accept", "Idempotency-Key"));
         // Credentials only for the refresh cookie; safe because origins above are explicit (never "*").
         configuration.setAllowCredentials(refreshCookie);
         configuration.setMaxAge(3600L);
