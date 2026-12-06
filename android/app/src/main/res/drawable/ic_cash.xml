@@ -1,3 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lucide banknote icon (2dp stroke, rounded, brand color default) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -5,17 +7,23 @@
     android:viewportHeight="24">
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#15803D"
-        android:strokeWidth="1.8"
+        android:pathData="M4,6h16a2,2 0,0 1,2 2v8a2,2 0,0 1,-2 2H4a2,2 0,0 1,-2 -2V8a2,2 0,0 1,2 -2z"
+        android:strokeColor="@color/color_brand_fg"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M2,6 C2,4.895 2.895,4 4,4 H20 C21.105,4 22,4.895 22,6 V18 C22,19.105 21.105,20 20,20 H4 C2.895,20 2,19.105 2,18 Z" />
+        android:strokeWidth="2" />
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#15803D"
-        android:strokeWidth="1.8"
-        android:pathData="M12,12 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+        android:pathData="M12,12m-2,0a2,2 0,1 0,4 0a2,2 0,1 0,-4 0"
+        android:strokeColor="@color/color_brand_fg"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2" />
     <path
-        android:fillColor="#15803D"
-        android:pathData="M6,8 h1 v1 h-1 z M17,15 h1 v1 h-1 z" />
+        android:fillColor="#00000000"
+        android:pathData="M6,12h0.01M18,12h0.01"
+        android:strokeColor="@color/color_brand_fg"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2" />
 </vector>

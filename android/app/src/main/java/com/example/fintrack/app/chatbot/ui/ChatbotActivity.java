@@ -42,6 +42,7 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
     private ChatbotRepository.Cancelable activeReply;
     private static final String STATE_REVIEWING = "reviewingMessageId";
     private static final int MAX_MESSAGE_CHARS = 1000;
+    private String lastDispatchedPrompt;
     private boolean isReplying = false;
     /** Message whose draft is open in the review form; its card turns "Đã lưu" when the form saves. */
     private String reviewingMessageId;
@@ -115,21 +116,11 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
 
         binding.btnClearHistory.setOnClickListener(v -> showClearHistoryDialog());
 
-        binding.btnSend.setOnClickListener(v -> {
-            String text = binding.etMessage.getText().toString();
-            if (!text.trim().isEmpty()) {
-                sendMessage(text.trim());
-                binding.etMessage.setText("");
-            }
-        });
+        binding.btnSend.setOnClickListener(v -> submitInputMessage());
 
         binding.etMessage.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEND) {
-                String text = binding.etMessage.getText().toString();
-                if (!text.trim().isEmpty()) {
-                    sendMessage(text.trim());
-                    binding.etMessage.setText("");
-                }
+                submitInputMessage();
                 return true;
             }
             return false;
@@ -153,13 +144,20 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
         scrollToBottom();
     }
 
-    private void sendMessage(String text) {
-        if (text == null || text.trim().isEmpty() || isReplying) return;
+    private void submitInputMessage() {
+        String text = binding.etMessage.getText().toString();
+        if (sendMessage(text)) {
+            binding.etMessage.setText("");
+        }
+    }
+
+    private boolean sendMessage(String text) {
+        if (text == null || text.trim().isEmpty() || isReplying) return false;
 
         String cleanText = text.trim();
         if (cleanText.length() > MAX_MESSAGE_CHARS) {
             Snackbar.make(binding.getRoot(), R.string.ai_error_input, Snackbar.LENGTH_LONG).show();
-            return;
+            return false;
         }
         ChatMessage userMsg = ChatMessage.userMessage(cleanText);
         repository.addMessage(userMsg);
@@ -168,9 +166,12 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
 
         setReplyLoading(true);
         dispatchReply(cleanText);
+        return true;
     }
 
     private void dispatchReply(String text) {
+        if (text == null || text.trim().isEmpty()) return;
+        lastDispatchedPrompt = text;
         if (activeReply != null) {
             activeReply.cancel();
             activeReply = null;
@@ -179,6 +180,7 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
             @Override
             public void onSuccess(ChatMessage botReply) {
                 activeReply = null;
+                lastDispatchedPrompt = null;
                 if (isFinishing() || isDestroyed() || binding == null) return;
                 if (botReply != null) {
                     adapter.addMessage(botReply);
@@ -198,18 +200,37 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
         });
     }
 
+    private void retryLastPrompt() {
+        if (lastDispatchedPrompt == null || lastDispatchedPrompt.trim().isEmpty() || isReplying) return;
+        setReplyLoading(true);
+        dispatchReply(lastDispatchedPrompt);
+    }
+
     private void setReplyLoading(boolean loading) {
         isReplying = loading;
         if (binding == null) return;
         binding.layoutTypingIndicator.setVisibility(loading ? View.VISIBLE : View.GONE);
         binding.btnSend.setEnabled(!loading);
+        binding.btnSend.setAlpha(loading ? 0.45f : 1.0f);
         binding.btnVoiceInput.setEnabled(!loading);
+        binding.btnVoiceInput.setAlpha(loading ? 0.45f : 1.0f);
+        boolean chipsEnabled = !loading;
+        binding.chipPromptBudget.setEnabled(chipsEnabled);
+        binding.chipPromptBalance.setEnabled(chipsEnabled);
+        binding.chipPromptSampleTx.setEnabled(chipsEnabled);
+        binding.chipPrompt503020.setEnabled(chipsEnabled);
+        binding.chipPromptEmergency.setEnabled(chipsEnabled);
+        binding.chipPromptSaving.setEnabled(chipsEnabled);
     }
 
     private void showReplyError(String message) {
         setReplyLoading(false);
         if (binding != null) {
-            Snackbar.make(binding.getRoot(), message, Snackbar.LENGTH_LONG).show();
+            Snackbar snackbar = Snackbar.make(binding.getRoot(), message, Snackbar.LENGTH_LONG);
+            if (lastDispatchedPrompt != null && !lastDispatchedPrompt.trim().isEmpty()) {
+                snackbar.setAction(R.string.action_retry, v -> retryLastPrompt());
+            }
+            snackbar.show();
         }
     }
 

@@ -69,7 +69,7 @@
         android:paddingEnd="@dimen/spacing_16"
         android:text="@string/picker_add_category"
         android:textAppearance="@style/TextAppearance.App.Button"
-        android:textColor="@color/color_primary"
+        android:textColor="@color/color_brand_fg"
         android:visibility="gone"
         tools:visibility="visible" />
 

@@ -20,7 +20,9 @@ public class FabSpeedDialHelper {
     private final View btnVoiceInput;
     private final View btnChatbotInput;
     private final View btnFabClose;
+    private final View fabTrigger;
     private final OnSpeedDialActionListener listener;
+    private androidx.activity.OnBackPressedCallback backPressedCallback;
 
     public FabSpeedDialHelper(View rootContainer, OnSpeedDialActionListener listener) {
         this.speedDialRoot = rootContainer.findViewById(R.id.speedDialRoot);
@@ -30,9 +32,24 @@ public class FabSpeedDialHelper {
         this.btnVoiceInput = rootContainer.findViewById(R.id.btnVoiceInput);
         this.btnChatbotInput = rootContainer.findViewById(R.id.btnChatbotInput);
         this.btnFabClose = rootContainer.findViewById(R.id.btnFabClose);
+        this.fabTrigger = rootContainer.findViewById(R.id.fabAddTransaction);
         this.listener = listener;
 
         setupListeners();
+        setupBackNavigation(rootContainer);
+    }
+
+    private void setupBackNavigation(View rootContainer) {
+        if (rootContainer.getContext() instanceof androidx.activity.ComponentActivity) {
+            androidx.activity.ComponentActivity activity = (androidx.activity.ComponentActivity) rootContainer.getContext();
+            backPressedCallback = new androidx.activity.OnBackPressedCallback(false) {
+                @Override
+                public void handleOnBackPressed() {
+                    hideSpeedDial();
+                }
+            };
+            activity.getOnBackPressedDispatcher().addCallback(activity, backPressedCallback);
+        }
     }
 
     private void setupListeners() {
@@ -84,12 +101,23 @@ public class FabSpeedDialHelper {
     public void showSpeedDial() {
         if (speedDialRoot != null) {
             speedDialRoot.setVisibility(View.VISIBLE);
+            if (backPressedCallback != null) backPressedCallback.setEnabled(true);
+            View focusTarget = btnManualInput != null ? btnManualInput : btnFabClose;
+            if (focusTarget != null) {
+                focusTarget.requestFocus();
+                focusTarget.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_FOCUSED);
+            }
         }
     }
 
     public void hideSpeedDial() {
         if (speedDialRoot != null) {
+            boolean wasShowing = speedDialRoot.getVisibility() == View.VISIBLE;
             speedDialRoot.setVisibility(View.GONE);
+            if (backPressedCallback != null) backPressedCallback.setEnabled(false);
+            if (wasShowing && fabTrigger != null) {
+                fabTrigger.requestFocus();
+            }
         }
     }
 

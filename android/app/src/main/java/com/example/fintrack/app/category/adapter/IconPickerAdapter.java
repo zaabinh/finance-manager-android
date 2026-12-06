@@ -40,14 +40,30 @@ public class IconPickerAdapter extends RecyclerView.Adapter<IconPickerAdapter.Vi
     }
 
     /** Xem trước tất cả icon bằng màu danh mục đang chọn. */
-    public void setTint(int color) { tint = color; notifyDataSetChanged(); }
+    public void setTint(int color) {
+        tint = color;
+        if (iconList != null && !iconList.isEmpty()) {
+            notifyItemRangeChanged(0, iconList.size());
+        }
+    }
 
     /**
      * Cập nhật lại icon đang được chọn từ bên ngoài và vẽ lại giao diện
      */
     public void setSelectedIconResId(int selectedIconResId) {
+        int prev = this.selectedIconResId;
         this.selectedIconResId = selectedIconResId;
-        notifyDataSetChanged(); // Làm mới lại RecyclerView
+        notifySelectionChanged(prev, selectedIconResId);
+    }
+
+    private void notifySelectionChanged(int prevId, int nextId) {
+        if (iconList == null) return;
+        for (int i = 0; i < iconList.size(); i++) {
+            int id = iconList.get(i);
+            if (id == prevId || id == nextId) {
+                notifyItemChanged(i);
+            }
+        }
     }
 
     @NonNull
@@ -63,8 +79,9 @@ public class IconPickerAdapter extends RecyclerView.Adapter<IconPickerAdapter.Vi
 
         // Gắn dữ liệu và xử lý khi người dùng bấm chọn icon này
         holder.bind(iconRes, iconRes == selectedIconResId, tint, v -> {
+            int prev = selectedIconResId;
             selectedIconResId = iconRes; // Lưu lại icon mới được bấm
-            notifyDataSetChanged();      // Vẽ lại giao diện để đổi màu viền/nền icon được chọn
+            notifySelectionChanged(prev, iconRes);
 
             // Gửi sự kiện về cho Activity biết icon nào vừa được chọn
             if (listener != null) {

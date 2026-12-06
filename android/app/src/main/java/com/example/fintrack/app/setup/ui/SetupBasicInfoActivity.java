@@ -13,6 +13,8 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.fintrack.R;
+import com.example.fintrack.app.FintrackApplication;
+import com.example.fintrack.app.core.session.SessionSnapshot;
 import com.example.fintrack.databinding.ActivitySetupBasicInfoBinding;
 import com.example.fintrack.app.settings.ui.SettingUserActivity;
 
@@ -41,12 +43,27 @@ public class SetupBasicInfoActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivitySetupBasicInfoBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot()); // Gắn giao diện XML vào Activity
+        com.example.fintrack.app.finance.ui.FinanceUi.insets(findViewById(android.R.id.content));
 
         if (savedInstanceState != null)
             selectedTimeZone = savedInstanceState.getString(STATE_TIME_ZONE, selectedTimeZone);
 
         initViews();       // Ánh xạ các thành phần giao diện
+        if (savedInstanceState == null) prefillSessionName();
         setupListeners();  // Gán sự kiện bấm nút
+    }
+
+    private void prefillSessionName() {
+        SessionSnapshot session = FintrackApplication.container(this).sessionStore().current();
+        String candidate = session.name != null ? session.name.trim() : "";
+        if (candidate.isEmpty() && session.email != null) {
+            int at = session.email.indexOf('@');
+            if (at > 0) candidate = session.email.substring(0, at).trim();
+        }
+        if (!candidate.isEmpty()) {
+            etDisplayName.setText(candidate.length() > 50 ? candidate.substring(0, 50) : candidate);
+            etDisplayName.setSelection(etDisplayName.getText().length());
+        }
     }
 
     @Override
@@ -69,6 +86,11 @@ public class SetupBasicInfoActivity extends AppCompatActivity {
         // Nút Back: Bấm vào thì đóng màn hình hiện tại (trở về màn hình trước)
         ivBack.setOnClickListener(v -> finish());
         tvTimezoneValue.setOnClickListener(v -> showTimezonePicker());
+        binding.btnSkipBasicInfo.setOnClickListener(v -> {
+            String current = etDisplayName.getText().toString().trim();
+            String name = current.isEmpty() ? getString(R.string.setup_default_display_name) : current;
+            navigateToNotification(name);
+        });
 
         // Nút Tiếp tục: Xử lý thông tin tên và chuyển sang bước tiếp theo
         btnContinue.setOnClickListener(v -> {
@@ -82,16 +104,15 @@ public class SetupBasicInfoActivity extends AppCompatActivity {
                 return;
             }
 
-            // Tạo Intent chuyển hướng sang màn hình thiết lập thông báo (SetupNotificationActivity)
-            Intent intent = new Intent(SetupBasicInfoActivity.this, SetupNotificationActivity.class);
-
-            // Đính kèm dữ liệu tên người dùng vừa lấy được vào Intent
-            intent.putExtra(EXTRA_DISPLAY_NAME, name);
-            intent.putExtra(EXTRA_TIME_ZONE, selectedTimeZone);
-
-            // Mở màn hình tiếp theo
-            startActivity(intent);
+            navigateToNotification(name);
         });
+    }
+
+    private void navigateToNotification(String name) {
+        Intent intent = new Intent(SetupBasicInfoActivity.this, SetupNotificationActivity.class);
+        intent.putExtra(EXTRA_DISPLAY_NAME, name);
+        intent.putExtra(EXTRA_TIME_ZONE, selectedTimeZone);
+        startActivity(intent);
     }
 
     private int selectedTimezoneIndex() {

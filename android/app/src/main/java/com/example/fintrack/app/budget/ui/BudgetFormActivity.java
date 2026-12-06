@@ -56,7 +56,7 @@ public final class BudgetFormActivity extends FinanceActivity {
                 binding.getRoot().<ChipGroup>findViewById(R.id.chipGroupAmountSuggestions));
         editing = getIntent().hasExtra(EXTRA_ID);
         monthlyId = getIntent().getStringExtra(BudgetDetailActivity.EXTRA_MONTHLY_ID);
-        if (monthlyId == null) {
+        if (monthlyId == null && !editing) {
             // A category budget cannot exist without its monthly budget: start from "Tạo ngân sách tháng".
             startActivity(new Intent(this, MonthlyBudgetFormActivity.class)); finish(); return;
         }
@@ -68,10 +68,30 @@ public final class BudgetFormActivity extends FinanceActivity {
         binding.btnSaveBudget.setText(getString(editing ? R.string.btn_save_changes : R.string.btn_create_budget));
 
         binding.fieldBudgetCategory.setOnClickListener(view -> BudgetUi.pickExpenseCategory(this, book, usedCategories(),
-                value -> { category = value; BudgetUi.hideShortfall(shortfallPanel); render(); }));
+                value -> {
+                    category = value;
+                    BudgetUi.hideShortfall(shortfallPanel);
+                    clearCategoryError();
+                    render();
+                }));
         // The month belongs to the parent monthly budget and is not editable here.
         binding.fieldBudgetPeriod.setClickable(false);
         binding.btnSaveBudget.setOnClickListener(view -> save());
+    }
+
+    private void clearCategoryError() {
+        binding.feedbackBudgetError.setVisibility(View.GONE);
+        binding.fieldBudgetCategory.setBackgroundResource(R.drawable.bg_field_selector);
+        binding.tvBudgetCatLabel.setTextColor(getColor(R.color.text_secondary));
+    }
+
+    private void showCategoryError(int messageRes) {
+        binding.tvBudgetErrorMessage.setText(messageRes);
+        binding.feedbackBudgetError.setVisibility(View.VISIBLE);
+        binding.fieldBudgetCategory.setBackgroundResource(R.drawable.bg_field_selector_error);
+        binding.tvBudgetCatLabel.setTextColor(getColor(R.color.status_error));
+        binding.fieldBudgetCategory.requestFocus();
+        binding.feedbackBudgetError.announceForAccessibility(getString(messageRes));
     }
 
     /** Categories already budgeted in this month, except the one being edited. */
@@ -85,7 +105,11 @@ public final class BudgetFormActivity extends FinanceActivity {
     @Override
     protected void render() {
         if (book == null) return;
-        MonthlyBudget monthly = book.monthlyBudget(monthlyId);
+        if (monthlyId == null && editing) {
+            Budget target = book.budget(id);
+            if (target != null) monthlyId = target.monthlyBudgetId;
+        }
+        MonthlyBudget monthly = monthlyId == null ? null : book.monthlyBudget(monthlyId);
         if (monthly == null || monthly.archivedAt != null) {
             if (!model.saveLoading()) { Toast.makeText(this, R.string.finance_not_found, Toast.LENGTH_LONG).show(); finish(); }
             return;
@@ -107,12 +131,17 @@ public final class BudgetFormActivity extends FinanceActivity {
     private void save() {
         if (book == null || model.saveLoading() || month == null) return;
 
+        clearCategoryError();
         BudgetFormValidator.Result result = BudgetFormValidator.category(id, monthlyId, category, month, usedCategories(),
                 binding.amountInputBudget.etAmount.getText().toString());
         if (!result.valid()) {
             switch (result.error) {
-                case MISSING_CATEGORY: Toast.makeText(this, R.string.error_required_category, Toast.LENGTH_SHORT).show(); break;
-                case DUPLICATE_CATEGORY: Toast.makeText(this, R.string.error_duplicate_budget, Toast.LENGTH_SHORT).show(); break;
+                case MISSING_CATEGORY:
+                    showCategoryError(R.string.error_required_category);
+                    break;
+                case DUPLICATE_CATEGORY:
+                    showCategoryError(R.string.error_duplicate_budget);
+                    break;
                 default:
                     binding.amountInputBudget.tvAmountError.setText(getString(R.string.finance_amount_error));
                     binding.amountInputBudget.tvAmountError.setVisibility(View.VISIBLE);

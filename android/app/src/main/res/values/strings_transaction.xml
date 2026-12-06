@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Transaction feature UI copy (Figma P5 section 658:3998). Sample data lives in tools:text only. -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="action_back">Quay lại</string>
     <string name="action_close">Đóng</string>
 
@@ -14,8 +14,11 @@
     <string name="transaction_history_title">Lịch sử</string>
     <string name="transaction_search_hint">Tìm giao dịch</string>
     <string name="transaction_filters_label">Lọc theo loại giao dịch</string>
-    <string name="transaction_month_format">Tháng %1$s</string>
     <string name="transaction_change_month">Đổi tháng</string>
+    <string name="transaction_prev_month_desc">Tháng trước</string>
+    <string name="transaction_next_month_desc">Tháng sau</string>
+    <!-- Vietnamese has no plural forms. -->
+    <string name="transaction_loaded_count" tools:ignore="PluralsCandidate">Đang hiển thị %1$d giao dịch</string>
     <string name="transaction_month_summary">Chi %1$s · Thu %2$s</string>
     <string name="transaction_summary_excludes_transfer">Không gồm chuyển tiền giữa các ví</string>
     <string name="transaction_group_today">Hôm nay · %1$s</string>
@@ -24,16 +27,11 @@
     <string name="transaction_empty_body">Ghi lại khoản chi đầu tiên để Đồng giúp bạn theo dõi tiền mỗi ngày.</string>
     <string name="transaction_empty_action">Ghi giao dịch</string>
     <string name="transaction_no_results_title">Không tìm thấy kết quả</string>
-    <!-- %1$s = filter label (e.g. Thu nhập), %2$s = month (e.g. tháng 10/2026) -->
-    <string name="transaction_no_results_body">Không có khoản %1$s nào trong %2$s. Thử chọn “Tất cả” hoặc đổi tháng.</string>
     <string name="transaction_clear_filters">Xoá bộ lọc</string>
-    <string name="state_error_title">Không tải được dữ liệu</string>
-    <string name="state_error_body">Kiểm tra kết nối mạng rồi thử lại.</string>
     <string name="error_required_category">Vui lòng chọn danh mục</string>
     <string name="error_required_wallet">Vui lòng chọn ví tài chính</string>
     <string name="error_same_wallet_transfer">Ví đích phải khác ví nguồn</string>
     <string name="action_retry">Thử lại</string>
-    <string name="transaction_saved_toast">Đã lưu giao dịch %1$s</string>
     <string name="transaction_replay_voided">Giao dịch này đã được ghi trước đó và sau đó đã bị xóa. Bấm Lưu lần nữa sẽ tạo giao dịch mới.</string>
     <string name="transaction_request_conflict">Lần lưu trước đã được ghi nhận với nội dung khác. Hãy kiểm tra lịch sử trước khi tạo lại.</string>
     <string name="transaction_type_unsupported">Chuyển tiền giữa các ví chưa được hỗ trợ.</string>
@@ -52,14 +50,12 @@
     <string name="transaction_field_note">ghi chú</string>
     <string name="transaction_field_payee">cửa hàng</string>
     <string name="transaction_field_type">loại giao dịch</string>
-    <string name="transaction_save_failed_toast">Không lưu được. Nội dung bạn nhập vẫn được giữ.</string>
-
-    <!-- Bottom navigation (643:2498) -->
-    <string name="nav_home">Trang chủ</string>
-    <string name="nav_history">Lịch sử</string>
-    <string name="nav_khoan">Khoản</string>
-    <string name="nav_settings">Cài đặt</string>
-    <string name="nav_add_transaction">Ghi giao dịch</string>
+    <string name="transaction_refresh">Làm mới</string>
+    <string name="transaction_filter_sheet_title">Lọc giao dịch</string>
+    <string name="transaction_filter_picker_wallet">Lọc theo ví</string>
+    <string name="transaction_filter_picker_category">Lọc theo danh mục</string>
+    <string name="transaction_filter_picker_clear">Xóa tất cả bộ lọc</string>
+    <string name="transaction_repeat_similar">Ghi lại giao dịch tương tự</string>
 
     <!-- Form (658:4617) -->
     <string name="transaction_add_title">Ghi giao dịch</string>
@@ -72,6 +68,7 @@
     <string name="currency_symbol">đ</string>
     <string name="transaction_amount_error">Số tiền phải lớn hơn 0 đ</string>
     <string name="transaction_category_label">Danh mục</string>
+    <string name="transaction_category_quick_label">Chọn nhanh danh mục</string>
     <string name="transaction_category_placeholder">Chọn danh mục</string>
     <string name="transaction_wallet_label">Ví</string>
     <string name="transaction_wallet_placeholder">Chọn ví</string>
@@ -92,8 +89,10 @@
     <string name="picker_wallet_title">Chọn ví</string>
     <string name="picker_confirm">Chọn</string>
     <string name="picker_add_category">+ Thêm danh mục mới</string>
+    <string name="picker_add_wallet">+ Thêm ví mới</string>
 
     <!-- Detail (658:5588, 674:7018) -->
+    <string name="transaction_detail_title">Chi tiết giao dịch</string>
     <string name="transfer_detail_title">Chi tiết chuyển tiền</string>
     <string name="transaction_store_label">Cửa hàng</string>
     <string name="transaction_note_short_label">Ghi chú</string>
@@ -102,21 +101,22 @@
     <string name="transfer_impact_label">Ảnh hưởng</string>
     <!-- %1$s source wallet, %2$s amount, %3$s destination wallet -->
     <string name="transfer_impact_value">%1$s −%2$s · %3$s +%2$s. Không tính vào thu, chi hay ngân sách; tổng tài sản không đổi.</string>
-    <string name="transaction_delete_title">Xóa giao dịch này?</string>
-    <!-- %1$s signed amount, %2$s time, %3$s date, %4$s wallet -->
-    <string name="transaction_delete_body">Giao dịch %1$s lúc %2$s ngày %3$s sẽ bị xóa và số dư %4$s được tính lại. Không thể hoàn tác.</string>
 
-    <!-- Receipt import / OCR (658:6489 concept, 658:6660) -->
+    <!-- Receipt import / OCR (658:6489, 658:6660) -->
+    <string name="ocr_camera_title">Chụp trực tiếp hóa đơn</string>
+    <string name="ocr_camera_align_hint">Căn hóa đơn vuông góc trong khung</string>
+    <string name="ocr_flash_on_desc">Tắt đèn flash</string>
+    <string name="ocr_flash_off_desc">Bật đèn flash</string>
+    <string name="ocr_flash_unsupported">Thiết bị không hỗ trợ đèn flash</string>
+    <string name="ocr_pick_cancelled">Đã hủy chọn ảnh</string>
+    <string name="ocr_camera_denied_use_gallery">Bạn có thể chọn ảnh hóa đơn sẵn có từ Thư viện</string>
+    <string name="ocr_camera_permission_needed">Vui lòng cấp quyền Camera hoặc chọn ảnh từ Thư viện</string>
     <string name="receipt_import_title">Quét hóa đơn</string>
     <string name="receipt_import_experimental">Tính năng đang thử nghiệm. Kết quả chỉ là gợi ý — bạn luôn kiểm tra trước khi lưu.</string>
     <string name="receipt_import_camera">Chụp hóa đơn</string>
     <string name="receipt_import_library">Chọn ảnh từ thư viện (nhiều ảnh)</string>
     <string name="receipt_import_explainer">Mỗi ảnh hóa đơn là 1 giao dịch. Bạn có thể chọn nhiều ảnh cùng lúc. Đồng gợi ý số tiền, ngày, cửa hàng và danh mục — không có giao dịch nào được lưu cho đến khi bạn xác nhận.</string>
     <string name="receipt_import_reading">Đang đọc hóa đơn… Việc này có thể mất vài giây.</string>
-    <string name="receipt_camera_permission_title">Cho phép dùng camera?</string>
-    <string name="receipt_camera_permission_body">Đồng cần camera để chụp hóa đơn. Ảnh chỉ dùng để đọc số tiền và không tự lưu giao dịch.</string>
-    <string name="action_later">Để sau</string>
-    <string name="action_allow">Cho phép</string>
     <string name="receipt_review_title">Kiểm tra hóa đơn</string>
     <string name="receipt_review_title_batch">Kiểm tra hóa đơn · %1$d/%2$d</string>
     <string name="receipt_review_uncertain">Cần kiểm tra %1$d mục (viền vàng): %2$s.</string>
@@ -127,6 +127,7 @@
     <string name="receipt_category_suggested_label">Danh mục (gợi ý)</string>
     <string name="receipt_date_suggested_label">Thời gian (gợi ý)</string>
     <string name="receipt_wallet_suggested_label">Ví thanh toán (gợi ý)</string>
+    <string name="receipt_wallet_uncertain_label">Ví thanh toán (chưa chọn)</string>
     <string name="receipt_skipped">Đã bỏ qua hóa đơn này</string>
     <string name="receipt_confirm_save">Xác nhận &amp; lưu</string>
     <string name="receipt_add_more">Chụp thêm hóa đơn</string>
@@ -135,5 +136,4 @@
     <string name="receipt_unreadable_body">Ảnh bị mờ hoặc thiếu sáng. Đặt hóa đơn phẳng, đủ sáng rồi chụp lại — hoặc nhập tay.</string>
     <string name="receipt_retake">Chụp lại</string>
     <string name="receipt_manual_entry">Nhập tay thay thế</string>
-    <string name="picker_add_wallet">+ Thêm ví mới</string>
 </resources>

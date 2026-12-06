@@ -26,7 +26,7 @@
             android:layout_height="match_parent"
             android:contentDescription="@null"
             android:src="@drawable/ic_bank_card"
-            app:tint="@color/color_primary" />
+            app:tint="@color/color_brand_fg" />
     </FrameLayout>
 
     <!-- Name and Subtitle -->

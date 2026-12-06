@@ -35,6 +35,7 @@ public class AnalyticsDataProvider implements AnalyticsProvider {
             data.setPeakWeekNumber(2);
             data.setPeakWeekAmount("3.800.000 đ");
             data.setPeakWeekSharePercentage(32);
+            data.setWeeklyShares(new int[]{22, 32, 24, 22});
 
             data.setBudgetCategoryName("Mua sắm");
             data.setBudgetUsedPercentage(92);
@@ -59,6 +60,7 @@ public class AnalyticsDataProvider implements AnalyticsProvider {
             data.setPeakWeekNumber(1);
             data.setPeakWeekAmount("4.500.000 đ");
             data.setPeakWeekSharePercentage(36);
+            data.setWeeklyShares(new int[]{36, 22, 21, 21});
 
             data.setBudgetCategoryName("Mua sắm");
             data.setBudgetUsedPercentage(115);
@@ -83,6 +85,7 @@ public class AnalyticsDataProvider implements AnalyticsProvider {
             data.setPeakWeekNumber(4);
             data.setPeakWeekAmount("3.100.000 đ");
             data.setPeakWeekSharePercentage(27);
+            data.setWeeklyShares(new int[]{23, 25, 25, 27});
 
             data.setBudgetCategoryName("Hóa đơn");
             data.setBudgetUsedPercentage(75);
@@ -108,6 +111,7 @@ public class AnalyticsDataProvider implements AnalyticsProvider {
             data.setPeakWeekNumber(3);
             data.setPeakWeekAmount("3.400.000 đ");
             data.setPeakWeekSharePercentage(34);
+            data.setWeeklyShares(new int[]{18, 25, 34, 23});
 
             data.setBudgetCategoryName("Ăn uống");
             data.setBudgetUsedPercentage(80);

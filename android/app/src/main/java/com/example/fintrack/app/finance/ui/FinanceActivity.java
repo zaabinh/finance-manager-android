@@ -23,6 +23,7 @@ public abstract class FinanceActivity extends AppCompatActivity {
     protected FinanceViewModel model;
     protected FinanceBook book;
     private SessionSnapshot origin; // phiên đăng nhập lúc mở màn hình
+    private androidx.appcompat.app.AlertDialog loadErrorDialog;
 
     /** Inflates the screen's ViewBinding (kept in a subclass field) and returns its root; called once from onCreate. */
     protected abstract View contentView();
@@ -52,13 +53,19 @@ public abstract class FinanceActivity extends AppCompatActivity {
                 FinanceProblem problem = FinanceErrors.problem(resource.getError());
                 if (problem == FinanceProblem.UNAUTHORIZED) { authenticated(); return; }
                 
-                // Hiển thị hộp thoại báo lỗi hoặc Snackbar thử lại
-                if (resource.getData() == null) new MaterialAlertDialogBuilder(this)
-                        .setMessage(FinanceUi.error(problem))
-                        .setPositiveButton(R.string.action_retry, (dialog, which) -> model.refresh())
-                        .setNegativeButton(R.string.action_back, (dialog, which) -> finish()).show();
-                else com.google.android.material.snackbar.Snackbar.make(findViewById(android.R.id.content), FinanceUi.error(problem),
-                        com.google.android.material.snackbar.Snackbar.LENGTH_LONG).setAction(R.string.action_retry, view -> model.refresh()).show();
+                // Hiển thị hộp thoại báo lỗi (tránh xếp chồng nhiều dialog) hoặc Snackbar thử lại
+                if (resource.getData() == null) {
+                    if (loadErrorDialog == null || !loadErrorDialog.isShowing()) {
+                        loadErrorDialog = new MaterialAlertDialogBuilder(this)
+                                .setMessage(FinanceUi.error(problem))
+                                .setPositiveButton(R.string.action_retry, (dialog, which) -> model.refresh())
+                                .setNegativeButton(R.string.action_back, (dialog, which) -> finish())
+                                .show();
+                    }
+                } else {
+                    com.google.android.material.snackbar.Snackbar.make(findViewById(android.R.id.content), FinanceUi.error(problem),
+                            com.google.android.material.snackbar.Snackbar.LENGTH_LONG).setAction(R.string.action_retry, view -> model.refresh()).show();
+                }
             }
         });
 
@@ -69,8 +76,15 @@ public abstract class FinanceActivity extends AppCompatActivity {
             if (command == null) return;
             loading(model.snapshotLoading() || model.saveLoading());
             onCommand(command);
-            if (command.error != null) { CharSequence text = failure(command); if (text != null) Toast.makeText(this, text, Toast.LENGTH_LONG).show(); }
-            else if (command.complete) {
+            if (command.error != null) {
+                CharSequence text = failure(command);
+                if (text != null) {
+                    com.google.android.material.snackbar.Snackbar.make(
+                            findViewById(android.R.id.content),
+                            text,
+                            com.google.android.material.snackbar.Snackbar.LENGTH_LONG).show();
+                }
+            } else if (command.complete) {
                 Toast.makeText(this, R.string.finance_saved, Toast.LENGTH_SHORT).show();
                 completed();
             }
@@ -94,6 +108,11 @@ public abstract class FinanceActivity extends AppCompatActivity {
     }
 
     @Override protected void onResume() { super.onResume(); if (authenticated() && model != null) model.refresh(); }
+
+    @Override protected void onDestroy() {
+        if (loadErrorDialog != null && loadErrorDialog.isShowing()) loadErrorDialog.dismiss();
+        super.onDestroy();
+    }
 
     /** Hiển thị hộp thoại xác nhận xóa dữ liệu */
     protected void confirmDelete(Runnable action) {

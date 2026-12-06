@@ -43,11 +43,27 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     public void setMessages(List<ChatMessage> list) {
+        final List<ChatMessage> oldList = new ArrayList<>(this.messages);
+        final List<ChatMessage> newList = list != null ? new ArrayList<>(list) : new ArrayList<>();
+        androidx.recyclerview.widget.DiffUtil.DiffResult diff = androidx.recyclerview.widget.DiffUtil.calculateDiff(
+                new androidx.recyclerview.widget.DiffUtil.Callback() {
+                    @Override public int getOldListSize() { return oldList.size(); }
+                    @Override public int getNewListSize() { return newList.size(); }
+                    @Override public boolean areItemsTheSame(int oldPos, int newPos) {
+                        return java.util.Objects.equals(oldList.get(oldPos).id, newList.get(newPos).id);
+                    }
+                    @Override public boolean areContentsTheSame(int oldPos, int newPos) {
+                        ChatMessage o = oldList.get(oldPos);
+                        ChatMessage n = newList.get(newPos);
+                        return o.sender == n.sender
+                                && o.timestamp == n.timestamp
+                                && java.util.Objects.equals(o.content, n.content)
+                                && java.util.Objects.equals(o.action == null ? null : o.action.label, n.action == null ? null : n.action.label);
+                    }
+                });
         this.messages.clear();
-        if (list != null) {
-            this.messages.addAll(list);
-        }
-        notifyDataSetChanged();
+        this.messages.addAll(newList);
+        diff.dispatchUpdatesTo(this);
     }
 
     /** Swaps in an updated copy of a message (same id), e.g. a draft card that was saved. */

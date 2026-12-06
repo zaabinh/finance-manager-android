@@ -25,11 +25,13 @@ public class PasswordToggleHelper {
             // Show password
             editText.setTransformationMethod(HideReturnsTransformationMethod.getInstance());
             toggleView.setImageResource(R.drawable.ic_eye);
+            toggleView.setContentDescription(toggleView.getContext().getString(R.string.password_hide_desc));
             toggleView.setAlpha(1.0f);
         } else {
             // Hide password (default)
             editText.setTransformationMethod(PasswordTransformationMethod.getInstance());
             toggleView.setImageResource(R.drawable.ic_eye_close);
+            toggleView.setContentDescription(toggleView.getContext().getString(R.string.password_show_desc));
             toggleView.setAlpha(1.0f);
         }
         editText.setSelection(editText.getText().length());
