@@ -5,7 +5,7 @@
 | `backend-ci.yml` | PR targeting `develop` / `main`, manual dispatch | JDK 21 → Maven tests → package jar | `Backend Build and Test` |
 | `android-ci.yml` | PR targeting `develop` / `main`, Android/workflow pushes, manual dispatch | JDK 25 → debug APK → JVM unit tests | `Android Build and Test` |
 | `deploy-staging-checks.yml` | Deployment-code pushes / PRs targeting `develop` / `main`, manual dispatch | Bash syntax → mock-Docker regression tests | `Validate staging deployment` (path-filtered; do not require globally) |
-| `deploy-staging.yml` | Backend/deployment-code pushes to `develop`, manual dispatch on `develop` | Maven tests → GHCR full-SHA image → SSH deployment → public readiness | Deployment workflow; not a PR check |
+| `deploy-staging.yml` | Backend/AI/deployment-code pushes to `develop`, manual dispatch on `develop` | Maven + AI mock tests → two GHCR full-SHA images → AI then backend SSH deployment → public readiness | Deployment workflow; not a PR check |
 | Admin | Deferred by request | No `package.json` or application source yet | Not enabled |
 
 Staging CD code is configured; [admin setup](../../docs/deployment/CD_STAGING.md) is still required before use.

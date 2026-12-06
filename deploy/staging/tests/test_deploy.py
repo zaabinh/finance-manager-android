@@ -9,6 +9,7 @@ import unittest
 
 SHA = "a" * 40
 PREVIOUS = "b" * 40
+AI_PREVIOUS = "c" * 40
 SOURCE = Path(__file__).resolve().parents[1] / "deploy.sh"
 BASH = os.environ.get("TEST_BASH") or shutil.which("bash")
 
@@ -20,7 +21,7 @@ if [[ "$1" == pull ]]; then
     [[ "${FAIL_PULL:-0}" != 1 ]]; exit
 fi
 if [[ "$1 $2" == 'image inspect' ]]; then
-    if [[ "$*" == *finance-manager-backend:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb* && "${FAIL_PREVIOUS:-0}" == 1 ]]; then exit 1; fi
+    if [[ ( "$*" == *:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb* || "$*" == *:cccccccccccccccccccccccccccccccccccccccc* ) && "${FAIL_PREVIOUS:-0}" == 1 ]]; then exit 1; fi
     if [[ "$*" == *org.opencontainers.image.revision* ]]; then
         printf '%s\n' "${REVISION:-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa}"
     else
@@ -31,7 +32,9 @@ fi
 if [[ "$1" == tag ]]; then exit; fi
 [[ "$1" == compose ]] || exit 90
 shift 5
-tag=$(sed -n 's/^BACKEND_TAG=//p' .env)
+tag_key=BACKEND_TAG
+[[ "$*" != *ai-service* ]] || tag_key=AI_SERVICE_TAG
+tag=$(sed -n "s/^$tag_key=//p" .env)
 case "$1" in
     config) [[ "${FAIL_CONFIG:-0}" != 1 ]] ;;
     up)
@@ -43,7 +46,7 @@ case "$1" in
         fi ;;
     exec)
         if [[ "$tag" == aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa && "${FAIL_READY:-0}" == 1 ]]; then exit 1; fi
-        printf '%s\n' '{"status":"UP"}' ;;
+        printf '%s\n' "${HEALTH_BODY:-{\"status\":\"UP\"}}" ;;
     logs) printf '%s\n' 'fixture backend log' ;;
     *) exit 91 ;;
 esac
@@ -60,7 +63,7 @@ class DeployTests(unittest.TestCase):
         self.bin = self.root / "bin"
         self.bin.mkdir()
         self.env_file = self.root / ".env"
-        self.initial_env = f"BACKEND_TAG={PREVIOUS}\nDATABASE_PASSWORD=untouched\n"
+        self.initial_env = f"BACKEND_TAG={PREVIOUS}\nAI_SERVICE_TAG={AI_PREVIOUS}\nDATABASE_PASSWORD=untouched\n"
         self.env_file.write_text(self.initial_env, encoding="utf-8")
         (self.root / "compose.yaml").write_text("# fixture\n", encoding="utf-8")
         source = SOURCE.read_text(encoding="utf-8")
@@ -75,8 +78,9 @@ class DeployTests(unittest.TestCase):
         self.env = dict(os.environ, TEST_STATE=self.root.as_posix())
         self.env["PATH"] = os.pathsep.join([str(self.bin), str(Path(BASH).parent), self.env.get("PATH", "")])
 
-    def deploy(self, sha=SHA, **settings):
-        result = subprocess.run([BASH, str(self.script), sha], env=dict(self.env, **settings),
+    def deploy(self, sha=SHA, service=None, **settings):
+        args = [BASH, str(self.script)] + ([service] if service is not None else []) + [sha]
+        result = subprocess.run(args, env=dict(self.env, **settings),
                                 capture_output=True, text=True, timeout=90)
         self.output = result.stdout + result.stderr
         self.commands = (self.root / "commands").read_text() if (self.root / "commands").exists() else ""
@@ -85,7 +89,8 @@ class DeployTests(unittest.TestCase):
             self.assertNotIn(" down", line)
             self.assertNotIn("volume", line)
             if " up " in line:
-                self.assertTrue(line.endswith("up -d --no-deps --no-build --pull never backend"), line)
+                target = service or "backend"
+                self.assertTrue(line.endswith(f"up -d --no-deps --no-build --pull never {target}"), line)
         return result.returncode
 
     def assert_unchanged(self):
@@ -98,6 +103,56 @@ class DeployTests(unittest.TestCase):
         self.assertIn("org.opencontainers.image.revision", self.commands)
         self.assertIn(f"tag ghcr.io/zaabinh/finance-manager-backend:{SHA} finance-manager-backend:{SHA}", self.commands)
         self.assertEqual((self.root / "started").read_text().splitlines(), [SHA])
+
+    def test_explicit_backend_keeps_ai_tag(self):
+        self.assertEqual(self.deploy(service="backend"), 0, self.output)
+        self.assertEqual(self.env_file.read_text(), self.initial_env.replace(PREVIOUS, SHA))
+
+    def test_ai_success_uses_ai_image_tag_and_readiness(self):
+        self.assertEqual(self.deploy(service="ai-service", HEALTH_BODY='{"status": "UP", "provider": "mock"}'), 0, self.output)
+        self.assertEqual(self.env_file.read_text(), self.initial_env.replace(AI_PREVIOUS, SHA))
+        self.assertIn(f"pull -q ghcr.io/zaabinh/finance-manager-ai-service:{SHA}", self.commands)
+        self.assertIn(f"tag ghcr.io/zaabinh/finance-manager-ai-service:{SHA} finance-manager-ai-service:{SHA}", self.commands)
+        self.assertIn("http://ai-service:8000/health", self.commands)
+        self.assertEqual((self.root / "started").read_text().splitlines(), [SHA])
+
+    def test_ai_failure_restores_only_ai_tag(self):
+        self.assertNotEqual(self.deploy(service="ai-service", FAIL_READY="1"), 0)
+        self.assert_unchanged()
+        self.assertEqual((self.root / "started").read_text().splitlines(), [SHA, AI_PREVIOUS])
+        self.assertIn(f"rollback ok tag={AI_PREVIOUS} service=ai-service", self.output)
+
+    def test_ai_pull_failure_keeps_both_tags(self):
+        self.assertNotEqual(self.deploy(service="ai-service", FAIL_PULL="1"), 0)
+        self.assert_unchanged()
+        self.assertNotIn(" up ", self.commands)
+
+    def test_ai_start_failure_restores_only_ai(self):
+        self.assertNotEqual(self.deploy(service="ai-service", FAIL_UP="1"), 0)
+        self.assert_unchanged()
+        self.assertEqual((self.root / "started").read_text().splitlines(), [SHA, AI_PREVIOUS])
+
+    def test_ai_revision_mismatch_never_switches(self):
+        self.assertNotEqual(self.deploy(service="ai-service", REVISION="wrong"), 0)
+        self.assert_unchanged()
+        self.assertNotIn(" up ", self.commands)
+
+    def test_ai_missing_previous_image_never_pulls(self):
+        self.assertNotEqual(self.deploy(service="ai-service", FAIL_PREVIOUS="1"), 0)
+        self.assert_unchanged()
+        self.assertNotIn("pull ", self.commands)
+
+    def test_invalid_service_is_rejected_before_docker(self):
+        self.assertNotEqual(self.deploy(service="postgres"), 0)
+        self.assert_unchanged()
+        self.assertEqual(self.commands, "")
+
+    def test_duplicate_ai_tag_is_rejected_before_docker(self):
+        content = self.initial_env + f"AI_SERVICE_TAG={AI_PREVIOUS}\n"
+        self.env_file.write_text(content)
+        self.assertNotEqual(self.deploy(service="ai-service"), 0)
+        self.assertEqual(self.env_file.read_text(), content)
+        self.assertEqual(self.commands, "")
 
     def test_invalid_sha_has_no_side_effects(self):
         for value in ["", "main", "A" * 40, "a" * 39, SHA + ";id"]:
