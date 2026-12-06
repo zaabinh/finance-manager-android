@@ -12,6 +12,10 @@ import java.util.List;
 
 public final class FinancialStoryContent {
     private FinancialStoryContent() { }
+    @FunctionalInterface
+    interface StoryStrings {
+        String getString(int resourceId, Object... args);
+    }
 
     private static final BigDecimal MOMENT_THRESHOLD = BigDecimal.valueOf(40);
     private static final BigDecimal FULL_PERCENT = BigDecimal.valueOf(100);
@@ -47,7 +51,18 @@ public final class FinancialStoryContent {
         }
     }
 
-    public static List<Chapter> build(Context context, AnalyticsResponse report) {
+    public static List<Chapter> build(
+            Context context, AnalyticsResponse report) {
+
+        return buildWithStrings(
+                (id, args) -> args.length == 0
+                        ? context.getString(id)
+                        : context.getString(id, args),
+                report);
+    }
+
+    static List<Chapter> buildWithStrings(
+            StoryStrings context, AnalyticsResponse report) {
         List<Chapter> chapters = new ArrayList<>();
 
         boolean hasFlow = report.monthlyFlow.incomeMinor > 0
@@ -85,7 +100,7 @@ public final class FinancialStoryContent {
         return chapters;
     }
 
-    private static Chapter buildIntro(Context context, AnalyticsResponse report) {
+    private static Chapter buildIntro(StoryStrings context, AnalyticsResponse report) {
         int month = Integer.parseInt(report.month.substring(5, 7));
 
         return new Chapter(
@@ -101,7 +116,7 @@ public final class FinancialStoryContent {
         );
     }
 
-    private static Chapter buildCashFlow(Context context, AnalyticsResponse report) {
+    private static Chapter buildCashFlow(StoryStrings context, AnalyticsResponse report) {
         long current = report.monthlyFlow.netDifferenceMinor;
 
         int title;
@@ -136,7 +151,7 @@ public final class FinancialStoryContent {
     }
 
     private static String describeFlowChange(
-            Context context, AnalyticsResponse report) {
+            StoryStrings context, AnalyticsResponse report) {
 
         if (report.comparison == null
                 || report.comparison.previousFlow == null) {
@@ -183,7 +198,7 @@ public final class FinancialStoryContent {
     }
 
     private static Chapter buildCategory(
-            Context context, AnalyticsResponse.CategoryExpense category) {
+            StoryStrings context, AnalyticsResponse.CategoryExpense category) {
 
         return new Chapter(
                 Kind.CATEGORY,
@@ -199,7 +214,7 @@ public final class FinancialStoryContent {
     }
 
     private static Chapter buildMoment(
-            Context context, AnalyticsResponse.WeekExpense week) {
+            StoryStrings context, AnalyticsResponse.WeekExpense week) {
 
         return new Chapter(
                 Kind.MOMENT,
@@ -217,7 +232,7 @@ public final class FinancialStoryContent {
     }
 
     private static Chapter buildBudget(
-            Context context, AnalyticsResponse.BudgetItem budget) {
+            StoryStrings context, AnalyticsResponse.BudgetItem budget) {
 
         BigDecimal used = budget.usagePercent;
 
@@ -286,7 +301,7 @@ public final class FinancialStoryContent {
     }
 
     private static Chapter buildAdvice(
-            Context context, AnalyticsResponse report,
+            StoryStrings context, AnalyticsResponse report,
             AnalyticsResponse.BudgetItem budget, boolean hasMoment) {
 
         long net = report.monthlyFlow.netDifferenceMinor;
@@ -396,7 +411,7 @@ public final class FinancialStoryContent {
         );
     }
 
-    private static Chapter buildEnding(Context context) {
+    private static Chapter buildEnding(StoryStrings context) {
         return new Chapter(
                 Kind.ENDING,
                 Tone.BRAND,
