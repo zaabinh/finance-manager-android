@@ -117,13 +117,12 @@ public final class FinanceUi {
         final int baseRight = content.getPaddingRight();
         final int baseBottom = content.getPaddingBottom();
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(content, (view, windowInsets) -> {
-            androidx.core.graphics.Insets ime = windowInsets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime());
             androidx.core.graphics.Insets bars = windowInsets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());
             androidx.core.graphics.Insets cutout = windowInsets.getInsets(androidx.core.view.WindowInsetsCompat.Type.displayCutout());
             int extraLeft = Math.max(0, cutout.left - bars.left);
             int extraRight = Math.max(0, cutout.right - bars.right);
-            int extraBottom = Math.max(0, ime.bottom - bars.bottom);
-            view.setPadding(baseLeft + extraLeft, baseTop, baseRight + extraRight, baseBottom + extraBottom);
+            // Child root layouts already use fitsSystemWindows="true" (+ adjustResize); do not add ime.bottom here or keyboard padding is applied twice.
+            view.setPadding(baseLeft + extraLeft, baseTop, baseRight + extraRight, baseBottom);
             return windowInsets;
         });
         androidx.core.view.ViewCompat.requestApplyInsets(content);

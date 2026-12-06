@@ -5,12 +5,15 @@ import android.content.Context;
 import androidx.annotation.Nullable;
 
 import com.example.fintrack.BuildConfig;
+import com.example.fintrack.app.ai.data.RemoteAiAssistantBackend;
+import com.example.fintrack.app.ai.remote.AiApiService;
 import com.example.fintrack.app.analytics.provider.AnalyticsDataProvider;
 import com.example.fintrack.app.analytics.provider.AnalyticsProvider;
 import com.example.fintrack.app.auth.remote.AuthApiService;
 import com.example.fintrack.app.auth.repository.AuthRepository;
 import com.example.fintrack.app.budget.remote.BudgetApiService;
 import com.example.fintrack.app.category.remote.CategoryApiService;
+import com.example.fintrack.app.chatbot.data.ChatbotRepository;
 import com.example.fintrack.app.core.network.MockInterceptor;
 import com.example.fintrack.app.core.network.SessionAuthInterceptor;
 import com.example.fintrack.app.core.network.SessionCallFactory;
@@ -56,6 +59,7 @@ public class AppContainer {
     private Retrofit retrofit;
     private AuthApiService authApi;
     private UserApiService userApi;
+    private AiApiService aiApi;
     private AuthRepository authRepository;
     private UserRepository userRepository;
     private DashboardRepository dashboardRepository;
@@ -159,6 +163,17 @@ public class AppContainer {
     private synchronized UserApiService userApi() {
         if (userApi == null) userApi = retrofit().create(UserApiService.class);
         return userApi;
+    }
+
+    public synchronized AiApiService aiApi() {
+        if (aiApi == null) aiApi = retrofit().create(AiApiService.class);
+        return aiApi;
+    }
+
+    public ChatbotRepository.AssistantBackend chatbotBackend() {
+        return BuildConfig.USE_MOCK
+                ? new ChatbotRepository.LocalRuleBasedBackend()
+                : new RemoteAiAssistantBackend(aiApi(), executors);
     }
 
     private synchronized Retrofit retrofit() {

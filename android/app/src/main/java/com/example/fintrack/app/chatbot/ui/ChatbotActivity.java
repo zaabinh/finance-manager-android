@@ -71,7 +71,7 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
     @Override
     protected void bind(Bundle saved) {
         String userId = FintrackApplication.container(this).sessionStore().current().userId;
-        repository = new ChatbotRepository(this, userId);
+        repository = new ChatbotRepository(this, userId, FintrackApplication.container(this).chatbotBackend());
 
         initViews();
         setupListeners();
