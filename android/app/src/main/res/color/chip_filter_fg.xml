@@ -2,6 +2,6 @@
 <!-- Chip/Filter label -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:color="@color/text_disabled" android:state_enabled="false" />
-    <item android:color="@color/color_primary" android:state_checked="true" />
+    <item android:color="@color/color_brand_fg" android:state_checked="true" />
     <item android:color="@color/text_primary" />
 </selector>

@@ -72,4 +72,51 @@ public class HomeSummaryTest {
         HomeSummary summary = new HomeSummary(0, 0, 0, Long.MIN_VALUE, 1, 0, false);
         assertThrows(ArithmeticException.class, summary::budgetRemaining);
     }
+
+    @Test public void serverFlowAndRecentTransactionsAreMapped() {
+        DashboardResponse body = response(2_000_000, 500_000, 25, "WARNING");
+        body.timeZone = "Asia/Ho_Chi_Minh";
+        body.monthlyFlow = new DashboardResponse.MonthlyFlow();
+        body.monthlyFlow.incomeMinor = 15_000_000;
+        body.monthlyFlow.expenseMinor = 3_200_000;
+        body.budget.warningCount = 1;
+        body.budget.exceededCount = 0;
+
+        DashboardResponse.RecentTransaction item = new DashboardResponse.RecentTransaction();
+        item.transactionId = "tx-1";
+        item.transactionType = "EXPENSE";
+        item.amountMinor = 95_000;
+        item.occurredAt = "2026-10-15T05:00:00Z";
+        item.wallet = new DashboardResponse.WalletRef();
+        item.wallet.name = "Tiền mặt";
+        item.category = new DashboardResponse.CategoryRef();
+        item.category.name = "Ăn uống";
+        body.recentTransactions = Collections.singletonList(item);
+
+        HomeSummary summary = HomeSummary.fromDashboard(body);
+        assertTrue(summary.hasMonthlyFlow);
+        assertEquals(15_000_000, summary.monthlyIncome);
+        assertEquals(3_200_000, summary.monthlyExpense);
+        assertEquals(1, summary.budgetWarningCount);
+        assertEquals(1, summary.recentTransactions.size());
+        assertEquals("tx-1", summary.recentTransactions.get(0).id);
+        assertEquals("Ăn uống", summary.recentTransactions.get(0).categoryName);
+        assertEquals("Tiền mặt", summary.recentTransactions.get(0).walletName);
+    }
+
+    @Test public void ledgerFlowAndRecentExcludeTransfers() {
+        FinanceBook book = new FinanceBook(FinanceBook.empty());
+        String cash = book.addWallet("Tiền mặt", 5_000_000).id;
+        String bank = book.addWallet("Ngân hàng", 5_000_000, WalletType.BANK).id;
+        book.save(new Transaction(UUID.randomUUID().toString(), TransactionType.INCOME, 10_000_000, "salary", bank, null, october(), "", ""), false);
+        book.save(new Transaction(UUID.randomUUID().toString(), TransactionType.EXPENSE, 200_000, "food", cash, null, october() + 1000, "", ""), false);
+        book.save(new Transaction(UUID.randomUUID().toString(), TransactionType.TRANSFER, 500_000, null, bank, cash, october() + 2000, "", ""), false);
+
+        HomeSummary summary = HomeSummary.fromBook(book, october());
+        assertTrue(summary.hasMonthlyFlow);
+        assertEquals(10_000_000, summary.monthlyIncome);
+        assertEquals(200_000, summary.monthlyExpense);
+        assertEquals(2, summary.recentTransactions.size());
+        assertEquals(TransactionType.EXPENSE, summary.recentTransactions.get(0).type);
+    }
 }

@@ -17,7 +17,12 @@ import com.example.fintrack.app.FintrackApplication;
 import com.example.fintrack.app.core.network.Resource;
 import com.example.fintrack.app.core.session.SessionSnapshot;
 import com.example.fintrack.app.core.session.SessionStore;
+import com.example.fintrack.app.core.ui.PickerSheet;
+import com.example.fintrack.app.core.ui.ThemePreference;
 import com.example.fintrack.app.user.viewmodel.UserViewModel;
+
+import java.util.Arrays;
+import java.util.List;
 
 // Màn hình Cài đặt ứng dụng (SettingActivity)
 public class SettingActivity extends AppCompatActivity {
@@ -32,6 +37,8 @@ public class SettingActivity extends AppCompatActivity {
     private ImageButton btnEditProfile;
 
     private TextView rowNotification;
+    private View rowTheme;
+    private TextView tvThemeValue;
     private TextView rowWallets;
     private TextView rowCategories;
     private TextView rowSecurity;
@@ -46,6 +53,7 @@ public class SettingActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivitySettingBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.example.fintrack.app.finance.ui.FinanceUi.insets(findViewById(android.R.id.content));
 
         sessionStore = FintrackApplication.container(this).sessionStore();
         userViewModel = new ViewModelProvider(this, FintrackApplication.container(this).viewModelFactory()).get(UserViewModel.class);
@@ -60,6 +68,7 @@ public class SettingActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         loadUserData();
+        updateThemeLabel();
         if (userViewModel != null) {
             userViewModel.fetchSettings();
         }
@@ -73,6 +82,8 @@ public class SettingActivity extends AppCompatActivity {
         btnEditProfile = binding.btnEditProfile;
 
         rowNotification = binding.rowNotification;
+        rowTheme = binding.rowTheme;
+        tvThemeValue = binding.tvThemeValue;
         rowWallets = binding.rowWallets;
         rowCategories = binding.rowCategories;
         rowSecurity = binding.rowSecurity;
@@ -88,9 +99,16 @@ public class SettingActivity extends AppCompatActivity {
         if (name != null && !name.isEmpty()) {
             tvProfileName.setText(name);
             tvAvatarInitials.setText(getInitials(name));
+        } else {
+            tvProfileName.setText(R.string.greeting_default);
+            tvAvatarInitials.setText("Đ");
         }
         if (email != null && !email.isEmpty()) {
             tvProfileEmail.setText(email);
+            tvProfileEmail.setVisibility(View.VISIBLE);
+        } else {
+            tvProfileEmail.setText("");
+            tvProfileEmail.setVisibility(View.GONE);
         }
     }
 
@@ -111,7 +129,10 @@ public class SettingActivity extends AppCompatActivity {
                     tvProfileName.setText(name);
                     tvAvatarInitials.setText(getInitials(name));
                 }
-                if (email != null) tvProfileEmail.setText(email);
+                if (email != null && !email.isEmpty()) {
+                    tvProfileEmail.setText(email);
+                    tvProfileEmail.setVisibility(View.VISIBLE);
+                }
                 // UserViewModel đã lưu hồ sơ này vào Session.
             }
         });
@@ -131,6 +152,9 @@ public class SettingActivity extends AppCompatActivity {
             Intent intent = new Intent(SettingActivity.this, SettingNotificationActivity.class);
             startActivity(intent);
         });
+
+        // Chọn chế độ giao diện (Theo hệ thống / Sáng / Tối)
+        rowTheme.setOnClickListener(v -> showThemePicker());
 
         // Quản lý Ví
         rowWallets.setOnClickListener(v -> {
@@ -163,5 +187,26 @@ public class SettingActivity extends AppCompatActivity {
 
         // Bottom Navigation & Speed Dial FAB
         com.example.fintrack.app.finance.ui.FinanceUi.navigation(this, R.id.navSetting);
+    }
+
+    private void updateThemeLabel() {
+        if (tvThemeValue != null) {
+            tvThemeValue.setText(ThemePreference.labelRes(ThemePreference.getMode(this)));
+        }
+    }
+
+    private void showThemePicker() {
+        String current = ThemePreference.getMode(this);
+        List<PickerSheet.Option> options = Arrays.asList(
+                new PickerSheet.Option(ThemePreference.MODE_SYSTEM, getString(R.string.theme_mode_system), R.drawable.ic_sparkles),
+                new PickerSheet.Option(ThemePreference.MODE_LIGHT, getString(R.string.theme_mode_light), R.drawable.ic_sparkles),
+                new PickerSheet.Option(ThemePreference.MODE_DARK, getString(R.string.theme_mode_dark), R.drawable.ic_sparkles)
+        );
+        PickerSheet.show(this, R.string.theme_picker_title, options, current, 0, null, selected -> {
+            if (!selected.equals(current)) {
+                ThemePreference.setMode(this, selected);
+                updateThemeLabel();
+            }
+        });
     }
 }

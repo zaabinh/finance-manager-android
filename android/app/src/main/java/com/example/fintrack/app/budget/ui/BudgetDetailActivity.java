@@ -34,6 +34,7 @@ public final class BudgetDetailActivity extends FinanceActivity {
     private String id;
     private String targetCategoryId;
     private String activeCategoryId;
+    private BudgetAdapter adapter;
 
     @Override protected com.example.fintrack.app.finance.data.FinanceRepository.Scope readScope() {
         return com.example.fintrack.app.finance.data.FinanceRepository.Scope.BUDGETS;
@@ -48,6 +49,8 @@ public final class BudgetDetailActivity extends FinanceActivity {
     protected void bind(Bundle saved) {
         targetCategoryId = getIntent().getStringExtra(EXTRA_CATEGORY_ID);
         id = getIntent().getStringExtra(EXTRA_MONTHLY_ID); binding.toolbarBudgetDetail.setNavigationOnClickListener(view -> finish());
+        adapter = new BudgetAdapter(null, null, null);
+        binding.rvCategoryBudgets.setAdapter(adapter);
         binding.btnAddCategoryBudget.setOnClickListener(view -> startActivity(new Intent(this, BudgetFormActivity.class)
                 .putExtra(EXTRA_MONTHLY_ID, id)));
         binding.btnDeleteBudget.setOnClickListener(view -> new MaterialAlertDialogBuilder(this)
@@ -99,13 +102,10 @@ public final class BudgetDetailActivity extends FinanceActivity {
 
         binding.toolbarBudgetDetail.setSubtitle(FinanceUi.monthLabel(this, monthly.month));
         binding.tvDetailCategoryName.setText(FinanceUi.monthLabel(this, monthly.month));
-        binding.tvDetailPercentage.setText(usage.percentage + "%");
         binding.tvDetailSpentAmount.setText(FinanceUi.money(usage.spent));
         binding.tvDetailLimitAmount.setText(getString(R.string.monthly_budget_total, FinanceUi.money(total)));
-        binding.tvDetailStatusMessage.setText(getString(usage.exceeded ? R.string.finance_budget_exceeded : usage.warning
-                ? R.string.finance_budget_warning : R.string.finance_budget_remaining, FinanceUi.money(Math.abs(usage.remaining))));
-        binding.progressDetailBudget.setProgress(usage.progress);
-        binding.progressDetailBudget.setIndicatorColor(getColor(usage.exceeded ? R.color.status_error : usage.warning ? R.color.status_warning : R.color.color_primary));
+        BudgetUi.applyUsageState(this, binding.tvDetailPercentage, binding.tvDetailStatusMessage,
+                binding.progressDetailBudget, usage);
 
         List<Budget> children = new ArrayList<>(book.categoryBudgets(monthly));
 
@@ -136,8 +136,7 @@ public final class BudgetDetailActivity extends FinanceActivity {
             binding.btnBudgetHistory.setText(R.string.budget_view_history);
         }
 
-        binding.rvCategoryBudgets.setAdapter(new BudgetAdapter(book, children,
-                active ? this::categoryActions : null));
+        adapter.update(book, children, active ? this::categoryActions : null);
         FinanceUi.visible(binding.rvCategoryBudgets, !children.isEmpty());
         FinanceUi.visible(binding.tvCategoryBudgetsEmpty, children.isEmpty());
         FinanceUi.visible(binding.btnAddCategoryBudget, active);

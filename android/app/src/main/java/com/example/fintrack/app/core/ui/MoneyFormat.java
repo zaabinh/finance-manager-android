@@ -8,7 +8,60 @@ public final class MoneyFormat {
     public static final int MAX_DIGITS = 12;
     public static final long MAX_AMOUNT = 999_999_999_999L;
     private static final long[] MULTIPLIERS = {1_000L, 10_000L, 100_000L};
+
+    public enum InputIssue { NONE, INVALID_CHARACTERS, OVERFLOW }
+
     private MoneyFormat() { }
+
+    /** Validates an inserted/pasted slice before formatting so ambiguous values ("1,5", "-500") or >12 digits are never silently corrupted. */
+    public static InputIssue validateInsertion(CharSequence inserted, CharSequence currentText, int replaceStart, int replaceEnd) {
+        if (inserted == null || inserted.length() == 0) return InputIssue.NONE;
+        int insertedDigits = 0;
+        for (int i = 0; i < inserted.length(); i++) {
+            char c = inserted.charAt(i);
+            if (c >= '0' && c <= '9') {
+                insertedDigits++;
+            } else if (c != '.') {
+                return InputIssue.INVALID_CHARACTERS;
+            }
+        }
+        String current = currentText == null ? "" : currentText.toString();
+        int safeStart = Math.max(0, Math.min(replaceStart, current.length()));
+        int safeEnd = Math.max(safeStart, Math.min(replaceEnd, current.length()));
+        String after = current.substring(0, safeStart) + inserted + current.substring(safeEnd);
+        int totalDigits = 0;
+        boolean leadingZeroOnly = true;
+        for (int i = 0; i < after.length(); i++) {
+            char c = after.charAt(i);
+            if (c < '0' || c > '9') continue;
+            if (leadingZeroOnly && c == '0') continue;
+            leadingZeroOnly = false;
+            totalDigits++;
+        }
+        if (totalDigits > MAX_DIGITS) return InputIssue.OVERFLOW;
+        String insertedStr = inserted.toString();
+        if (insertedStr.indexOf('.') >= 0 && !isValidGroupedSlice(insertedStr)) {
+            return InputIssue.INVALID_CHARACTERS;
+        }
+        return InputIssue.NONE;
+    }
+
+    private static boolean isValidGroupedSlice(String text) {
+        int firstDot = text.indexOf('.');
+        if (firstDot <= 0 || firstDot > 3) return false;
+        int groupLen = 0;
+        for (int i = firstDot + 1; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '.') {
+                if (groupLen != 3) return false;
+                groupLen = 0;
+            } else {
+                groupLen++;
+                if (groupLen > 3) return false;
+            }
+        }
+        return groupLen == 3;
+    }
 
     /** Keeps digits only, drops leading zeros (except a lone 0) and caps at {@link #MAX_DIGITS}. */
     public static String digits(CharSequence text) {

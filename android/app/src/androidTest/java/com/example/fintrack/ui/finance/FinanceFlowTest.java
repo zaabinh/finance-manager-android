@@ -64,11 +64,37 @@ public class FinanceFlowTest {
             drain();
             onView(withId(R.id.etAmount)).perform(replaceText("125000"), closeSoftKeyboard());
             scenario.recreate(); drain();
-            onView(withId(R.id.etAmount)).check(matches(withText("125000")));
+            onView(withId(R.id.etAmount)).check(matches(withText("125.000")));
             onView(withId(R.id.btnSaveTransaction)).perform(click()); drain();
         }
         assertEquals(125_000, store.read().transaction("demo-expense").amount);
         assertEquals(before + 30_000, store.read().spent(store.read().budget("demo-budget")));
+    }
+    @Test public void reportMonthSurvivesBudgetListRotationAndCreateNavigation() throws Exception {
+        String month = "2025-01";
+        String label = com.example.fintrack.app.finance.ui.FinanceUi.monthLabel(context, month).toString();
+        try (ActivityScenario<BudgetListActivity> scenario = ActivityScenario.launch(
+                new Intent(context, BudgetListActivity.class).putExtra(BudgetListActivity.EXTRA_MONTH, month))) {
+            drain();
+            onView(withId(R.id.tvMonthlySectionMonth)).check(matches(withText(label)));
+            scenario.recreate(); drain();
+            onView(withId(R.id.tvMonthlySectionMonth)).check(matches(withText(label)));
+            onView(withId(R.id.btnAddBudgetHeader)).perform(click()); drain();
+            onView(withId(R.id.tvMonthlyBudgetPeriodValue)).check(matches(withText(label)));
+            androidx.test.espresso.Espresso.pressBack(); drain();
+        }
+    }
+    @Test public void reportCategoryIsPreservedInBudgetHistoryLabel() throws Exception {
+        MockFinanceStore store = new MockFinanceStore(context, owner);
+        String categoryName = store.read().category("food").name;
+        try (ActivityScenario<com.example.fintrack.app.budget.ui.BudgetDetailActivity> scenario = ActivityScenario.launch(
+                new Intent(context, com.example.fintrack.app.budget.ui.BudgetDetailActivity.class)
+                        .putExtra(com.example.fintrack.app.budget.ui.BudgetDetailActivity.EXTRA_MONTHLY_ID, "demo-monthly-budget")
+                        .putExtra(com.example.fintrack.app.budget.ui.BudgetDetailActivity.EXTRA_CATEGORY_ID, "food"))) {
+            drain();
+            onView(withId(R.id.btnBudgetHistory)).check(matches(withText(context.getString(
+                    R.string.budget_view_category_history, categoryName))));
+        }
     }
     @Test public void budgetEditSavesAndRejectsZeroAmount() throws Exception {
         try (ActivityScenario<BudgetFormActivity> scenario = ActivityScenario.launch(new Intent(context, BudgetFormActivity.class)
@@ -90,16 +116,16 @@ public class FinanceFlowTest {
         try (ActivityScenario<BudgetFormActivity> scenario = ActivityScenario.launch(new Intent(context, BudgetFormActivity.class)
                 .putExtra(BudgetFormActivity.EXTRA_ID, "demo-budget"))) {
             scenario.recreate(); release.countDown(); drain();
-            onView(withId(R.id.etAmount)).check(matches(withText("3000000")));
+            onView(withId(R.id.etAmount)).check(matches(withText("3.000.000")));
         } finally { release.countDown(); }
     }
-    @Test public void sameWalletTransferCannotBeSaved() throws Exception {
+    @Test public void sameWalletTransferIsPreventedInPickerAndMissingDestinationCannotBeSaved() throws Exception {
         try (ActivityScenario<TransactionFormActivity> scenario = ActivityScenario.launch(TransactionFormActivity.class)) {
             drain();
             onView(withId(R.id.btnTypeTransfer)).perform(click());
             onView(withId(R.id.fieldDestinationWallet)).perform(scrollTo(), click());
-            onView(withText(org.hamcrest.Matchers.startsWith("Tiền mặt ·"))).perform(click());
-            onView(withId(R.id.feedbackSameWallet)).check(matches(isDisplayed()));
+            onView(withText("Tiền mặt")).inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog()).check(doesNotExist());
+            onView(withId(R.id.btnPickerClose)).inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog()).perform(click());
             onView(withId(R.id.etAmount)).perform(scrollTo(), replaceText("10000"), closeSoftKeyboard());
             onView(withId(R.id.btnSaveTransaction)).perform(click()); drain();
             assertEquals(2, new MockFinanceStore(context, owner).read().snapshot().transactions.size());
@@ -109,22 +135,25 @@ public class FinanceFlowTest {
         try (ActivityScenario<TransactionListActivity> scenario = ActivityScenario.launch(TransactionListActivity.class)) {
             drain();
             onView(withText("Quán cà phê")).perform(click()); drain();
-            onView(withId(R.id.tvDetailAmount)).check(matches(withText("−95.000\u00a0đ")));
+            onView(withId(R.id.tvDetailAmount)).check(matches(withText("−95.000 đ")));
             onView(withId(R.id.btnDeleteTransaction)).perform(click());
             onView(withId(android.R.id.button1)).perform(click()); drain();
             FinanceBook book = new MockFinanceStore(context, owner).read();
-            assertNull(book.transaction("demo-expense")); assertEquals(0, book.spent(book.budget("demo-budget")));
+            assertEquals("VOIDED", book.transaction("demo-expense").status);
+            assertEquals(0, book.spent(book.budget("demo-budget")));
         }
     }
     @Test public void budgetListOpensDetailAndDeletingBudgetKeepsTransactions() throws Exception {
         try (ActivityScenario<BudgetListActivity> scenario = ActivityScenario.launch(BudgetListActivity.class)) {
             drain();
-            onView(withId(R.id.cardBudget)).perform(click()); drain();
-            onView(withId(R.id.tvDetailSpentAmount)).check(matches(withText("95.000\u00a0đ")));
-            onView(withId(R.id.btnDeleteBudget)).perform(click());
-            onView(withId(android.R.id.button1)).perform(click()); drain();
+            onView(withId(R.id.cardCurrentMonthSummary)).perform(click()); drain();
+            onView(withId(R.id.tvDetailSpentAmount)).check(matches(withText("95.000 đ")));
+            onView(withId(R.id.cardBudget)).perform(click());
+            onView(withText(R.string.budget_category_remove)).inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog()).perform(click());
+            onView(withId(android.R.id.button1)).inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog()).perform(click()); drain();
             FinanceBook book = new MockFinanceStore(context, owner).read();
-            assertNull(book.budget("demo-budget")); assertEquals(2, book.snapshot().transactions.size());
+            assertNotNull(book.budget("demo-budget").archivedAt);
+            assertEquals(2, book.snapshot().transactions.size());
         }
     }
 }

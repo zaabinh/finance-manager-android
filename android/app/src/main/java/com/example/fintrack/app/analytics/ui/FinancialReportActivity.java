@@ -81,6 +81,7 @@ public class FinancialReportActivity extends AppCompatActivity {
 
         binding = ActivityFinancialReportBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        FinanceUi.insets(binding.getRoot());
 
         binding.toolbarFinancialReport.setNavigationOnClickListener(v -> finish());
 

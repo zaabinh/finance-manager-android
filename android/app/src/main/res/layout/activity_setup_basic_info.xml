@@ -55,6 +55,20 @@
                 android:textSize="@dimen/text_size_amount_medium"
                 android:textStyle="bold" />
 
+            <TextView
+                android:id="@+id/btnSkipBasicInfo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/touch_target_min"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingHorizontal="@dimen/spacing_8"
+                android:text="@string/btn_later"
+                android:textAppearance="@style/TextAppearance.App.Label"
+                android:textColor="@color/color_brand_fg" />
+
         </LinearLayout>
 
         <!-- Progress -->
@@ -69,7 +83,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/step_1_3"
-                android:textColor="@color/color_primary"
+                android:textColor="@color/color_brand_fg"
                 android:textSize="@dimen/text_size_body_secondary"
                 android:textStyle="bold" />
 
@@ -163,7 +177,6 @@
                     android:paddingHorizontal="@dimen/spacing_16"
                     android:singleLine="true"
                     android:imeOptions="actionNext"
-                    android:text="@string/setup_display_name_default"
                     android:textColor="@color/text_primary"
                     android:textColorHint="@color/text_hint"
                     android:textSize="@dimen/text_size_body_primary" />

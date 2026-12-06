@@ -5,8 +5,10 @@ import com.example.fintrack.app.user.remote.FirstSetupRequest;
 import com.example.fintrack.app.user.remote.FirstSetupResponse;
 import com.example.fintrack.app.user.remote.NotificationSettingsResponse;
 import com.example.fintrack.app.user.remote.UpdateNotificationSettingsRequest;
+import com.example.fintrack.app.user.remote.UpdatePreferencesRequest;
 import com.example.fintrack.app.user.remote.UpdateProfileRequest;
 import com.example.fintrack.app.user.remote.UserApiService;
+import com.example.fintrack.app.user.remote.UserPreferencesResponse;
 import com.example.fintrack.app.user.remote.UserProfileResponse;
 import com.example.fintrack.app.user.remote.UserSettingsResponse;
 import com.example.fintrack.app.core.network.ApiCalls;
@@ -33,6 +35,12 @@ public class UserRepository {
     }
     public RequestHandle getSettings(Consumer<Resource<UserSettingsResponse>> result) {
         return ApiCalls.enqueue(apiService.getSettings(), true, delivery, result);
+    }
+    public RequestHandle getPreferences(Consumer<Resource<UserPreferencesResponse>> result) {
+        return ApiCalls.enqueue(apiService.getPreferences(), true, delivery, result);
+    }
+    public RequestHandle updatePreferences(String timeZone, Consumer<Resource<UserPreferencesResponse>> result) {
+        return ApiCalls.enqueue(apiService.updatePreferences(new UpdatePreferencesRequest(timeZone)), true, delivery, result);
     }
     public RequestHandle getNotificationSettings(Consumer<Resource<NotificationSettingsResponse>> result) {
         return ApiCalls.enqueue(apiService.getNotificationSettings(), true, delivery, result);

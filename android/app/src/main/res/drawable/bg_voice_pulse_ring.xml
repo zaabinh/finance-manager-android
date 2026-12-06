@@ -2,7 +2,7 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="oval">
     <stroke
-        android:width="2dp"
-        android:color="#4D22C55E" />
-    <solid android:color="#1A22C55E" />
+        android:width="@dimen/border_width_focus"
+        android:color="@color/voice_pulse_stroke" />
+    <solid android:color="@color/voice_pulse_fill" />
 </shape>

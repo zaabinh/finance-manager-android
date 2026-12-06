@@ -64,6 +64,9 @@ public final class TransactionListActivity extends FinanceActivity {
         // No aggregate endpoint: summing one page would be a partial (wrong) total, so the real flavor hides it.
         // The mock income/expense summary never includes transfers; the note says so.
         FinanceUi.visible(binding.tvMonthSummary, BuildConfig.USE_MOCK); FinanceUi.visible(binding.tvMonthSummaryNote, BuildConfig.USE_MOCK);
+        binding.btnPrevMonth.setOnClickListener(view -> stepMonth(-1));
+        binding.btnNextMonth.setOnClickListener(view -> stepMonth(1));
+        binding.tvTransactionMonth.setOnClickListener(view -> FinanceUi.month(this, month, value -> { month = value; explicitMonth = true; search(); }));
         binding.tvChangeMonth.setOnClickListener(view -> FinanceUi.month(this, month, value -> { month = value; explicitMonth = true; search(); }));
         binding.chipGroupTransactionType.check(type == TransactionType.INCOME ? R.id.chipFilterIncome
                 : type == TransactionType.EXPENSE ? R.id.chipFilterExpense
@@ -87,18 +90,16 @@ public final class TransactionListActivity extends FinanceActivity {
         });
         MaterialToolbar toolbar = binding.toolbarTransactions;
         toolbar.getMenu().add(R.string.finance_filters).setOnMenuItemClickListener(item -> {
-            new com.google.android.material.dialog.MaterialAlertDialogBuilder(this).setItems(
-                    new String[]{getString(R.string.transaction_wallet_label), getString(R.string.transaction_category_label), getString(R.string.transaction_clear_filters)},
-                    (dialog, which) -> {
-                        // Archived references are valid history filters.
-                        if (which == 0) FinanceUi.wallet(this, false, value -> { walletFilter = value; search(); });
-                        else if (which == 1) FinanceUi.category(this, type == TransactionType.INCOME ? type : TransactionType.EXPENSE, false,
-                                value -> { categoryFilter = value; search(); });
-                        else clearFilters();
-                    }).show(); return true;
+            openFilterSheet();
+            return true;
+        });
+        toolbar.getMenu().add(R.string.transaction_refresh).setOnMenuItemClickListener(item -> {
+            if (history != null) history.refresh();
+            return true;
         });
         toolbar.getMenu().add(R.string.receipt_import_title).setOnMenuItemClickListener(item -> {
-            startActivity(new Intent(this, TransactionImportActivity.class)); return true;
+            startActivity(new Intent(this, com.example.fintrack.app.ocr.ui.OcrCameraActivity.class));
+            return true;
         });
         binding.stateEmpty.btnStatePrimary.setOnClickListener(view -> startActivity(new Intent(this, TransactionFormActivity.class)));
         binding.stateEmpty.btnStateSecondary.setOnClickListener(view -> clearFilters());
@@ -123,6 +124,19 @@ public final class TransactionListActivity extends FinanceActivity {
         });
         if (history.query() == null) search(); // after rotation the ViewModel already holds the query and rows
     }
+    private void stepMonth(int delta) {
+        try {
+            int y = Integer.parseInt(month.substring(0, 4));
+            int m = Integer.parseInt(month.substring(5, 7)) + delta;
+            while (m < 1) { m += 12; y--; }
+            while (m > 12) { m -= 12; y++; }
+            if (y < 1 || y > 9998) return;
+            month = String.format(java.util.Locale.ROOT, "%04d-%02d", y, m);
+            explicitMonth = true;
+            search();
+        } catch (Exception ignored) { }
+    }
+
     private void search() {
         String query = binding.etTransactionSearch.getText().toString();
         history.query(FinanceBook.Query.month(month, type, walletFilter, categoryFilter, query));
@@ -146,8 +160,14 @@ public final class TransactionListActivity extends FinanceActivity {
         if (adapter == null) { adapter = new TransactionAdapter(book, rows); binding.rvTransactions.setAdapter(adapter); }
         else adapter.submit(book, rows);
         binding.tvTransactionMonth.setText(FinanceUi.monthLabel(this, month));
-        if (BuildConfig.USE_MOCK) binding.tvMonthSummary.setText(getString(R.string.transaction_month_summary,
-                FinanceUi.money(book.total(TransactionType.EXPENSE, month)), FinanceUi.money(book.total(TransactionType.INCOME, month))));
+        if (BuildConfig.USE_MOCK) {
+            binding.tvMonthSummary.setText(getString(R.string.transaction_month_summary,
+                    FinanceUi.money(book.total(TransactionType.EXPENSE, month)), FinanceUi.money(book.total(TransactionType.INCOME, month))));
+            binding.tvLoadedTransactionsCount.setVisibility(View.GONE);
+        } else {
+            binding.tvLoadedTransactionsCount.setVisibility(rows.isEmpty() ? View.GONE : View.VISIBLE);
+            binding.tvLoadedTransactionsCount.setText(getString(R.string.transaction_loaded_count, rows.size()));
+        }
         FinanceBook.Query query = history.query();
         boolean filtered = type != null || (query != null && query.q != null) || walletFilter != null || categoryFilter != null;
         FinanceUi.visible(binding.stateEmpty.getRoot(), rows.isEmpty() && !history.initialLoading()
@@ -156,9 +176,87 @@ public final class TransactionListActivity extends FinanceActivity {
         binding.stateEmpty.btnStateSecondary.setText(getString(R.string.transaction_clear_filters));
         binding.stateEmpty.tvStateTitle.setText(getString(filtered ? R.string.transaction_no_results_title : R.string.transaction_empty_title));
         binding.stateEmpty.tvStateBody.setText(filtered ? getString(R.string.finance_no_results) : getString(R.string.transaction_empty_body));
-        String filters = (walletFilter == null || book.wallet(walletFilter) == null ? "" : book.wallet(walletFilter).name)
-                + (categoryFilter == null || book.category(categoryFilter) == null ? "" : " · " + book.category(categoryFilter).name);
-        binding.tvActiveTransactionFilters.setText(filters); FinanceUi.visible(binding.tvActiveTransactionFilters, !filters.isEmpty());
+        renderActiveFilterChips();
+    }
+
+    private void openFilterSheet() {
+        java.util.List<com.example.fintrack.app.core.ui.PickerSheet.Option> options = new java.util.ArrayList<>();
+        options.add(new com.example.fintrack.app.core.ui.PickerSheet.Option(
+                "wallet", getString(R.string.transaction_filter_picker_wallet), R.drawable.ic_wallet));
+        options.add(new com.example.fintrack.app.core.ui.PickerSheet.Option(
+                "category", getString(R.string.transaction_filter_picker_category), R.drawable.ic_category));
+        if (walletFilter != null || categoryFilter != null || type != null) {
+            options.add(new com.example.fintrack.app.core.ui.PickerSheet.Option(
+                    "clear", getString(R.string.transaction_filter_picker_clear), R.drawable.ic_close));
+        }
+        com.example.fintrack.app.core.ui.PickerSheet.showInstant(
+                this, R.string.transaction_filter_sheet_title, options, null, 0, null, key -> {
+                    if ("wallet".equals(key)) {
+                        pickWalletFilter();
+                    } else if ("category".equals(key)) {
+                        pickCategoryFilter();
+                    } else if ("clear".equals(key)) {
+                        clearFilters();
+                    }
+                });
+    }
+
+    private void pickWalletFilter() {
+        if (book == null) return;
+        java.util.List<com.example.fintrack.app.core.ui.PickerSheet.Option> wallets =
+                com.example.fintrack.app.core.ui.PickerSheet.wallets(this, book.wallets(), null, book, false);
+        if (wallets.isEmpty()) return;
+        com.example.fintrack.app.core.ui.PickerSheet.showInstant(
+                this, R.string.picker_wallet_title, wallets, walletFilter, 0, null, value -> {
+                    walletFilter = value;
+                    search();
+                });
+    }
+
+    private void pickCategoryFilter() {
+        if (book == null) return;
+        TransactionType catType = type == TransactionType.INCOME ? TransactionType.INCOME : TransactionType.EXPENSE;
+        java.util.List<com.example.fintrack.app.core.ui.PickerSheet.Option> categories =
+                com.example.fintrack.app.core.ui.PickerSheet.categories(this, book.categories(), catType, false);
+        if (categories.isEmpty()) return;
+        com.example.fintrack.app.core.ui.PickerSheet.showInstant(
+                this, R.string.picker_category_title, categories, categoryFilter, 0, null, value -> {
+                    categoryFilter = value;
+                    search();
+                });
+    }
+
+    private void renderActiveFilterChips() {
+        com.google.android.material.chip.ChipGroup group = binding.chipGroupActiveFilters;
+        group.removeAllViews();
+        binding.tvActiveTransactionFilters.setVisibility(View.GONE);
+        if (walletFilter != null && book.wallet(walletFilter) != null) {
+            addActiveFilterChip(book.wallet(walletFilter).name, () -> {
+                walletFilter = null;
+                search();
+            });
+        }
+        if (categoryFilter != null && book.category(categoryFilter) != null) {
+            addActiveFilterChip(book.category(categoryFilter).name, () -> {
+                categoryFilter = null;
+                search();
+            });
+        }
+        FinanceUi.visible(binding.scrollActiveFilters, group.getChildCount() > 0);
+    }
+
+    private void addActiveFilterChip(String label, Runnable onRemove) {
+        com.google.android.material.chip.Chip chip = new com.google.android.material.chip.Chip(this);
+        chip.setText(label);
+        chip.setCloseIconVisible(true);
+        chip.setEnsureMinTouchTargetSize(true);
+        chip.setChipBackgroundColorResource(R.color.chip_filter_bg);
+        chip.setChipStrokeColorResource(R.color.chip_filter_stroke);
+        chip.setChipStrokeWidth(getResources().getDimension(R.dimen.divider_height));
+        chip.setTextColor(getColorStateList(R.color.chip_filter_fg));
+        chip.setOnClickListener(v -> onRemove.run());
+        chip.setOnCloseIconClickListener(v -> onRemove.run());
+        binding.chipGroupActiveFilters.addView(chip);
     }
     @Override protected void loading(boolean loading) { updateLoading(); }
     private void updateLoading() {

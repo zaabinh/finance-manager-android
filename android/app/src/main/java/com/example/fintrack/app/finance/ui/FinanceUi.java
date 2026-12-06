@@ -112,10 +112,22 @@ public final class FinanceUi {
         }
     }
     public static void insets(View content) {
+        final int baseLeft = content.getPaddingLeft();
+        final int baseTop = content.getPaddingTop();
+        final int baseRight = content.getPaddingRight();
+        final int baseBottom = content.getPaddingBottom();
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(content, (view, windowInsets) -> {
-            androidx.core.graphics.Insets ime = windowInsets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime());
             androidx.core.graphics.Insets bars = windowInsets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());
-            view.setPadding(0, 0, 0, Math.max(0, ime.bottom - bars.bottom));
+            androidx.core.graphics.Insets cutout = windowInsets.getInsets(androidx.core.view.WindowInsetsCompat.Type.displayCutout());
+            int extraLeft = Math.max(0, cutout.left - bars.left);
+            int extraRight = Math.max(0, cutout.right - bars.right);
+            int screenWidthDp = view.getResources().getConfiguration().screenWidthDp;
+            boolean fullBleed = view.getContext() instanceof com.example.fintrack.app.ocr.ui.OcrCameraActivity;
+            int tabletMargin = (!fullBleed && screenWidthDp >= 600)
+                    ? Math.round(((screenWidthDp - 560) / 2f) * view.getResources().getDisplayMetrics().density)
+                    : 0;
+            // Child root layouts already use fitsSystemWindows="true" (+ adjustResize); do not add ime.bottom here or keyboard padding is applied twice.
+            view.setPadding(baseLeft + extraLeft + tabletMargin, baseTop, baseRight + extraRight + tabletMargin, baseBottom);
             return windowInsets;
         });
         androidx.core.view.ViewCompat.requestApplyInsets(content);
@@ -137,7 +149,7 @@ public final class FinanceUi {
                 ImageView imageView = (ImageView) view;
                 if (isActive) {
                     androidx.core.widget.ImageViewCompat.setImageTintList(imageView, 
-                            android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(activity, R.color.color_primary)));
+                            android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(activity, R.color.color_brand_fg)));
                     imageView.setSelected(true);
                     imageView.setAlpha(1.0f);
                 } else {
@@ -150,7 +162,7 @@ public final class FinanceUi {
             
             if (label != null) {
                 if (isActive) {
-                    label.setTextColor(androidx.core.content.ContextCompat.getColor(activity, R.color.color_primary));
+                    label.setTextColor(androidx.core.content.ContextCompat.getColor(activity, R.color.color_brand_fg));
                     label.setTypeface(null, android.graphics.Typeface.BOLD);
                 } else {
                     label.setTextColor(androidx.core.content.ContextCompat.getColor(activity, R.color.text_secondary));
@@ -161,6 +173,7 @@ public final class FinanceUi {
             final Class<?> target = targets[i];
             View clickTarget = container != null ? container : view;
             if (clickTarget != null) {
+                clickTarget.setSelected(isActive);
                 clickTarget.setOnClickListener(v -> {
                     if (target != activity.getClass()) {
                         activity.startActivity(new Intent(activity, target)
@@ -182,7 +195,7 @@ public final class FinanceUi {
 
                         @Override
                         public void onOcrScanClick() {
-                            activity.startActivity(new Intent(activity, com.example.fintrack.app.transaction.ui.TransactionImportActivity.class));
+                            activity.startActivity(new Intent(activity, com.example.fintrack.app.ocr.ui.OcrCameraActivity.class));
                         }
 
                         @Override
@@ -197,9 +210,14 @@ public final class FinanceUi {
                     }
             );
             fabAdd.setOnClickListener(v -> fabHelper.showSpeedDial());
+            fabAdd.setOnLongClickListener(v -> {
+                com.example.fintrack.app.core.ui.HapticHelper.tick(activity);
+                activity.startActivity(new Intent(activity, TransactionFormActivity.class));
+                return true;
+            });
         }
     }
-    public static void month(FinanceActivity activity, String month, Consumer<String> selected) {
+    public static void month(androidx.appcompat.app.AppCompatActivity activity, String month, Consumer<String> selected) {
         LinearLayout row = new LinearLayout(activity);
         row.setGravity(android.view.Gravity.CENTER);
         NumberPicker year = new NumberPicker(activity), number = new NumberPicker(activity);

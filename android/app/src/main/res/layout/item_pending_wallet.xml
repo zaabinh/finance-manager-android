@@ -18,7 +18,7 @@
         android:contentDescription="@null"
         android:padding="@dimen/spacing_8"
         android:src="@drawable/ic_cash"
-        app:tint="@color/color_primary" />
+        app:tint="@color/color_brand_fg" />
 
     <LinearLayout
         android:layout_width="0dp"

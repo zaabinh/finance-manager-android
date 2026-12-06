@@ -105,6 +105,10 @@ public class ChatbotRepository {
         this(new SharedPrefsStorage(context), accountId, new LocalRuleBasedBackend());
     }
 
+    public ChatbotRepository(Context context, String accountId, AssistantBackend backend) {
+        this(new SharedPrefsStorage(context), accountId, backend);
+    }
+
     public ChatbotRepository(Storage storage) {
         this(storage, null, new LocalRuleBasedBackend());
     }

@@ -12,6 +12,8 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.Toast;
 import com.example.fintrack.R;
+import com.example.fintrack.app.FintrackApplication;
+import com.example.fintrack.app.category.model.CategoryIcons;
 import com.example.fintrack.app.finance.data.FinanceAction;
 import com.example.fintrack.app.finance.data.FinanceRepository;
 import com.example.fintrack.app.finance.ui.FinanceViewModel;
@@ -20,10 +22,16 @@ import com.example.fintrack.app.finance.ui.FinanceUi;
 import com.example.fintrack.app.transaction.domain.TransactionFormValidator;
 import com.example.fintrack.app.transaction.domain.TransactionPrefill;
 import com.example.fintrack.databinding.ActivityTransactionFormBinding;
+import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 public final class TransactionFormActivity extends FinanceActivity {
+    private static final String PREFS_TX = "fintrack_tx_prefs";
+    private static final String KEY_LAST_WALLET_PREFIX = "last_wallet_";
+    private static final int QUICK_CATEGORY_LIMIT = 6;
     private static final String STATE_INITIALIZED = "initialized", STATE_ID = "id", STATE_REQUEST_ID = "requestId",
             STATE_TYPE = "type", STATE_CATEGORY = "category", STATE_WALLET = "wallet",
             STATE_DESTINATION = "destination", STATE_DATE = "date", STATE_AWAITING_WALLET = "awaitingWallet",
@@ -142,6 +150,19 @@ public final class TransactionFormActivity extends FinanceActivity {
                 getIntent().getStringExtra(EXTRA_PREFILL_WALLET_ID), getIntent().getStringExtra(EXTRA_PREFILL_DESTINATION_WALLET_ID),
                 getIntent().hasExtra(EXTRA_PREFILL_AMOUNT_MINOR) ? getIntent().getLongExtra(EXTRA_PREFILL_AMOUNT_MINOR, 0) : null,
                 getIntent().getStringExtra(EXTRA_PREFILL_CATEGORY_ID));
+
+        // Focus amount input immediately when creating a new transaction without a prefilled amount.
+        if (saved == null && !editing && binding.amountInput.etAmount.getText().length() == 0) {
+            binding.amountInput.etAmount.post(() -> {
+                if (isFinishing() || isDestroyed() || binding == null) return;
+                binding.amountInput.etAmount.requestFocus();
+                android.view.inputmethod.InputMethodManager imm =
+                        (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                if (imm != null) {
+                    imm.showSoftInput(binding.amountInput.etAmount, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+                }
+            });
+        }
     }
     private void selectType(TransactionType value) {
         if (model.saveLoading()) return;
@@ -153,14 +174,14 @@ public final class TransactionFormActivity extends FinanceActivity {
         if (book == null) { Toast.makeText(this, R.string.finance_wallet_empty, Toast.LENGTH_SHORT).show(); return; }
         // A transfer needs two different wallets, so the other side is not offered.
         String other = type == TransactionType.TRANSFER ? (target ? wallet : destination) : null;
-        com.example.fintrack.app.core.ui.PickerSheet.show(this, R.string.picker_wallet_title,
-                com.example.fintrack.app.core.ui.PickerSheet.wallets(book.wallets(), other), target ? destination : wallet,
+        com.example.fintrack.app.core.ui.PickerSheet.showInstant(this, R.string.picker_wallet_title,
+                com.example.fintrack.app.core.ui.PickerSheet.wallets(this, book.wallets(), other, book), target ? destination : wallet,
                 R.string.picker_add_wallet, () -> createWallet(target), value -> { if (target) destination = value; else wallet = value; render(); });
     }
     private void chooseCategory() {
         if (model.saveLoading()) return;
         if (book == null) { Toast.makeText(this, R.string.finance_category_empty, Toast.LENGTH_SHORT).show(); return; }
-        com.example.fintrack.app.core.ui.PickerSheet.show(this, R.string.picker_category_title,
+        com.example.fintrack.app.core.ui.PickerSheet.showInstant(this, R.string.picker_category_title,
                 com.example.fintrack.app.core.ui.PickerSheet.categories(book.categories(), type), category,
                 R.string.picker_add_category, this::createCategory, value -> { category = value; render(); });
     }
@@ -185,6 +206,9 @@ public final class TransactionFormActivity extends FinanceActivity {
         if (command.error != null) {
             awaitingWallet = awaitingDestination = awaitingCategory = false;
             return;
+        }
+        if (command.complete && !awaitingWallet && !awaitingDestination && !awaitingCategory && wallet != null) {
+            saveLastUsedWallet(wallet);
         }
         if (command.receipt == null || command.receipt.createdEntityId == null) return;
         String createdId = command.receipt.createdEntityId;
@@ -215,6 +239,7 @@ public final class TransactionFormActivity extends FinanceActivity {
                 type = resolved.type; wallet = resolved.walletId; destination = resolved.destinationWalletId;
                 if (resolved.categoryId != null) category = resolved.categoryId;
                 if (resolved.amountMinor != null) binding.amountInput.etAmount.setText(Long.toString(resolved.amountMinor));
+                if (wallet == null) wallet = defaultActiveWalletId();
                 prefill = null;
             } else {
                 if (category != null) {
@@ -225,6 +250,7 @@ public final class TransactionFormActivity extends FinanceActivity {
                     Wallet w = book.wallet(wallet);
                     if (w == null || w.archivedAt != null) wallet = null;
                 }
+                if (wallet == null) wallet = defaultActiveWalletId();
             }
             initialized = true;
         }
@@ -243,27 +269,161 @@ public final class TransactionFormActivity extends FinanceActivity {
         Wallet selectedWallet = book.wallet(wallet);
         binding.tvCategoryValue.setText(selectedCategory == null ? "" : selectedCategory.name
                 + (selectedCategory.archivedAt == null ? "" : getString(R.string.wallet_archived_suffix)));
-        binding.tvWalletValue.setText(selectedWallet == null ? "" : selectedWallet.name
-                + (selectedWallet.archivedAt == null ? "" : getString(R.string.wallet_archived_suffix)));
-        binding.tvSourceWalletValue.setText(walletName(wallet));
-        binding.tvDestinationWalletValue.setText(walletName(destination));
+        if (selectedCategory != null) {
+            CategoryIcons.paint(binding.ivCategoryIcon, selectedCategory);
+        } else {
+            binding.ivCategoryIcon.setImageResource(R.drawable.ic_category);
+            binding.ivCategoryIcon.setImageTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.text_secondary)));
+        }
+        binding.tvWalletValue.setText(walletDisplay(selectedWallet));
+        binding.tvSourceWalletValue.setText(walletDisplay(selectedWallet));
+        binding.tvDestinationWalletValue.setText(walletDisplay(book.wallet(destination)));
         binding.tvDateValue.setText(FinanceUi.date(occurredAt, book.timeZone()));
+        renderQuickCategories(transfer);
         boolean same = transfer && wallet != null && wallet.equals(destination);
         FinanceUi.visible(binding.feedbackSameWallet, same); FinanceUi.visible(binding.feedbackTransferInfo, !same);
+        clearFieldValidationErrors(same);
     }
+
+    private void renderQuickCategories(boolean transfer) {
+        if (transfer || book == null) {
+            binding.scrollQuickCategories.setVisibility(View.GONE);
+            return;
+        }
+        List<Category> active = new ArrayList<>();
+        for (Category c : book.categories()) {
+            if (c.archivedAt == null && c.type == type) {
+                active.add(c);
+                if (active.size() >= QUICK_CATEGORY_LIMIT) break;
+            }
+        }
+        ChipGroup group = binding.chipGroupQuickCategories;
+        group.setOnCheckedStateChangeListener(null);
+        group.removeAllViews();
+        if (active.isEmpty()) {
+            binding.scrollQuickCategories.setVisibility(View.GONE);
+            return;
+        }
+        for (Category c : active) {
+            Chip chip = new Chip(this);
+            chip.setText(c.name);
+            chip.setCheckable(true);
+            chip.setCheckedIconVisible(false);
+            chip.setChipIconResource(CategoryIcons.resource(c.iconKey));
+            chip.setChipIconVisible(true);
+            chip.setChipIconTint(android.content.res.ColorStateList.valueOf(
+                    android.graphics.Color.parseColor(CategoryIcons.color(c.colorHex, c.type))));
+            chip.setChipBackgroundColorResource(R.color.chip_filter_bg);
+            chip.setChipStrokeColorResource(R.color.chip_filter_stroke);
+            chip.setChipStrokeWidth(getResources().getDimension(R.dimen.divider_height));
+            chip.setTextColor(getColorStateList(R.color.chip_filter_fg));
+            chip.setEnsureMinTouchTargetSize(true);
+            chip.setChecked(c.id.equals(category));
+            chip.setOnClickListener(v -> {
+                if (model.saveLoading()) return;
+                category = c.id;
+                render();
+            });
+            group.addView(chip);
+        }
+        binding.scrollQuickCategories.setVisibility(View.VISIBLE);
+    }
+
+    private String defaultActiveWalletId() {
+        if (book == null) return null;
+        String userId = FintrackApplication.container(this).sessionStore().current().userId;
+        if (userId != null) {
+            String lastId = getSharedPreferences(PREFS_TX, MODE_PRIVATE)
+                    .getString(KEY_LAST_WALLET_PREFIX + userId, null);
+            if (lastId != null) {
+                Wallet saved = book.wallet(lastId);
+                if (saved != null && saved.archivedAt == null) return saved.id;
+            }
+        }
+        Wallet fallback = null;
+        for (Wallet w : book.wallets()) {
+            if (w.archivedAt != null) continue;
+            if (w.walletType == WalletType.CASH) return w.id;
+            if (fallback == null) fallback = w;
+        }
+        return fallback == null ? null : fallback.id;
+    }
+
+    private void saveLastUsedWallet(String walletId) {
+        String userId = FintrackApplication.container(this).sessionStore().current().userId;
+        if (userId == null || walletId == null) return;
+        getSharedPreferences(PREFS_TX, MODE_PRIVATE).edit()
+                .putString(KEY_LAST_WALLET_PREFIX + userId, walletId).apply();
+    }
+
+    private String walletDisplay(Wallet value) {
+        if (value == null) return "";
+        if (value.archivedAt != null) return value.name + getString(R.string.wallet_archived_suffix);
+        return value.name + " · " + FinanceUi.money(book.balance(value.id));
+    }
+
+    private void clearFieldValidationErrors(boolean keepDestinationError) {
+        binding.feedbackFormError.setVisibility(View.GONE);
+        binding.fieldCategory.setBackgroundResource(R.drawable.bg_field_selector);
+        binding.tvCategoryLabel.setTextColor(getColor(R.color.text_secondary));
+        binding.fieldWallet.setBackgroundResource(R.drawable.bg_field_selector);
+        binding.tvWalletLabel.setTextColor(getColor(R.color.text_secondary));
+        binding.fieldSourceWallet.setBackgroundResource(R.drawable.bg_field_selector);
+        binding.tvSourceWalletLabel.setTextColor(getColor(R.color.text_secondary));
+        binding.fieldDestinationWallet.setBackgroundResource(keepDestinationError ? R.drawable.bg_field_selector_error : R.drawable.bg_field_selector);
+        binding.tvDestinationWalletLabel.setTextColor(getColor(keepDestinationError ? R.color.status_error : R.color.text_secondary));
+    }
+
+    private void showSelectorError(View field, android.widget.TextView label, int messageRes) {
+        binding.tvFormErrorMessage.setText(messageRes);
+        binding.feedbackFormError.setVisibility(View.VISIBLE);
+        field.setBackgroundResource(R.drawable.bg_field_selector_error);
+        label.setTextColor(getColor(R.color.status_error));
+        field.requestFocus();
+        binding.scrollTransactionForm.post(() -> binding.scrollTransactionForm.smoothScrollTo(0, Math.max(0, field.getTop() - 48)));
+        binding.feedbackFormError.announceForAccessibility(getString(messageRes));
+    }
+
     private void save() {
         if (book == null || model.saveLoading()) return;
+        clearFieldValidationErrors(false);
         TransactionFormValidator.Result result = TransactionFormValidator.validate(book, id, type, category, wallet, destination,
                 occurredAt, binding.amountInput.etAmount.getText().toString(), binding.etTransactionNote.getText().toString(),
                 binding.etTransactionPayee.getText().toString());
         if (!result.valid()) {
             switch (result.error) {
-                case MISSING_CATEGORY: Toast.makeText(this, R.string.error_required_category, Toast.LENGTH_SHORT).show(); break;
-                case MISSING_WALLET: Toast.makeText(this, R.string.error_required_wallet, Toast.LENGTH_SHORT).show(); break;
-                case MISSING_TRANSFER_WALLETS: Toast.makeText(this, R.string.transfer_required_wallets, Toast.LENGTH_SHORT).show(); break;
-                case SAME_WALLET: Toast.makeText(this, R.string.error_same_wallet_transfer, Toast.LENGTH_SHORT).show(); break;
-                case WALLET_ARCHIVED: Toast.makeText(this, R.string.transaction_wallet_archived, Toast.LENGTH_LONG).show(); break;
-                case CATEGORY_ARCHIVED: Toast.makeText(this, R.string.transaction_category_archived, Toast.LENGTH_LONG).show(); break;
+                case MISSING_CATEGORY:
+                    showSelectorError(binding.fieldCategory, binding.tvCategoryLabel, R.string.error_required_category);
+                    break;
+                case CATEGORY_ARCHIVED:
+                    showSelectorError(binding.fieldCategory, binding.tvCategoryLabel, R.string.transaction_category_archived);
+                    break;
+                case MISSING_WALLET:
+                    if (type == TransactionType.TRANSFER) {
+                        showSelectorError(binding.fieldSourceWallet, binding.tvSourceWalletLabel, R.string.error_required_wallet);
+                    } else {
+                        showSelectorError(binding.fieldWallet, binding.tvWalletLabel, R.string.error_required_wallet);
+                    }
+                    break;
+                case WALLET_ARCHIVED:
+                    if (type == TransactionType.TRANSFER) {
+                        showSelectorError(binding.fieldSourceWallet, binding.tvSourceWalletLabel, R.string.transaction_wallet_archived);
+                    } else {
+                        showSelectorError(binding.fieldWallet, binding.tvWalletLabel, R.string.transaction_wallet_archived);
+                    }
+                    break;
+                case MISSING_TRANSFER_WALLETS:
+                    if (wallet == null || wallet.isEmpty()) {
+                        showSelectorError(binding.fieldSourceWallet, binding.tvSourceWalletLabel, R.string.transfer_required_wallets);
+                    } else {
+                        showSelectorError(binding.fieldDestinationWallet, binding.tvDestinationWalletLabel, R.string.transfer_required_wallets);
+                    }
+                    break;
+                case SAME_WALLET:
+                    FinanceUi.visible(binding.feedbackSameWallet, true);
+                    FinanceUi.visible(binding.feedbackTransferInfo, false);
+                    showSelectorError(binding.fieldDestinationWallet, binding.tvDestinationWalletLabel, R.string.error_same_wallet_transfer);
+                    break;
                 default:
                     binding.amountInput.tvAmountError.setText(getString(R.string.finance_amount_error));
                     binding.amountInput.tvAmountError.setVisibility(View.VISIBLE);
@@ -274,10 +434,6 @@ public final class TransactionFormActivity extends FinanceActivity {
         binding.amountInput.tvAmountError.setVisibility(View.GONE);
         // Same key until the server answers definitively (see failure()), so a timeout retry replays instead of double-posting.
         model.change(FinanceAction.transaction(result.transaction.withClientRequestId(requestId), editing), true);
-    }
-    private String walletName(String walletId) {
-        Wallet value = book.wallet(walletId);
-        return value == null ? "" : value.name + (value.archivedAt == null ? "" : getString(R.string.wallet_archived_suffix));
     }
     @Override protected CharSequence failure(FinanceViewModel.Command command) {
         // The server answered definitively: the key is spent, so a fresh save must not replay the voided record.

@@ -72,6 +72,7 @@ public class FinancialStoryActivity extends AppCompatActivity {
 
         binding = ActivityFinancialStoryBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        FinanceUi.insets(binding.getRoot());
 
         applyTone(Tone.BRAND);
         setupListeners();

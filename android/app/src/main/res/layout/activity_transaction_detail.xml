@@ -192,6 +192,14 @@
                         tools:text="Techcombank −2.000.000&#160;đ · Tiền mặt +2.000.000&#160;đ. Không tính vào thu, chi hay ngân sách; tổng tài sản không đổi." />
                 </LinearLayout>
             </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRepeatTransaction"
+                style="@style/Widget.App.Button.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_16"
+                android:text="@string/transaction_repeat_similar" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
