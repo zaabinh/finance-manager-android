@@ -15,7 +15,6 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 
-import com.example.fintrack.BuildConfig;
 import com.example.fintrack.R;
 import com.example.fintrack.app.FintrackApplication;
 import com.example.fintrack.app.analytics.remote.AnalyticsResponse;
@@ -84,16 +83,6 @@ public class FinancialReportActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
 
         binding.toolbarFinancialReport.setNavigationOnClickListener(v -> finish());
-
-        if (BuildConfig.USE_MOCK) {
-            showState(false, false, true);
-            binding.tvReportError.setText(R.string.analytics_not_connected_body);
-            binding.btnRetryReport.setVisibility(View.GONE);
-            binding.btnPreviousMonth.setEnabled(false);
-            binding.btnNextMonth.setEnabled(false);
-            binding.btnSelectReportMonth.setEnabled(false);
-            return;
-        }
 
         model = new ViewModelProvider(this,
                 FintrackApplication.container(this).viewModelFactory())

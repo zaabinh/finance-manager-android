@@ -19,7 +19,6 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.lifecycle.ViewModelProvider;
 
-import com.example.fintrack.BuildConfig;
 import com.example.fintrack.R;
 import com.example.fintrack.app.FintrackApplication;
 import com.example.fintrack.app.analytics.remote.AnalyticsResponse;
@@ -78,11 +77,6 @@ public class FinancialStoryActivity extends AppCompatActivity {
         setupListeners();
 
         storyMonth = getIntent().getStringExtra(EXTRA_MONTH);
-
-        if (BuildConfig.USE_MOCK) {
-            showError(getString(R.string.analytics_not_connected_body), false);
-            return;
-        }
 
         if (!validMonth(storyMonth)) {
             showError(getString(R.string.financial_report_story_unavailable), false);
