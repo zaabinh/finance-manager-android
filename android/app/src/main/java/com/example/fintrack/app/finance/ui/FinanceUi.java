@@ -121,8 +121,13 @@ public final class FinanceUi {
             androidx.core.graphics.Insets cutout = windowInsets.getInsets(androidx.core.view.WindowInsetsCompat.Type.displayCutout());
             int extraLeft = Math.max(0, cutout.left - bars.left);
             int extraRight = Math.max(0, cutout.right - bars.right);
+            int screenWidthDp = view.getResources().getConfiguration().screenWidthDp;
+            boolean fullBleed = view.getContext() instanceof com.example.fintrack.app.ocr.ui.OcrCameraActivity;
+            int tabletMargin = (!fullBleed && screenWidthDp >= 600)
+                    ? Math.round(((screenWidthDp - 560) / 2f) * view.getResources().getDisplayMetrics().density)
+                    : 0;
             // Child root layouts already use fitsSystemWindows="true" (+ adjustResize); do not add ime.bottom here or keyboard padding is applied twice.
-            view.setPadding(baseLeft + extraLeft, baseTop, baseRight + extraRight, baseBottom);
+            view.setPadding(baseLeft + extraLeft + tabletMargin, baseTop, baseRight + extraRight + tabletMargin, baseBottom);
             return windowInsets;
         });
         androidx.core.view.ViewCompat.requestApplyInsets(content);

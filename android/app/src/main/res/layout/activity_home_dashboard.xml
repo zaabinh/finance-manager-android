@@ -686,7 +686,7 @@
                     android:layout_marginTop="@dimen/spacing_8"
                     android:max="100"
                     android:progress="0"
-                    android:progressDrawable="@drawable/bg_story_progress_active" />
+                    android:progressDrawable="@drawable/bg_progress_bar_horizontal" />
 
                 <!-- Remaining -->
                 <TextView

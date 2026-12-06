@@ -63,17 +63,18 @@ public class LayoutRenderTest {
         String only = InstrumentationRegistry.getArguments().getString("only");
         for (Shot shot : PreviewShots.all()) {
             if (only != null && !shot.name.startsWith(only)) continue;
-            for (int width : shot.widthsDp) render(shot, width, 1.0f, false);
-            render(shot, 360, 1.0f, true);
-            for (float scale : shot.fontScales) render(shot, 360, scale, false);
+            for (int width : shot.widthsDp) render(shot, width, SCREEN_HEIGHT_DP, 1.0f, false);
+            if (shot.screen) render(shot, 800, 360, 1.0f, false);
+            render(shot, 360, SCREEN_HEIGHT_DP, 1.0f, true);
+            for (float scale : shot.fontScales) render(shot, 360, SCREEN_HEIGHT_DP, scale, false);
         }
     }
 
-    private void render(Shot shot, int widthDp, float fontScale, boolean nightMode) throws Exception {
+    private void render(Shot shot, int widthDp, int heightDp, float fontScale, boolean nightMode) throws Exception {
         Throwable[] error = new Throwable[1];
         instrumentation.runOnMainSync(() -> {
             try {
-                renderOnMain(shot, widthDp, fontScale, nightMode);
+                renderOnMain(shot, widthDp, heightDp, fontScale, nightMode);
             } catch (Throwable t) {
                 error[0] = t;
             }
@@ -81,11 +82,14 @@ public class LayoutRenderTest {
         if (error[0] != null) throw new AssertionError("Render failed: " + shot.name, error[0]);
     }
 
-    private void renderOnMain(Shot shot, int widthDp, float fontScale, boolean nightMode) throws Exception {
+    private void renderOnMain(Shot shot, int widthDp, int heightDp, float fontScale, boolean nightMode) throws Exception {
         Configuration config = new Configuration(targetContext.getResources().getConfiguration());
         config.fontScale = fontScale;
         config.screenWidthDp = widthDp;
-        config.screenHeightDp = SCREEN_HEIGHT_DP;
+        config.screenHeightDp = heightDp;
+        config.orientation = widthDp > heightDp
+                ? Configuration.ORIENTATION_LANDSCAPE
+                : Configuration.ORIENTATION_PORTRAIT;
         config.uiMode = (config.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
                 | (nightMode ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO);
         Context themed = new ContextThemeWrapper(targetContext.createConfigurationContext(config), R.style.Theme_Fintrack);
@@ -99,7 +103,7 @@ public class LayoutRenderTest {
         float density = themed.getResources().getDisplayMetrics().density;
         int widthPx = Math.round(widthDp * density);
         int heightSpec = shot.screen
-                ? View.MeasureSpec.makeMeasureSpec(Math.round(SCREEN_HEIGHT_DP * density), View.MeasureSpec.EXACTLY)
+                ? View.MeasureSpec.makeMeasureSpec(Math.round(heightDp * density), View.MeasureSpec.EXACTLY)
                 : View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
         root.measure(View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY), heightSpec);
         root.layout(0, 0, root.getMeasuredWidth(), root.getMeasuredHeight());
@@ -112,6 +116,7 @@ public class LayoutRenderTest {
         root.draw(canvas);
 
         String suffix = (nightMode ? "night_" : "")
+                + (widthDp > heightDp ? "land_" : "")
                 + (fontScale == 1.0f ? widthDp + "dp" : widthDp + "dp_font" + Math.round(fontScale * 100));
         try (FileOutputStream out = new FileOutputStream(new File(outDir, shot.name + "__" + suffix + ".png"))) {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);

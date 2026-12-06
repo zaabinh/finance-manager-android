@@ -19,6 +19,7 @@ import com.example.fintrack.app.FintrackApplication;
 import com.example.fintrack.app.core.network.Resource;
 import com.example.fintrack.app.core.session.SessionSnapshot;
 import com.example.fintrack.app.notification.system.DailyReminderScheduler;
+import com.example.fintrack.app.user.remote.UserPreferencesResponse;
 import com.example.fintrack.app.user.remote.UserProfileResponse;
 import com.example.fintrack.app.user.viewmodel.UserViewModel;
 
@@ -77,6 +78,7 @@ public class SettingUserActivity extends AppCompatActivity {
         setupObservers();
         setupListeners();
         userViewModel.fetchProfile();
+        userViewModel.fetchPreferences();
     }
 
     private void initViews() {
@@ -165,6 +167,51 @@ public class SettingUserActivity extends AppCompatActivity {
                     break;
             }
         });
+
+        userViewModel.getPreferencesResult().observe(this, resource -> {
+            if (resource == null || resource.getStatus() != Resource.Status.SUCCESS || resource.getData() == null) return;
+            UserPreferencesResponse prefs = resource.getData();
+            if (!TextUtils.isEmpty(prefs.currencyCode)) {
+                tvCurrencyValue.setText(prefs.currencyCode);
+            }
+            if (!TextUtils.isEmpty(prefs.timeZone)) {
+                savedTimeZone = prefs.timeZone;
+                if (!keepDraft && !etDisplayName.isEnabled()) {
+                    selectedTimeZone = savedTimeZone;
+                    showTimezone(selectedTimeZone);
+                }
+                DailyReminderScheduler.updateTimeZone(
+                        this, FintrackApplication.container(this).sessionStore().current().userId, savedTimeZone);
+            }
+        });
+
+        userViewModel.getUpdatePreferencesResult().observe(this, resource -> {
+            if (resource == null) return;
+            switch (resource.getStatus()) {
+                case SUCCESS:
+                    rowTimezone.setEnabled(true);
+                    if (resource.getData() != null && !TextUtils.isEmpty(resource.getData().timeZone)) {
+                        savedTimeZone = resource.getData().timeZone;
+                        selectedTimeZone = savedTimeZone;
+                        showTimezone(selectedTimeZone);
+                        DailyReminderScheduler.updateTimeZone(
+                                this, FintrackApplication.container(this).sessionStore().current().userId, savedTimeZone);
+                    }
+                    Toast.makeText(this, R.string.timezone_updated_success, Toast.LENGTH_SHORT).show();
+                    break;
+                case ERROR:
+                    rowTimezone.setEnabled(true);
+                    selectedTimeZone = savedTimeZone;
+                    showTimezone(selectedTimeZone);
+                    String msg = ErrorMapper.text(this, resource.getError()) != null
+                            ? ErrorMapper.text(this, resource.getError()) : getString(R.string.error_server);
+                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                    break;
+                case LOADING:
+                    rowTimezone.setEnabled(false);
+                    break;
+            }
+        });
     }
 
     private void setupListeners() {
@@ -184,9 +231,7 @@ public class SettingUserActivity extends AppCompatActivity {
             }
             userViewModel.updateProfile(displayName, selectedTimeZone);
         });
-        rowTimezone.setOnClickListener(v -> {
-            if (etDisplayName.isEnabled()) showTimezonePicker();
-        });
+        rowTimezone.setOnClickListener(v -> showTimezonePicker());
     }
 
     @Override
@@ -200,7 +245,7 @@ public class SettingUserActivity extends AppCompatActivity {
 
     private void toggleEditMode(boolean enable) {
         etDisplayName.setEnabled(enable);
-        rowTimezone.setEnabled(enable);
+        rowTimezone.setEnabled(true);
         btnSaveProfile.setVisibility(enable ? View.VISIBLE : View.GONE);
         btnCancelEdit.setVisibility(enable ? View.VISIBLE : View.GONE);
         btnEdit.setVisibility(enable ? View.GONE : View.VISIBLE);
@@ -229,6 +274,9 @@ public class SettingUserActivity extends AppCompatActivity {
                     selectedTimeZone = timezoneId;
                     showTimezone(timezoneId);
                     dialog.dismiss();
+                    if (!etDisplayName.isEnabled() && !timezoneId.equals(savedTimeZone)) {
+                        userViewModel.updatePreferences(timezoneId);
+                    }
                 })
                 .setNegativeButton(R.string.btn_cancel, null)
                 .show();

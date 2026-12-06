@@ -37,6 +37,7 @@
     <string name="msg_password_changed">Đổi mật khẩu thành công!</string>
     <string name="msg_logged_out_device">Đã đăng xuất khỏi thiết bị</string>
     <string name="profile_updated_success">Cập nhật thông tin thành công!</string>
+    <string name="timezone_updated_success">Đã cập nhật múi giờ!</string>
     <string name="user_profile_title">Hồ sơ người dùng</string>
     <string name="action_edit">Chỉnh sửa</string>
     <string name="section_personal_info">THÔNG TIN CÁ NHÂN</string>

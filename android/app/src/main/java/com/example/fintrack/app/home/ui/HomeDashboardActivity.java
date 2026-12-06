@@ -217,7 +217,11 @@ public class HomeDashboardActivity extends AppCompatActivity {
         binding.tvBudgetStatusBadge.setVisibility(View.VISIBLE);
         if (summary.hasBudget()) {
             boolean exceeded = summary.budgetExceeded;
-            binding.pbBudgetProgress.setProgress(summary.budgetPercent);
+            int clampedProgress = Math.max(0, Math.min(100, summary.budgetPercent));
+            binding.pbBudgetProgress.setProgress(clampedProgress);
+            int progressColor = getColor(exceeded ? R.color.status_error
+                    : summary.budgetWarningCount > 0 ? R.color.status_warning : R.color.color_primary);
+            binding.pbBudgetProgress.setProgressTintList(ColorStateList.valueOf(progressColor));
             binding.tvBudgetUsage.setText(getString(R.string.budget_usage_format,
                     FinanceUi.money(summary.budgetSpent), FinanceUi.money(summary.budgetLimit)));
             // Badge: any category over its limit counts (dashboard worstStatus), not only the total.
