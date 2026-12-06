@@ -14,7 +14,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.fintrack.R;
 import com.example.fintrack.app.FintrackApplication;
-import com.example.fintrack.app.analytics.ui.AnalyticsActivity;
+import com.example.fintrack.app.analytics.ui.FinancialReportActivity;
 import com.example.fintrack.app.budget.ui.BudgetListActivity;
 import com.example.fintrack.app.ai.ui.AiDrafts;
 import com.example.fintrack.app.chatbot.data.AiChatBackend;
@@ -292,7 +292,7 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
         } else if (action.type == ChatMessage.ActionType.VIEW_BUDGET) {
             startActivity(new Intent(this, BudgetListActivity.class));
         } else if (action.type == ChatMessage.ActionType.VIEW_ANALYTICS) {
-            startActivity(new Intent(this, AnalyticsActivity.class));
+            startActivity(new Intent(this, FinancialReportActivity.class));
         }
     }
 
