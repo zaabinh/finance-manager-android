@@ -132,8 +132,12 @@ public class FinancialReportActivity extends AppCompatActivity {
             }
         });
 
-        binding.btnViewBudgets.setOnClickListener(v ->
-                startActivity(new Intent(this, BudgetListActivity.class)));
+        binding.btnViewBudgets.setOnClickListener(v -> {
+            if (report == null) return;
+
+            startActivity(new Intent(this, BudgetListActivity.class)
+                    .putExtra(BudgetListActivity.EXTRA_MONTH, report.month));
+        });
 
         binding.btnOpenFinancialStory.setEnabled(false);
 
@@ -398,7 +402,13 @@ public class FinancialReportActivity extends AppCompatActivity {
             row.getRoot().setOnClickListener(v ->
                     startActivity(new Intent(this, BudgetDetailActivity.class)
                             .putExtra(BudgetDetailActivity.EXTRA_MONTHLY_ID,
-                                    budget.monthlyBudgetId)));
+                                    budget.monthlyBudgetId)
+                            .putExtra(BudgetDetailActivity.EXTRA_BUDGET_ID,
+                                    budget.budgetId)
+                            .putExtra(BudgetDetailActivity.EXTRA_TARGET_MONTH,
+                                    report.month)
+                            .putExtra(BudgetDetailActivity.EXTRA_CATEGORY_ID,
+                                    budget.categoryId)));
 
             binding.containerBudgetRows.addView(row.getRoot());
         }

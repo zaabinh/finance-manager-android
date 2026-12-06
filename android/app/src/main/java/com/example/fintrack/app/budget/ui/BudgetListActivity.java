@@ -10,6 +10,8 @@ import com.example.fintrack.app.budget.adapter.MonthlyBudgetAdapter;
 import com.example.fintrack.app.finance.ui.FinanceActivity;
 import com.example.fintrack.app.finance.ui.FinanceUi;
 import com.example.fintrack.databinding.ActivityBudgetListBinding;
+import com.example.fintrack.app.transaction.ui.TransactionListActivity;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -18,6 +20,8 @@ import java.util.List;
  */
 public final class BudgetListActivity extends FinanceActivity {
     private ActivityBudgetListBinding binding;
+    public static final String EXTRA_MONTH = "month";
+    private String targetMonth;
 
     @Override protected com.example.fintrack.app.finance.data.FinanceRepository.Scope readScope() {
         return com.example.fintrack.app.finance.data.FinanceRepository.Scope.BUDGETS;
@@ -29,12 +33,28 @@ public final class BudgetListActivity extends FinanceActivity {
     @Override
     protected void bind(Bundle saved) {
         FinanceUi.navigation(this, R.id.navBudget);
+        String requested = getIntent().getStringExtra(EXTRA_MONTH);
+
+        if (requested != null
+                && requested.matches("[0-9]{4}-(0[1-9]|1[0-2])")
+                && requested.compareTo("0001-01") >= 0
+                && requested.compareTo("9998-12") <= 0) {
+            targetMonth = requested;
+        }
         binding.fabAddBudget.setOnClickListener(view -> add());
         binding.stateEmpty.btnStatePrimary.setOnClickListener(view -> add());
     }
 
     /** Chuyển sang màn hình tạo ngân sách tháng */
-    private void add() { startActivity(new Intent(this, MonthlyBudgetFormActivity.class)); }
+    private void add() {
+        Intent intent = new Intent(this, MonthlyBudgetFormActivity.class);
+
+        if (targetMonth != null) {
+            intent.putExtra(TransactionListActivity.EXTRA_MONTH, targetMonth);
+        }
+
+        startActivity(intent);
+    }
 
     @Override
     protected void loading(boolean loading) { FinanceUi.visible(binding.stateLoadingList.getRoot(), loading && book == null); }
@@ -42,10 +62,18 @@ public final class BudgetListActivity extends FinanceActivity {
     @Override
     protected void render() {
         if (book == null) return;
-        String month = book.monthAt(System.currentTimeMillis());
+        String month = targetMonth != null
+                ? targetMonth
+                : book.monthAt(System.currentTimeMillis());
         binding.toolbarBudgets.setSubtitle(FinanceUi.monthLabel(this, month));
 
-        List<MonthlyBudget> items = book.monthlyBudgets();
+        MonthlyBudget selected = book.monthlyBudgetFor(month);
+
+        List<MonthlyBudget> items = targetMonth == null
+                ? book.monthlyBudgets()
+                : selected == null
+                  ? Collections.emptyList()
+                  : Collections.singletonList(selected);
         binding.rvBudgets.setAdapter(new MonthlyBudgetAdapter(book, items));
 
         // Thẻ tóm tắt: ngân sách tháng hiện tại (giá trị từ server; mock tính cùng công thức)

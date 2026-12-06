@@ -16,6 +16,8 @@ import com.example.fintrack.app.finance.ui.FinanceViewModel;
 import com.example.fintrack.app.transaction.ui.TransactionListActivity;
 import com.example.fintrack.databinding.ActivityBudgetDetailBinding;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.example.fintrack.app.finance.domain.Category;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -26,9 +28,12 @@ public final class BudgetDetailActivity extends FinanceActivity {
     public static final String EXTRA_MONTHLY_ID = "monthly_budget_id";
     public static final String EXTRA_BUDGET_ID = "budget_id";
     public static final String EXTRA_TARGET_MONTH = "target_month";
+    public static final String EXTRA_CATEGORY_ID = "category_id";
 
     private ActivityBudgetDetailBinding binding;
     private String id;
+    private String targetCategoryId;
+    private String activeCategoryId;
 
     @Override protected com.example.fintrack.app.finance.data.FinanceRepository.Scope readScope() {
         return com.example.fintrack.app.finance.data.FinanceRepository.Scope.BUDGETS;
@@ -41,6 +46,7 @@ public final class BudgetDetailActivity extends FinanceActivity {
 
     @Override
     protected void bind(Bundle saved) {
+        targetCategoryId = getIntent().getStringExtra(EXTRA_CATEGORY_ID);
         id = getIntent().getStringExtra(EXTRA_MONTHLY_ID); binding.toolbarBudgetDetail.setNavigationOnClickListener(view -> finish());
         binding.btnAddCategoryBudget.setOnClickListener(view -> startActivity(new Intent(this, BudgetFormActivity.class)
                 .putExtra(EXTRA_MONTHLY_ID, id)));
@@ -50,7 +56,18 @@ public final class BudgetDetailActivity extends FinanceActivity {
                 .setPositiveButton(R.string.btn_delete, (dialog, which) -> model.change(FinanceAction.deleteMonthlyBudget(id), true)).show());
         binding.btnBudgetHistory.setOnClickListener(view -> {
             MonthlyBudget monthly = book == null ? null : book.monthlyBudget(id);
-            if (monthly != null) startActivity(new Intent(this, TransactionListActivity.class).putExtra(TransactionListActivity.EXTRA_MONTH, monthly.month));
+
+            if (monthly == null) return;
+
+            Intent intent = new Intent(this, TransactionListActivity.class)
+                    .putExtra(TransactionListActivity.EXTRA_MONTH, monthly.month);
+
+            if (activeCategoryId != null) {
+                intent.putExtra(TransactionListActivity.EXTRA_CATEGORY_ID,
+                        activeCategoryId);
+            }
+
+            startActivity(intent);
         });
     }
 
@@ -90,7 +107,35 @@ public final class BudgetDetailActivity extends FinanceActivity {
         binding.progressDetailBudget.setProgress(usage.progress);
         binding.progressDetailBudget.setIndicatorColor(getColor(usage.exceeded ? R.color.status_error : usage.warning ? R.color.status_warning : R.color.color_primary));
 
-        List<Budget> children = book.categoryBudgets(monthly);
+        List<Budget> children = new ArrayList<>(book.categoryBudgets(monthly));
+
+        activeCategoryId = null;
+
+        if (targetCategoryId != null) {
+            for (int i = 0; i < children.size(); i++) {
+                Budget budget = children.get(i);
+
+                if (targetCategoryId.equals(budget.categoryId)) {
+                    activeCategoryId = budget.categoryId;
+
+                    children.remove(i);
+                    children.add(0, budget);
+                    break;
+                }
+            }
+        }
+
+        Category selectedCategory = activeCategoryId == null
+                ? null : book.category(activeCategoryId);
+
+        if (selectedCategory != null) {
+            binding.btnBudgetHistory.setText(getString(
+                    R.string.budget_view_category_history,
+                    selectedCategory.name));
+        } else {
+            binding.btnBudgetHistory.setText(R.string.budget_view_history);
+        }
+
         binding.rvCategoryBudgets.setAdapter(new BudgetAdapter(book, children,
                 active ? this::categoryActions : null));
         FinanceUi.visible(binding.rvCategoryBudgets, !children.isEmpty());
