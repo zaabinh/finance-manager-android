@@ -226,29 +226,37 @@ public class FinancialReportActivity extends AppCompatActivity {
                 AnalyticsFormat.money(flow.expenseMinor));
 
         binding.tvIncomeChange.setText(
-                AnalyticsFormat.signedPercent(comparison.incomeChangePercent));
+                AnalyticsFormat.signedPercent(
+                        comparison == null ? null : comparison.incomeChangePercent));
 
         binding.tvExpenseChange.setText(
-                AnalyticsFormat.signedPercent(comparison.expenseChangePercent));
+                AnalyticsFormat.signedPercent(
+                        comparison == null ? null : comparison.expenseChangePercent));
 
-        if (comparison.previousMonth == null
+        if (comparison == null
+                || comparison.previousMonth == null
                 || (comparison.incomeChangePercent == null
                 && comparison.expenseChangePercent == null)) {
-            binding.tvComparisonNote.setText(R.string.financial_report_no_comparison);
+            binding.tvComparisonNote.setText(
+                    R.string.financial_report_no_comparison);
         } else {
             binding.tvComparisonNote.setText(getString(
-                    R.string.financial_report_comparison,
+                    report.currentMonth
+                            ? R.string.financial_report_mtd_comparison
+                            : R.string.financial_report_comparison,
                     monthDisplay(comparison.previousMonth)));
         }
 
         if (report.currentMonth) {
-            String date = AnalyticsPeriod.currentDate(report.snapshotAt, report.timeZone);
+            String date = AnalyticsPeriod.currentDate(
+                    report.snapshotAt, report.timeZone);
 
             binding.tvReportPeriodNote.setText(getString(
                     R.string.financial_report_partial,
                     dateDisplay(date)));
         } else {
-            binding.tvReportPeriodNote.setText(R.string.financial_report_completed);
+            binding.tvReportPeriodNote.setText(
+                    R.string.financial_report_completed);
         }
     }
 

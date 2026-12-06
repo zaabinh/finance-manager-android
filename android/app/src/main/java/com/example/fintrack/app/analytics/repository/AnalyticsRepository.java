@@ -40,9 +40,11 @@ public class AnalyticsRepository {
                 && body.currencyCode != null
                 && body.snapshotAt != null
                 && body.monthlyFlow != null
-                && body.comparison != null
                 && body.categories != null
                 && body.weeks != null
-                && body.budgets != null;
+                && body.budgets != null
+                && (body.comparison == null
+                || (body.comparison.previousMonth != null
+                && body.comparison.previousFlow != null));
     }
 }
