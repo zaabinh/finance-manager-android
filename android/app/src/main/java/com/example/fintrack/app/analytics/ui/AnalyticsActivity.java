@@ -183,6 +183,7 @@ public class AnalyticsActivity extends AppCompatActivity {
                 final String tz = book.timeZone();
                 container.executors().main().execute(() -> {
                     if (canceled.get() || isFinishing() || isDestroyed() || binding == null) return;
+                    if (origin != null && SessionExpiry.redirectIfEnded(this, origin)) return;
                     if (tz != null && !tz.trim().isEmpty()) liveTimeZone = tz;
                     analyticsData = aggregated;
                     if (!aggregated.isHasData()) {
@@ -198,6 +199,7 @@ public class AnalyticsActivity extends AppCompatActivity {
                 FinanceProblem problem = FinanceErrors.problem(FinanceRepository.error(error));
                 container.executors().main().execute(() -> {
                     if (canceled.get() || isFinishing() || isDestroyed() || binding == null) return;
+                    if (origin != null && SessionExpiry.redirectIfEnded(this, origin)) return;
                     if (problem == FinanceProblem.UNAUTHORIZED && origin != null) {
                         SessionExpiry.redirectIfEnded(this, origin);
                         return;
@@ -477,6 +479,10 @@ public class AnalyticsActivity extends AppCompatActivity {
             startActivity(new Intent(this, BudgetListActivity.class));
             return;
         }
+        if (analyticsData.isPartialData()) {
+            startActivity(new Intent(this, TransactionListActivity.class));
+            return;
+        }
         if (analyticsData.getBudgetActionMonthlyId() != null) {
             startActivity(new Intent(this, BudgetDetailActivity.class)
                     .putExtra(BudgetDetailActivity.EXTRA_MONTHLY_ID, analyticsData.getBudgetActionMonthlyId()));
@@ -531,6 +537,7 @@ public class AnalyticsActivity extends AppCompatActivity {
                 return getString(R.string.analytics_tip_create_budget, topCategoryName, topPercent);
             }
             @Override public String tipRecordMore() { return getString(R.string.analytics_tip_record_more); }
+            @Override public String tipPartialData() { return getString(R.string.analytics_tip_partial_data); }
             @Override public String tipActionReviewCategory(String categoryName) {
                 return getString(R.string.analytics_tip_action_review_category, categoryName);
             }

@@ -1,6 +1,8 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Shared DayNight base theme (colors resolve via values/ and values-night/ tokens) -->
     <style name="Base.Theme.Fintrack.Core" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Prevent OEM Force Dark (e.g. MIUI/HyperOS) from double-darkening our DayNight theme -->
+        <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
         <!-- Brand Colors -->
         <item name="colorPrimary">@color/color_primary</item>
         <item name="colorOnPrimary">@color/text_on_primary</item>

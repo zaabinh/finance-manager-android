@@ -27,7 +27,7 @@
     <string name="analytics_slide2_title">Tiền của bạn đã đi đâu?</string>
     <string name="analytics_slide2_tap_hint">Chạm để khám phá từng danh mục</string>
     <string name="analytics_slide3_title">Chi tiêu không giống nhau mỗi tuần.</string>
-    <string name="analytics_slide3_weekly_label">Chi tiêu theo tuần</string>
+    <string name="analytics_slide3_weekly_label">Chi tiêu theo tuần (T1: 1–7 · T2: 8–14 · T3: 15–21 · T4: 22–cuối tháng)</string>
     <string name="analytics_week_1">T1</string>
     <string name="analytics_week_2">T2</string>
     <string name="analytics_week_3">T3</string>
@@ -66,6 +66,7 @@
     <string name="analytics_tip_budget_healthy">Danh mục chi nhiều nhất tháng là %1$s (%2$d%% tổng chi). Hãy đối chiếu với hạn mức ngân sách của bạn.</string>
     <string name="analytics_tip_create_budget">Danh mục chi nhiều nhất tháng là %1$s (%2$d%% tổng chi). Đặt ngân sách tháng giúp bạn theo dõi mức chi hợp lý.</string>
     <string name="analytics_tip_record_more">Ghi thêm các khoản thu chi hằng ngày để xem xu hướng theo danh mục và theo tuần.</string>
+    <string name="analytics_tip_partial_data">Dữ liệu tháng hiện chỉ tổng hợp tối đa 1.000 giao dịch gần nhất nên chưa đủ cơ sở gợi ý. Hãy xem Lịch sử để kiểm tra toàn bộ.</string>
     <string name="analytics_tip_action_review_category">Xem ngân sách %1$s</string>
     <string name="analytics_tip_action_view_budgets">Mở trang Ngân sách</string>
     <string name="analytics_tip_action_create_budget">Tạo ngân sách tháng</string>

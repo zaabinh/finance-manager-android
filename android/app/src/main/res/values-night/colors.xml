@@ -13,8 +13,8 @@
 
     <!-- Text Colors -->
     <color name="text_primary">#F6F8F5</color>
-    <color name="text_secondary">#A9B8AE</color>
-    <color name="text_hint">#8FA196</color>
+    <color name="text_secondary">#B5C4BA</color>
+    <color name="text_hint">#9EB0A5</color>
     <color name="text_disabled">#5D6C62</color>
     <color name="text_on_primary">#FFFFFF</color>
 

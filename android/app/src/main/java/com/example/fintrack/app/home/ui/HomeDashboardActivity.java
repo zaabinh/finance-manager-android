@@ -54,6 +54,8 @@ import android.graphics.Color;
 // Màn hình chính của ứng dụng (HomeDashboardActivity) - Hiển thị tổng quan số dư, ngân sách và các thao tác nhanh
 public class HomeDashboardActivity extends AppCompatActivity {
     private static final String STATE_BALANCE_HIDDEN = "balanceHidden";
+    private static final String PREFS_UI = "fintrack_ui_prefs";
+    private static final String KEY_BALANCE_HIDDEN = "balance_hidden";
 
     private ActivityHomeDashboardBinding binding;
 
@@ -76,7 +78,11 @@ public class HomeDashboardActivity extends AppCompatActivity {
         binding = ActivityHomeDashboardBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         FinanceUi.insets(findViewById(android.R.id.content));
-        if (savedInstanceState != null) isBalanceHidden = savedInstanceState.getBoolean(STATE_BALANCE_HIDDEN);
+        if (savedInstanceState != null) {
+            isBalanceHidden = savedInstanceState.getBoolean(STATE_BALANCE_HIDDEN);
+        } else {
+            isBalanceHidden = getSharedPreferences(PREFS_UI, MODE_PRIVATE).getBoolean(KEY_BALANCE_HIDDEN, false);
+        }
 
         sessionStore = FintrackApplication.container(this).sessionStore();
         origin = sessionStore.current();
@@ -384,6 +390,7 @@ public class HomeDashboardActivity extends AppCompatActivity {
         });
         binding.btnToggleBalanceVisibility.setOnClickListener(v -> {
             isBalanceHidden = !isBalanceHidden;
+            getSharedPreferences(PREFS_UI, MODE_PRIVATE).edit().putBoolean(KEY_BALANCE_HIDDEN, isBalanceHidden).apply();
             updateBalanceDisplay();
         });
         binding.flNotification.setOnClickListener(v -> startActivity(new Intent(this, NotificationActivity.class)));

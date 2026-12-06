@@ -45,6 +45,7 @@ public class AnalyticsAggregatorTest {
         @Override public String tipBudgetHealthy(String c, int p) { return "tip_ok:" + c; }
         @Override public String tipCreateBudget(String c, int p) { return "tip_new:" + c; }
         @Override public String tipRecordMore() { return "tip_more"; }
+        @Override public String tipPartialData() { return "tip_partial"; }
         @Override public String tipActionReviewCategory(String c) { return "review:" + c; }
         @Override public String tipActionViewBudgets() { return "budgets"; }
         @Override public String tipActionCreateBudget() { return "create_budget"; }
@@ -119,5 +120,22 @@ public class AnalyticsAggregatorTest {
         assertArrayEquals(new int[]{0, 0, 0, 0}, data.getWeeklyShares());
         assertEquals(0, data.getCategoryBreakdown().size());
         assertEquals("unset", data.getBudgetCategoryName());
+    }
+
+    @Test
+    public void partialDataDoesNotGenerateBudgetOrTopCategoryTip() {
+        FinanceSnapshot.Builder builder = new FinanceSnapshot.Builder();
+        builder.timeZone = "Asia/Ho_Chi_Minh";
+        builder.categories.add(new Category("food", "Ăn uống", TransactionType.EXPENSE, null, "coffee", "#B73E36", 0));
+        FinanceBook book = new FinanceBook(builder);
+        List<Transaction> txs = Collections.singletonList(
+                new Transaction("t1", TransactionType.EXPENSE, 500_000L, "food", "w1", null, utcDayMillis(2026, 10, 5), "Lunch", "")
+        );
+
+        AnalyticsData data = AnalyticsAggregator.build(book, txs, "2026-10", true, LABELS);
+
+        assertTrue(data.isPartialData());
+        assertEquals("tip_partial", data.getTipMessage());
+        assertEquals("history", data.getTipSuggestionAction());
     }
 }

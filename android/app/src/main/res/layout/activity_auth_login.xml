@@ -70,7 +70,8 @@
                 <EditText
                     android:id="@+id/etUsernameOrEmail"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
                     android:layout_marginTop="@dimen/spacing_4"
                     android:autofillHints="username"
                     android:background="@drawable/bg_input_field"
@@ -95,14 +96,17 @@
 
                 <RelativeLayout
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
                     android:layout_marginTop="@dimen/spacing_4"
                     android:background="@drawable/bg_input_field">
 
                     <EditText
                         android:id="@+id/etPassword"
                         android:layout_width="match_parent"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:layout_centerVertical="true"
                         android:layout_toStartOf="@id/ivTogglePassword"
                         android:autofillHints="password"
                         android:background="@null"

@@ -49,6 +49,7 @@ public final class AnalyticsAggregator {
         String tipBudgetHealthy(String topCategoryName, int topPercent);
         String tipCreateBudget(String topCategoryName, int topPercent);
         String tipRecordMore();
+        String tipPartialData();
         String tipActionReviewCategory(String categoryName);
         String tipActionViewBudgets();
         String tipActionCreateBudget();
@@ -255,6 +256,11 @@ public final class AnalyticsAggregator {
                 data.setTipMessage(labels.tipRecordMore());
                 data.setTipSuggestionAction(labels.tipActionViewHistory());
             }
+        }
+
+        if (partialData) {
+            data.setTipMessage(labels.tipPartialData());
+            data.setTipSuggestionAction(labels.tipActionViewHistory());
         }
 
         return data;

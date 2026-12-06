@@ -39,10 +39,28 @@ public final class MoneyFormat {
             totalDigits++;
         }
         if (totalDigits > MAX_DIGITS) return InputIssue.OVERFLOW;
-        if (insertedDigits == 0 && inserted.toString().contains(".") && current.isEmpty()) {
+        String insertedStr = inserted.toString();
+        if (insertedStr.indexOf('.') >= 0 && !isValidGroupedSlice(insertedStr)) {
             return InputIssue.INVALID_CHARACTERS;
         }
         return InputIssue.NONE;
+    }
+
+    private static boolean isValidGroupedSlice(String text) {
+        int firstDot = text.indexOf('.');
+        if (firstDot <= 0 || firstDot > 3) return false;
+        int groupLen = 0;
+        for (int i = firstDot + 1; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '.') {
+                if (groupLen != 3) return false;
+                groupLen = 0;
+            } else {
+                groupLen++;
+                if (groupLen > 3) return false;
+            }
+        }
+        return groupLen == 3;
     }
 
     /** Keeps digits only, drops leading zeros (except a lone 0) and caps at {@link #MAX_DIGITS}. */
