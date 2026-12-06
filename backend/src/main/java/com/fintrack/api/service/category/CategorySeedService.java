@@ -19,14 +19,16 @@ public class CategorySeedService {
         if (initialized) return;
         boolean exists = Boolean.TRUE.equals(jdbc.queryForObject(
                 "SELECT EXISTS(SELECT 1 FROM fintrack.categories WHERE user_id=?)", Boolean.class,userId));
-        if (!exists) {
-            String[][] seeds = {{"Ăn uống","EXPENSE","coffee"},{"Đi lại","EXPENSE","car"},
-                    {"Mua sắm","EXPENSE","shopping_bag"},{"Hóa đơn","EXPENSE","receipt"},{"Khác","EXPENSE","more_horiz"},
-                    {"Lương","INCOME","briefcase"},{"Thưởng","INCOME","gift"},{"Thu nhập khác","INCOME","more_horiz"}};
-            for (int i=0;i<seeds.length;i++) jdbc.update(
-                    "INSERT INTO fintrack.categories(user_id,name,category_type,icon_key,sort_order) VALUES (?,?,?,?,?)",
-                    userId,seeds[i][0],seeds[i][1],seeds[i][2],i);
-        }
+                if (!exists) {
+    jdbc.update("""
+            INSERT INTO fintrack.categories
+                (user_id, name, category_type, icon_key, color_hex, sort_order)
+            SELECT ?, name, category_type, icon_key, color_hex, sort_order
+            FROM fintrack.default_categories
+            WHERE archived_at IS NULL
+            ORDER BY sort_order, id
+            """, userId);
+}
         jdbc.update("UPDATE fintrack.user_preferences SET categories_initialized=true WHERE user_id=?",userId);
     }
 }

@@ -1,0 +1,55 @@
+
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #246b43;
+  --color-brand-pressed: #1c5636;
+  --color-brand-accent: #4caf50;
+  --color-brand-subtle: #e8f1ea;
+
+  --color-canvas: #f6f8f5;
+  --color-surface: #ffffff;
+  --color-surface-alt: #f0f4f0;
+
+  --color-ink: #1d2922;
+  --color-ink-secondary: #5d6c62;
+  --color-ink-disabled: #98a69c;
+
+  --color-line: #d6e2d9;
+  --color-line-strong: #7f8f84;
+
+  --color-success: #287b47;
+  --color-success-bg: #e8f1ea;
+
+  --color-warning: #9b5a0b;
+  --color-warning-bg: #fff3de;
+
+  --color-danger: #b73e36;
+  --color-danger-bg: #fff0ee;
+  --color-danger-pressed: #8f2f29;
+
+  --color-info: #2e68b5;
+
+  --radius-control: 12px;
+  --radius-card: 16px;
+
+  --font-sans: "Inter", "Roboto", system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply min-h-screen bg-canvas font-sans text-ink antialiased;
+  }
+
+  button {
+    @apply cursor-pointer;
+  }
+
+  button:disabled {
+    @apply cursor-not-allowed;
+  }
+
+  #root {
+    @apply min-h-screen;
+  }
+}
