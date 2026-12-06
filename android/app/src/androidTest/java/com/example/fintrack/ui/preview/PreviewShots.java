@@ -14,6 +14,8 @@ final class PreviewShots {
     static List<LayoutRenderTest.Shot> all() {
         return LayoutRenderTest.list(
                 new LayoutRenderTest.Shot("feedback_inline", "view_feedback_inline", false, null).fonts(),
+                new LayoutRenderTest.Shot("home_dashboard", "activity_home_dashboard", true,
+                        root -> root.findViewById(R.id.navHome).setSelected(true)).fonts(),
                 new LayoutRenderTest.Shot("transaction_list", "activity_transaction_list", true,
                         root -> root.findViewById(R.id.navReport).setSelected(true)),
                 new LayoutRenderTest.Shot("transaction_detail", "activity_transaction_detail", true, null),
@@ -28,8 +30,11 @@ final class PreviewShots {
                     ((TextView) root.findViewById(R.id.btnSaveTransaction)).setText(R.string.transfer_save);
                     ((com.google.android.material.appbar.MaterialToolbar) root.findViewById(R.id.toolbarTransactionForm)).setTitle(R.string.transfer_add_title);
                 }),
-                new LayoutRenderTest.Shot("receipt_import", "activity_receipt_import", true, null),
-                new LayoutRenderTest.Shot("receipt_review", "activity_receipt_review", true, null),
+                new LayoutRenderTest.Shot("receipt_import", "activity_transaction_import", true, null),
+                new LayoutRenderTest.Shot("receipt_review", "activity_transaction_review", true, null),
+                new LayoutRenderTest.Shot("analytics", "activity_analytics", true, null).fonts(),
+                new LayoutRenderTest.Shot("voice_transaction", "activity_voice_transaction", true, null),
+                new LayoutRenderTest.Shot("chatbot", "activity_chatbot", true, null),
                 new LayoutRenderTest.Shot("budget_list", "activity_budget_list", true, null),
                 new LayoutRenderTest.Shot("budget_form", "activity_budget_form", true, root -> {
                     ((TextView) root.findViewById(R.id.tvAmountLabel)).setText(R.string.budget_limit_label);

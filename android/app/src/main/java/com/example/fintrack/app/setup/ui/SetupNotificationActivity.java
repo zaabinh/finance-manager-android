@@ -61,6 +61,7 @@ public class SetupNotificationActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivitySetupNotificationBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.example.fintrack.app.finance.ui.FinanceUi.insets(findViewById(android.R.id.content));
 
         if (savedInstanceState != null) {
             selectedHour = savedInstanceState.getInt(STATE_HOUR, selectedHour);

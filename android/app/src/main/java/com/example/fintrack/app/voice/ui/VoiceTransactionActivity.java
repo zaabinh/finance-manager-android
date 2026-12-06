@@ -22,7 +22,13 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 
+import com.example.fintrack.BuildConfig;
 import com.example.fintrack.R;
+import com.example.fintrack.app.FintrackApplication;
+import com.example.fintrack.app.ai.remote.AiDraftMapper;
+import com.example.fintrack.app.ai.remote.AiTransactionDraft;
+import com.example.fintrack.app.ai.remote.VoiceExtractRequest;
+import com.example.fintrack.app.ai.remote.VoiceExtractResponse;
 import com.example.fintrack.app.category.model.CategoryIcons;
 import com.example.fintrack.app.core.ui.HapticHelper;
 import com.example.fintrack.app.finance.data.FinanceAction;
@@ -782,30 +788,111 @@ public class VoiceTransactionActivity extends FinanceActivity {
 
             Toast.makeText(this, R.string.voice_supplement_success_toast, Toast.LENGTH_SHORT).show();
             HapticHelper.success(this);
+        } else if (!BuildConfig.USE_MOCK && candidates != null && !candidates.isEmpty()) {
+            isSupplementListening = false;
+            String primary = candidates.get(0);
+            List<String> alts = candidates.size() > 1 ? candidates.subList(1, candidates.size()) : Collections.emptyList();
+            binding.tvVoiceStatus.setText(R.string.voice_state_processing);
+            binding.pbVoiceLoading.setVisibility(View.VISIBLE);
+            FintrackApplication.container(this).executors().io().execute(() -> {
+                AiTransactionDraft remoteDraft = null;
+                try {
+                    retrofit2.Response<VoiceExtractResponse> response = FintrackApplication.container(this)
+                            .aiApi()
+                            .extractVoice(UUID.randomUUID().toString(), new VoiceExtractRequest(primary, alts))
+                            .execute();
+                    if (response.isSuccessful() && response.body() != null) {
+                        remoteDraft = response.body().draft;
+                    }
+                } catch (Exception ignored) {
+                }
+                final AiTransactionDraft resolved = remoteDraft;
+                FintrackApplication.container(this).executors().main().execute(() -> {
+                    if (isFinishing() || isDestroyed() || binding == null) return;
+                    binding.pbVoiceLoading.setVisibility(View.GONE);
+                    if (resolved != null) {
+                        applyRemoteVoiceDraft(primary, resolved);
+                    } else {
+                        applyLocalVoiceCandidates(candidates);
+                    }
+                    presentRecognitionResult();
+                });
+            });
+            return;
         } else {
             isSupplementListening = false;
-            currentParsedResult = VoiceTransactionParser.parseBest(candidates);
-            selectedType = currentParsedResult.type;
-            parsedAmount = currentParsedResult.amount;
-            parsedNote = currentParsedResult.note;
-            recognizedTranscript = currentParsedResult.rawTranscript;
-            occurredAt = currentParsedResult.occurredAt;
+            applyLocalVoiceCandidates(candidates);
+        }
 
-            if (book != null && !currentParsedResult.sourceWalletHint.isEmpty()) {
-                matchSourceWallet(currentParsedResult.sourceWalletHint);
+        presentRecognitionResult();
+    }
+
+    private void applyLocalVoiceCandidates(List<String> candidates) {
+        currentParsedResult = VoiceTransactionParser.parseBest(candidates);
+        selectedType = currentParsedResult.type;
+        parsedAmount = currentParsedResult.amount;
+        parsedNote = currentParsedResult.note;
+        recognizedTranscript = currentParsedResult.rawTranscript;
+        occurredAt = currentParsedResult.occurredAt;
+
+        if (book != null && !currentParsedResult.sourceWalletHint.isEmpty()) {
+            matchSourceWallet(currentParsedResult.sourceWalletHint);
+        }
+        if (selectedType == TransactionType.TRANSFER && !currentParsedResult.destinationWalletHint.isEmpty() && book != null) {
+            matchDestinationWallet(currentParsedResult.destinationWalletHint);
+        }
+        if (selectedType != TransactionType.TRANSFER && book != null) {
+            Category predicted = VoiceCategoryPredictor.predictCategory(
+                    book.categories(), selectedType, parsedNote, recognizedTranscript);
+            selectedCategoryId = predicted != null ? predicted.id : null;
+        } else {
+            selectedCategoryId = null;
+        }
+    }
+
+    private void applyRemoteVoiceDraft(String primaryTranscript, AiTransactionDraft draft) {
+        selectedType = AiDraftMapper.parseType(draft.type);
+        parsedAmount = draft.amountMinor != null && draft.amountMinor > 0 ? draft.amountMinor : 0L;
+        parsedNote = draft.note != null && !draft.note.trim().isEmpty()
+                ? draft.note.trim()
+                : (draft.payee != null ? draft.payee.trim() : "");
+        recognizedTranscript = primaryTranscript != null ? primaryTranscript : "";
+        long parsedMillis = AiDraftMapper.parseInstantMillis(draft.occurredAt);
+        occurredAt = parsedMillis > 0 ? parsedMillis : System.currentTimeMillis();
+
+        String sourceHint = draft.hints != null && draft.hints.wallet != null ? draft.hints.wallet : "";
+        String destHint = draft.hints != null && draft.hints.destinationWallet != null ? draft.hints.destinationWallet : "";
+        currentParsedResult = new VoiceTransactionParser.ParsedResult(
+                selectedType, parsedAmount, parsedNote, recognizedTranscript, destHint, sourceHint, occurredAt);
+
+        if (book != null) {
+            if (draft.walletId != null && book.wallet(draft.walletId) != null) {
+                selectedWalletId = draft.walletId;
+            } else if (!sourceHint.isEmpty()) {
+                matchSourceWallet(sourceHint);
             }
-            if (selectedType == TransactionType.TRANSFER && !currentParsedResult.destinationWalletHint.isEmpty() && book != null) {
-                matchDestinationWallet(currentParsedResult.destinationWalletHint);
+            if (selectedType == TransactionType.TRANSFER) {
+                if (draft.destinationWalletId != null && book.wallet(draft.destinationWalletId) != null) {
+                    selectedDestinationWalletId = draft.destinationWalletId;
+                } else if (!destHint.isEmpty()) {
+                    matchDestinationWallet(destHint);
+                }
             }
-            if (selectedType != TransactionType.TRANSFER && book != null) {
-                Category predicted = VoiceCategoryPredictor.predictCategory(
-                        book.categories(), selectedType, parsedNote, recognizedTranscript);
-                selectedCategoryId = predicted != null ? predicted.id : null;
+            if (selectedType != TransactionType.TRANSFER) {
+                if (draft.categoryId != null && book.category(draft.categoryId) != null) {
+                    selectedCategoryId = draft.categoryId;
+                } else {
+                    Category predicted = VoiceCategoryPredictor.predictCategory(
+                            book.categories(), selectedType, parsedNote, recognizedTranscript);
+                    selectedCategoryId = predicted != null ? predicted.id : null;
+                }
             } else {
                 selectedCategoryId = null;
             }
         }
+    }
 
+    private void presentRecognitionResult() {
         isResultShowing = true;
         binding.layoutVoiceError.setVisibility(View.GONE);
         binding.layoutExamplePrompts.setVisibility(View.GONE);

@@ -42,11 +42,30 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
     }
 
     public void setNotifications(List<NotificationItem> items) {
+        final List<NotificationItem> oldList = new ArrayList<>(list);
+        final List<NotificationItem> newList = items != null ? new ArrayList<>(items) : new ArrayList<>();
+        androidx.recyclerview.widget.DiffUtil.DiffResult diff = androidx.recyclerview.widget.DiffUtil.calculateDiff(
+                new androidx.recyclerview.widget.DiffUtil.Callback() {
+                    @Override public int getOldListSize() { return oldList.size(); }
+                    @Override public int getNewListSize() { return newList.size(); }
+                    @Override public boolean areItemsTheSame(int oldPos, int newPos) {
+                        return java.util.Objects.equals(oldList.get(oldPos).getId(), newList.get(newPos).getId());
+                    }
+                    @Override public boolean areContentsTheSame(int oldPos, int newPos) {
+                        NotificationItem o = oldList.get(oldPos);
+                        NotificationItem n = newList.get(newPos);
+                        return o.isRead() == n.isRead()
+                                && o.getIconResId() == n.getIconResId()
+                                && java.util.Objects.equals(o.getTitle(), n.getTitle())
+                                && java.util.Objects.equals(o.getBody(), n.getBody())
+                                && java.util.Objects.equals(o.getTime(), n.getTime())
+                                && java.util.Objects.equals(o.getAmount(), n.getAmount())
+                                && java.util.Objects.equals(o.getType(), n.getType());
+                    }
+                });
         list.clear();
-        if (items != null) {
-            list.addAll(items);
-        }
-        notifyDataSetChanged();
+        list.addAll(newList);
+        diff.dispatchUpdatesTo(this);
     }
 
     public List<NotificationItem> getNotifications() {
@@ -111,7 +130,7 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
             }
             String type = item.getType();
             int tintRes = R.color.status_error;
-            if ("DAILY_REMINDER".equals(type)) tintRes = R.color.color_primary;
+            if ("DAILY_REMINDER".equals(type)) tintRes = R.color.color_brand_fg;
             else if ("BUDGET_WARNING".equals(type)) tintRes = R.color.status_warning;
             ivNotifIcon.setColorFilter(ContextCompat.getColor(itemView.getContext(), tintRes));
 

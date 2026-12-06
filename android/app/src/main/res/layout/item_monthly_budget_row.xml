@@ -3,12 +3,14 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.App.CardOutlined"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginTop="@dimen/spacing_8"
     android:gravity="center_vertical"
-    android:minHeight="48dp"
-    android:orientation="horizontal">
+    android:minHeight="56dp"
+    android:orientation="horizontal"
+    android:padding="@dimen/spacing_12">
 
     <TextView
         android:id="@+id/tvRowCategory"
@@ -16,6 +18,7 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:textAppearance="@style/TextAppearance.App.BodyPrimary"
+        android:textStyle="bold"
         tools:text="Ăn uống" />
 
     <EditText
@@ -24,18 +27,24 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/spacing_8"
         android:autofillHints="none"
-        android:gravity="end"
+        android:background="@drawable/bg_input_field"
+        android:fontFeatureSettings="tnum"
+        android:gravity="end|center_vertical"
         android:hint="@string/monthly_budget_limit_hint"
         android:imeOptions="actionDone"
         android:inputType="number"
         android:maxLength="15"
         android:minHeight="48dp"
-        tools:text="3000000" />
+        android:paddingHorizontal="@dimen/spacing_12"
+        android:textColor="@color/text_primary"
+        android:textColorHint="@color/text_hint"
+        tools:text="3.000.000" />
 
     <ImageButton
         android:id="@+id/btnRemoveRow"
         android:layout_width="48dp"
         android:layout_height="48dp"
+        android:layout_marginStart="@dimen/spacing_4"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/monthly_budget_remove_row"
         android:src="@drawable/ic_close"

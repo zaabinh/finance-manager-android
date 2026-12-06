@@ -27,7 +27,24 @@ public final class TransactionDetailActivity extends FinanceActivity {
         id = getIntent().getStringExtra(TransactionFormActivity.EXTRA_ID); binding.toolbarTransactionDetail.setNavigationOnClickListener(view -> finish());
         binding.btnEditTransaction.setOnClickListener(view -> startActivity(new Intent(this, TransactionFormActivity.class)
                 .putExtra(TransactionFormActivity.EXTRA_ID, id)));
+        binding.btnRepeatTransaction.setOnClickListener(view -> repeatTransaction());
         binding.btnDeleteTransaction.setOnClickListener(view -> confirmDelete(() -> model.change(FinanceAction.deleteTransaction(id), true)));
+    }
+    private void repeatTransaction() {
+        if (book == null) return;
+        Transaction value = book.transaction(id);
+        if (value == null) return;
+        Intent intent = new Intent(this, TransactionFormActivity.class)
+                .putExtra(TransactionFormActivity.EXTRA_PREFILL_TYPE, value.type.name())
+                .putExtra(TransactionFormActivity.EXTRA_PREFILL_AMOUNT_MINOR, value.amount);
+        if (value.walletId != null) intent.putExtra(TransactionFormActivity.EXTRA_PREFILL_WALLET_ID, value.walletId);
+        if (value.destinationWalletId != null) {
+            intent.putExtra(TransactionFormActivity.EXTRA_PREFILL_DESTINATION_WALLET_ID, value.destinationWalletId);
+        }
+        if (value.categoryId != null) intent.putExtra(TransactionFormActivity.EXTRA_PREFILL_CATEGORY_ID, value.categoryId);
+        if (value.payee != null && !value.payee.isEmpty()) intent.putExtra(TransactionFormActivity.EXTRA_PAYEE, value.payee);
+        if (value.note != null && !value.note.isEmpty()) intent.putExtra(TransactionFormActivity.EXTRA_NOTE, value.note);
+        startActivity(intent);
     }
     @Override protected void render() {
         if (book == null) return;

@@ -14,6 +14,7 @@ import com.example.fintrack.app.user.remote.FirstSetupRequest;
 import com.example.fintrack.app.user.remote.FirstSetupResponse;
 import com.example.fintrack.app.user.remote.NotificationSettingsResponse;
 import com.example.fintrack.app.user.remote.UpdateNotificationSettingsRequest;
+import com.example.fintrack.app.user.remote.UserPreferencesResponse;
 import com.example.fintrack.app.user.remote.UserProfileResponse;
 import com.example.fintrack.app.user.remote.UserSettingsResponse;
 import com.example.fintrack.app.user.repository.UserRepository;
@@ -29,6 +30,7 @@ public class UserViewModel extends ViewModel {
     private final UserRepository userRepository;
     private RequestHandle profileRead = RequestHandle.NONE;
     private RequestHandle settingsRead = RequestHandle.NONE;
+    private RequestHandle preferencesRead = RequestHandle.NONE;
     private RequestHandle notificationRead = RequestHandle.NONE;
     private final SessionStore sessionStore;
     private final MutableLiveData<Resource<UserProfileResponse>> profileResult = new MutableLiveData<>();
@@ -36,6 +38,8 @@ public class UserViewModel extends ViewModel {
     private final MutableLiveData<Event<Resource<Void>>> deactivateAccountResult = new MutableLiveData<>();
     private final MutableLiveData<Resource<FirstSetupResponse>> firstSetupResult = new MutableLiveData<>();
     private final MutableLiveData<Resource<UserSettingsResponse>> settingsResult = new MutableLiveData<>();
+    private final MutableLiveData<Resource<UserPreferencesResponse>> preferencesResult = new MutableLiveData<>();
+    private final MutableLiveData<Resource<UserPreferencesResponse>> updatePreferencesResult = new MutableLiveData<>();
     private final MutableLiveData<Resource<NotificationSettingsResponse>> notificationSettingsResult = new MutableLiveData<>();
     private final MutableLiveData<Resource<NotificationSettingsResponse>> updateNotificationSettingsResult = new MutableLiveData<>();
 
@@ -59,6 +63,14 @@ public class UserViewModel extends ViewModel {
 
     public LiveData<Resource<UserSettingsResponse>> getSettingsResult() {
         return settingsResult;
+    }
+
+    public LiveData<Resource<UserPreferencesResponse>> getPreferencesResult() {
+        return preferencesResult;
+    }
+
+    public LiveData<Resource<UserPreferencesResponse>> getUpdatePreferencesResult() {
+        return updatePreferencesResult;
     }
 
     public LiveData<Resource<NotificationSettingsResponse>> getNotificationSettingsResult() {
@@ -120,6 +132,25 @@ public class UserViewModel extends ViewModel {
         });
     }
 
+    public void fetchPreferences() {
+        SessionSnapshot origin = sessionStore.current();
+        preferencesResult.setValue(Resource.loading(null));
+        preferencesRead.cancel();
+        preferencesRead = userRepository.getPreferences(result -> {
+            if (!sessionStore.isCurrent(origin)) return;
+            preferencesResult.setValue(result);
+        });
+    }
+
+    public void updatePreferences(String timeZone) {
+        SessionSnapshot origin = sessionStore.current();
+        updatePreferencesResult.setValue(Resource.loading(null));
+        userRepository.updatePreferences(timeZone, result -> {
+            if (!sessionStore.isCurrent(origin)) return;
+            updatePreferencesResult.setValue(result);
+        });
+    }
+
     public void fetchNotificationSettings() {
         SessionSnapshot origin = sessionStore.current();
         notificationSettingsResult.setValue(Resource.loading(null));
@@ -162,6 +193,6 @@ public class UserViewModel extends ViewModel {
         return value == null || value.isEmpty();
     }
     @Override protected void onCleared() {
-        profileRead.cancel(); settingsRead.cancel(); notificationRead.cancel();
+        profileRead.cancel(); settingsRead.cancel(); preferencesRead.cancel(); notificationRead.cancel();
     }
 }

@@ -24,10 +24,39 @@
             android:background="@color/bg_app_canvas"
             app:elevation="0dp">
 
-            <com.google.android.material.appbar.MaterialToolbar
-                android:id="@+id/toolbarTransactions"
-                style="@style/Widget.App.Toolbar"
-                app:title="@string/transaction_history_title" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_16"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/spacing_16"
+                android:paddingEnd="@dimen/spacing_4">
+
+                <TextView
+                    android:id="@+id/tvTransactionTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:gravity="center_vertical"
+                    android:maxLines="1"
+                    android:minHeight="@dimen/touch_target_min"
+                    android:text="@string/transaction_history_title"
+                    android:textColor="@color/text_primary"
+                    android:textSize="@dimen/text_size_title_page"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.appbar.MaterialToolbar
+                    android:id="@+id/toolbarTransactions"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/touch_target_min"
+                    android:background="@color/transparent_color"
+                    android:minHeight="@dimen/touch_target_min"
+                    app:contentInsetEnd="0dp"
+                    app:contentInsetStart="0dp"
+                    app:title="" />
+            </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -60,7 +89,7 @@
                 <HorizontalScrollView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_8"
+                    android:layout_marginTop="@dimen/spacing_12"
                     android:clipToPadding="false"
                     android:scrollbars="none">
 
@@ -108,53 +137,115 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_8"
-                    android:gravity="center_vertical"
-                    android:minHeight="@dimen/touch_target_min"
-                    android:orientation="horizontal">
+                    android:layout_marginTop="@dimen/spacing_16"
+                    android:layout_marginBottom="@dimen/spacing_8"
+                    android:background="@drawable/bg_card_white"
+                    android:orientation="vertical"
+                    android:padding="@dimen/spacing_16">
 
-                    <TextView
-                        android:id="@+id/tvTransactionMonth"
-                        android:layout_width="0dp"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:accessibilityHeading="true"
-                        android:textAppearance="@style/TextAppearance.App.TitleSection"
-                        tools:text="Tháng 10/2026" />
+                        android:gravity="center_vertical"
+                        android:minHeight="@dimen/touch_target_min"
+                        android:orientation="horizontal">
+
+                        <ImageButton
+                            android:id="@+id/btnPrevMonth"
+                            android:layout_width="@dimen/touch_target_min"
+                            android:layout_height="@dimen/touch_target_min"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/transaction_prev_month_desc"
+                            android:padding="@dimen/spacing_12"
+                            android:rotation="180"
+                            android:src="@drawable/ic_chevron_right"
+                            app:tint="@color/text_primary" />
+
+                        <TextView
+                            android:id="@+id/tvTransactionMonth"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:accessibilityHeading="true"
+                            android:gravity="center"
+                            android:textAppearance="@style/TextAppearance.App.TitleSection"
+                            tools:text="Tháng 10/2026" />
+
+                        <ImageButton
+                            android:id="@+id/btnNextMonth"
+                            android:layout_width="@dimen/touch_target_min"
+                            android:layout_height="@dimen/touch_target_min"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/transaction_next_month_desc"
+                            android:padding="@dimen/spacing_12"
+                            android:src="@drawable/ic_chevron_right"
+                            app:tint="@color/text_primary" />
+
+                        <TextView
+                            android:id="@+id/tvChangeMonth"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/touch_target_min"
+                            android:layout_marginStart="@dimen/spacing_4"
+                            android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:paddingHorizontal="@dimen/spacing_8"
+                            android:text="@string/transaction_change_month"
+                            android:textAppearance="@style/TextAppearance.App.Label"
+                            android:textColor="@color/color_brand_fg" />
+                    </LinearLayout>
 
                     <TextView
-                        android:id="@+id/tvChangeMonth"
-                        android:layout_width="wrap_content"
-                        android:layout_height="@dimen/touch_target_min"
-                        android:layout_marginStart="@dimen/spacing_8"
-                        android:background="?attr/selectableItemBackground"
-                        android:gravity="center_vertical"
-                        android:text="@string/transaction_change_month"
-                        android:textAppearance="@style/TextAppearance.App.Label"
-                        android:textColor="@color/color_primary" />
+                        android:id="@+id/tvMonthSummary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_4"
+                        android:textAppearance="@style/TextAppearance.App.BodyPrimary"
+                        android:textStyle="bold"
+                        tools:text="Chi 3.245.000&#160;đ · Thu 18.500.000&#160;đ" />
+
+                    <TextView
+                        android:id="@+id/tvLoadedTransactionsCount"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_4"
+                        android:textAppearance="@style/TextAppearance.App.BodySecondary"
+                        android:visibility="gone"
+                        tools:text="Đang hiển thị 12 giao dịch" />
+
+                    <TextView
+                        android:id="@+id/tvActiveTransactionFilters"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_4"
+                        android:textAppearance="@style/TextAppearance.App.BodySecondary"
+                        android:visibility="gone" />
+
+                    <HorizontalScrollView
+                        android:id="@+id/scrollActiveFilters"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_4"
+                        android:scrollbars="none"
+                        android:visibility="gone">
+
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/chipGroupActiveFilters"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            app:chipSpacingHorizontal="@dimen/spacing_8"
+                            app:singleLine="true" />
+                    </HorizontalScrollView>
+
+                    <TextView
+                        android:id="@+id/tvMonthSummaryNote"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_4"
+                        android:text="@string/transaction_summary_excludes_transfer"
+                        android:textAppearance="@style/TextAppearance.App.BodySecondary" />
                 </LinearLayout>
-
-                <TextView
-                    android:id="@+id/tvMonthSummary"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_8"
-                    android:textAppearance="@style/TextAppearance.App.BodySecondary"
-                    tools:text="Chi 3.245.000&#160;đ · Thu 18.500.000&#160;đ" />
-
-                <TextView
-                    android:id="@+id/tvActiveTransactionFilters"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textAppearance="@style/TextAppearance.App.BodySecondary"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/tvMonthSummaryNote"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/transaction_summary_excludes_transfer"
-                    android:textAppearance="@style/TextAppearance.App.BodySecondary" />
             </LinearLayout>
         </com.google.android.material.appbar.AppBarLayout>
 
@@ -171,7 +262,7 @@
                 android:paddingStart="@dimen/spacing_16"
                 android:paddingTop="@dimen/spacing_8"
                 android:paddingEnd="@dimen/spacing_16"
-                android:paddingBottom="@dimen/spacing_16"
+                android:paddingBottom="@dimen/spacing_20"
                 app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
                 tools:itemCount="6"
                 tools:listitem="@layout/item_transaction" />

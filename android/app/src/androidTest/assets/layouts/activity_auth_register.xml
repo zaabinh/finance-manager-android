@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_app_canvas"
@@ -7,22 +8,26 @@
     android:overScrollMode="never"
     android:fitsSystemWindows="true">
 
-    <!-- Container chính: Căn giữa form khi xoay ngang / màn hình to -->
-    <LinearLayout
+    <!-- Container chính -->
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_horizontal"
-        android:orientation="vertical"
-        android:paddingHorizontal="@dimen/spacing_24"
-        android:paddingVertical="@dimen/spacing_16">
+        android:paddingStart="@dimen/spacing_24"
+        android:paddingEnd="@dimen/spacing_24"
+        android:paddingTop="@dimen/spacing_16"
+        android:paddingBottom="@dimen/spacing_16">
 
-        <!-- Form chính: Giới hạn maxWidth để giao diện cân đối khi xoay ngang -->
+        <!-- Form chính -->
         <LinearLayout
-            android:layout_width="match_parent"
+            android:id="@+id/llFormContainer"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:maxWidth="440dp"
             android:gravity="center_horizontal"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintWidth_max="440dp">
 
             <!-- Header Logo -->
             <ImageView
@@ -36,6 +41,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_8"
+                android:importantForAccessibility="no"
                 android:text="@string/app_name"
                 android:textAppearance="@style/TextAppearance.App.TitlePage" />
 
@@ -63,7 +69,7 @@
                 <EditText
                     android:id="@+id/etUsername"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="@dimen/input_height"
                     android:layout_marginTop="@dimen/spacing_4"
                     android:autofillHints="username"
                     android:background="@drawable/bg_input_field"
@@ -71,10 +77,11 @@
                     android:drawablePadding="@dimen/spacing_12"
                     android:hint="@string/hint_username"
                     android:inputType="textPersonName"
-                    android:paddingHorizontal="@dimen/spacing_16"
+                    android:paddingStart="@dimen/spacing_16"
+                    android:paddingEnd="@dimen/spacing_16"
                     android:singleLine="true"
                     android:textColor="@color/text_primary"
-                    android:textColorHint="@color/text_disabled"
+                    android:textColorHint="@color/text_hint"
                     android:textSize="@dimen/text_size_body_primary" />
 
                 <!-- Field 2: Email -->
@@ -88,7 +95,7 @@
                 <EditText
                     android:id="@+id/etEmail"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="@dimen/input_height"
                     android:layout_marginTop="@dimen/spacing_4"
                     android:autofillHints="emailAddress"
                     android:background="@drawable/bg_input_field"
@@ -96,10 +103,11 @@
                     android:drawablePadding="@dimen/spacing_12"
                     android:hint="@string/hint_email"
                     android:inputType="textEmailAddress"
-                    android:paddingHorizontal="@dimen/spacing_16"
+                    android:paddingStart="@dimen/spacing_16"
+                    android:paddingEnd="@dimen/spacing_16"
                     android:singleLine="true"
                     android:textColor="@color/text_primary"
-                    android:textColorHint="@color/text_disabled"
+                    android:textColorHint="@color/text_hint"
                     android:textSize="@dimen/text_size_body_primary" />
 
                 <!-- Field 3: Password -->
@@ -112,7 +120,7 @@
 
                 <RelativeLayout
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="@dimen/input_height"
                     android:layout_marginTop="@dimen/spacing_4"
                     android:background="@drawable/bg_input_field">
 
@@ -127,23 +135,101 @@
                         android:drawablePadding="@dimen/spacing_12"
                         android:hint="@string/hint_password"
                         android:inputType="textPassword"
-                        android:paddingHorizontal="@dimen/spacing_16"
+                        android:paddingStart="@dimen/spacing_16"
+                        android:paddingEnd="@dimen/spacing_8"
                         android:singleLine="true"
                         android:textColor="@color/text_primary"
-                        android:textColorHint="@color/text_disabled"
+                        android:textColorHint="@color/text_hint"
                         android:textSize="@dimen/text_size_body_primary" />
 
                     <ImageView
                         android:id="@+id/ivTogglePassword"
-                        android:layout_width="48dp"
+                        android:layout_width="@dimen/touch_target_min"
                         android:layout_height="match_parent"
                         android:layout_alignParentEnd="true"
                         android:layout_centerVertical="true"
                         android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="@string/label_password"
-                        android:padding="12dp"
+                        android:contentDescription="@string/password_show_desc"
+                        android:padding="@dimen/spacing_12"
                         android:src="@drawable/ic_eye_close" />
                 </RelativeLayout>
+
+                <!-- Password Strength Progress & Rules Checklist -->
+                <LinearLayout
+                    android:id="@+id/layoutPasswordStrength"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_8"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvPasswordStrengthLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/password_strength_initial"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="@dimen/text_size_label"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.progressindicator.LinearProgressIndicator
+                        android:id="@+id/pbPasswordStrength"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_4"
+                        android:max="100"
+                        android:progress="0"
+                        app:indicatorColor="@color/status_warning"
+                        app:trackCornerRadius="@dimen/radius_xxs"
+                        app:trackThickness="6dp" />
+
+                    <TextView
+                        android:id="@+id/ruleMinLength"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:drawablePadding="6dp"
+                        android:text="@string/rule_min_length"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="@dimen/text_size_label"
+                        app:drawableStartCompat="@drawable/ic_circle_check"
+                        app:tint="@color/text_disabled" />
+
+                    <TextView
+                        android:id="@+id/ruleLowercase"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_2"
+                        android:drawablePadding="6dp"
+                        android:text="@string/rule_lowercase"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="@dimen/text_size_label"
+                        app:drawableStartCompat="@drawable/ic_circle_check"
+                        app:tint="@color/text_disabled" />
+
+                    <TextView
+                        android:id="@+id/ruleUppercase"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_2"
+                        android:drawablePadding="6dp"
+                        android:text="@string/rule_uppercase"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="@dimen/text_size_label"
+                        app:drawableStartCompat="@drawable/ic_circle_check"
+                        app:tint="@color/text_disabled" />
+
+                    <TextView
+                        android:id="@+id/ruleDigitOrSpecial"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_2"
+                        android:drawablePadding="6dp"
+                        android:text="@string/rule_digit_or_special"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="@dimen/text_size_label"
+                        app:drawableStartCompat="@drawable/ic_circle_check"
+                        app:tint="@color/text_disabled" />
+                </LinearLayout>
 
                 <!-- Field 4: Confirm Password -->
                 <TextView
@@ -155,7 +241,7 @@
 
                 <RelativeLayout
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="@dimen/input_height"
                     android:layout_marginTop="@dimen/spacing_4"
                     android:background="@drawable/bg_input_field">
 
@@ -170,21 +256,22 @@
                         android:drawablePadding="@dimen/spacing_12"
                         android:hint="@string/hint_password"
                         android:inputType="textPassword"
-                        android:paddingHorizontal="@dimen/spacing_16"
+                        android:paddingStart="@dimen/spacing_16"
+                        android:paddingEnd="@dimen/spacing_8"
                         android:singleLine="true"
                         android:textColor="@color/text_primary"
-                        android:textColorHint="@color/text_disabled"
+                        android:textColorHint="@color/text_hint"
                         android:textSize="@dimen/text_size_body_primary" />
 
                     <ImageView
                         android:id="@+id/ivToggleConfirmPassword"
-                        android:layout_width="48dp"
+                        android:layout_width="@dimen/touch_target_min"
                         android:layout_height="match_parent"
                         android:layout_alignParentEnd="true"
                         android:layout_centerVertical="true"
                         android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="@string/label_confirm_password"
-                        android:padding="12dp"
+                        android:contentDescription="@string/password_show_desc"
+                        android:padding="@dimen/spacing_12"
                         android:src="@drawable/ic_eye_close" />
                 </RelativeLayout>
 
@@ -193,42 +280,84 @@
                     android:id="@+id/cbTerms"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target_min"
                     android:layout_marginTop="@dimen/spacing_12"
-                    android:buttonTint="@color/color_primary"
+                    android:button="@drawable/selector_checkbox"
+                    android:checked="false"
+                    android:paddingStart="@dimen/spacing_8"
+                    android:paddingEnd="0dp"
                     android:text="@string/checkbox_terms_policies"
                     android:textAppearance="@style/TextAppearance.App.BodySecondary" />
 
-                <!-- Register Button -->
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btnRegister"
+                <TextView
+                    android:id="@+id/tvTermsError"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="@dimen/spacing_16"
-                    android:background="@drawable/bg_button_primary"
-                    android:text="@string/btn_register"
-                    android:textAllCaps="false"
-                    android:textColor="@color/text_on_primary"
-                    android:textSize="@dimen/text_size_title_section"
-                    android:textStyle="bold" />
+                    android:layout_height="wrap_content"
+                    android:accessibilityLiveRegion="polite"
+                    android:text="@string/error_agree_terms"
+                    android:textColor="@color/status_error"
+                    android:textSize="@dimen/text_size_body_secondary"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/feedbackRegisterError"
+                    style="@style/Widget.App.FeedbackInline.Error"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_12"
+                    android:accessibilityLiveRegion="polite"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <ImageView
+                        style="@style/Widget.App.FeedbackInline.Icon"
+                        android:src="@drawable/ic_circle_alert" />
+
+                    <TextView
+                        android:id="@+id/tvRegisterErrorMessage"
+                        style="@style/Widget.App.FeedbackInline.Message" />
+                </LinearLayout>
+
+                <!-- Register Button Container -->
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_16">
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/btnRegister"
+                        android:layout_width="0dp"
+                        android:layout_height="@dimen/button_height"
+                        android:background="@drawable/bg_button_primary"
+                        android:text="@string/btn_register"
+                        android:textAllCaps="false"
+                        android:textColor="@color/text_on_primary"
+                        android:textSize="@dimen/text_size_title_section"
+                        android:textStyle="bold"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent"
+                        app:layout_constraintWidth_max="320dp" />
+
+                </androidx.constraintlayout.widget.ConstraintLayout>
 
             </LinearLayout>
 
         </LinearLayout>
 
-        <!-- Flexible Spacer: Đẩy link Đăng nhập xuống đáy nếu màn hình cao -->
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
-
         <!-- Bottom Link to Login -->
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_16"
+            android:layout_marginTop="@dimen/spacing_24"
             android:gravity="center"
             android:orientation="horizontal"
-            android:padding="@dimen/spacing_8">
+            android:padding="@dimen/spacing_8"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/llFormContainer"
+            app:layout_constraintBottom_toBottomOf="parent">
 
             <TextView
                 android:layout_width="wrap_content"
@@ -244,11 +373,13 @@
                 android:id="@+id/tvSignIn"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:minHeight="@dimen/touch_target_min"
+                android:gravity="center"
                 android:background="?attr/selectableItemBackground"
-                android:padding="@dimen/spacing_4"
+                android:paddingHorizontal="@dimen/spacing_8"
                 android:text="@string/action_sign_in"
                 android:textAppearance="@style/TextAppearance.App.Button" />
         </LinearLayout>
 
-    </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 </ScrollView>

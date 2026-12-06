@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="budget_history_hint">Xem lịch sử giao dịch để tra cứu chi tiêu theo danh mục và tháng.</string>
+    <!-- Budget Feature -->
+    <string name="budget_list_title">Ngân sách</string>
+    <string name="budget_add_title">Tạo Ngân sách</string>
+    <string name="budget_edit_title">Sửa Ngân sách</string>
+    <string name="budget_detail_title">Chi tiết Ngân sách</string>
+    <string name="total_month_budget">Tổng ngân sách Tháng</string>
+    <string name="budget_limit_label">Giới hạn ngân sách</string>
+    <string name="btn_create_budget">Tạo ngân sách</string>
+
     <string name="budget_view_history">Xem giao dịch trong tháng</string>
     <string name="budget_period_label">Tháng áp dụng</string>
     <string name="error_duplicate_budget">Danh mục này đã được thiết lập ngân sách trong tháng</string>
@@ -40,4 +48,7 @@
     <string name="budget_archived_edit">Ngân sách này đã bị xóa nên không thể sửa. Hãy tải lại danh sách.</string>
     <string name="budget_category_exists">Danh mục này đã có ngân sách trong tháng.</string>
     <string name="budget_month_label">Tháng %1$d/%2$s</string>
+    <string name="budget_type_monthly_meta">Ngân sách tháng · %1$s</string>
+    <string name="budget_type_category_meta">Danh mục · %1$s</string>
+    <string name="budget_summary_tap_hint">Xem chi tiết ›</string>
 </resources>

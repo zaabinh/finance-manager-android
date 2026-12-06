@@ -86,6 +86,7 @@ public class OcrCameraActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityOcrCameraBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.example.fintrack.app.finance.ui.FinanceUi.insets(findViewById(android.R.id.content));
 
         OcrTempFiles.cleanupStale(this);
         setupListeners();
@@ -96,6 +97,7 @@ public class OcrCameraActivity extends AppCompatActivity {
     private void setupListeners() {
         binding.btnBack.setOnClickListener(v -> finish());
         binding.btnGalleryPick.setOnClickListener(v -> galleryLauncher.launch(new String[]{"image/*"}));
+        binding.btnPermissionPickGallery.setOnClickListener(v -> galleryLauncher.launch(new String[]{"image/*"}));
         binding.btnRequestPermission.setOnClickListener(v ->
                 cameraPermissionLauncher.launch(Manifest.permission.CAMERA));
 
@@ -205,8 +207,9 @@ public class OcrCameraActivity extends AppCompatActivity {
             isTorchOn = !isTorchOn;
             camera.getCameraControl().enableTorch(isTorchOn);
             binding.btnFlash.setImageResource(isTorchOn ? R.drawable.ic_flash_on : R.drawable.ic_flash_off);
+            binding.btnFlash.setContentDescription(getString(isTorchOn ? R.string.ocr_flash_on_desc : R.string.ocr_flash_off_desc));
         } else {
-            Toast.makeText(this, "Thiết bị không hỗ trợ đèn flash", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.ocr_flash_unsupported, Toast.LENGTH_SHORT).show();
         }
     }
 

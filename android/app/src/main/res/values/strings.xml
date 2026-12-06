@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Master String File - Feature strings are split into modular strings_*.xml files -->
+    <!-- Master string catalog index — strings are modularized by feature:
+         strings_common.xml, strings_auth.xml, strings_setup.xml, strings_home.xml,
+         strings_wallet.xml, strings_category.xml, strings_transaction.xml,
+         strings_budget.xml, strings_analytics.xml, strings_finance.xml,
+         strings_notification.xml, strings_settings.xml, strings_chatbot.xml, strings_voice.xml -->
 </resources>
