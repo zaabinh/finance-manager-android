@@ -23,7 +23,6 @@ import androidx.lifecycle.ViewModelProvider;
 import com.example.fintrack.R;
 import com.example.fintrack.app.FintrackApplication;
 import com.example.fintrack.app.core.network.Resource;
-import com.example.fintrack.app.core.ui.PickerSheet;
 import com.example.fintrack.app.finance.data.FinanceAction;
 import com.example.fintrack.app.finance.ui.FinanceActivity;
 import com.example.fintrack.app.finance.ui.FinanceUi;
@@ -118,26 +117,36 @@ public final class TransactionReviewActivity extends FinanceActivity {
         });
 
         // Thiết lập sự kiện chọn danh mục, ví, thời gian, cửa hàng và ghi chú
-        binding.fieldCategory.setOnClickListener(view -> chooseCategory());
-        binding.fieldWallet.setOnClickListener(view -> chooseWallet());
+        binding.fieldCategory.setOnClickListener(view -> FinanceUi.category(this, TransactionType.EXPENSE, value -> { category = value; render(); }));
+        binding.fieldWallet.setOnClickListener(view -> FinanceUi.wallet(this, value -> { wallet = value; walletConfirmed = true; ocrWalletHint = null; render(); }));
         binding.fieldDate.setOnClickListener(view -> FinanceUi.dateTime(this, date, value -> { date = value; ocrDate = value; render(); }));
-        binding.fieldStore.setOnClickListener(view -> showTextInputDialog(
-                R.string.transaction_store_label,
-                R.string.transaction_store_label,
-                payee,
-                160,
-                1,
-                value -> { payee = value; render(); }
-        ));
+        binding.fieldStore.setOnClickListener(view -> {
+            EditText edit = new EditText(this);
+            edit.setText(payee);
+            edit.setHint(R.string.transaction_store_label);
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.transaction_store_label)
+                    .setView(edit)
+                    .setNegativeButton(R.string.btn_cancel, null)
+                    .setPositiveButton(R.string.picker_confirm, (dialog, which) -> {
+                        payee = edit.getText().toString().trim();
+                        render();
+                    }).show();
+        });
 
-        binding.fieldNote.setOnClickListener(view -> showTextInputDialog(
-                R.string.transaction_note_label,
-                R.string.transaction_note_hint,
-                note,
-                2000,
-                4,
-                value -> { note = value; render(); }
-        ));
+        binding.fieldNote.setOnClickListener(view -> {
+            EditText edit = new EditText(this);
+            edit.setText(note);
+            edit.setHint(R.string.transaction_note_hint);
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.transaction_note_label)
+                    .setView(edit)
+                    .setNegativeButton(R.string.btn_cancel, null)
+                    .setPositiveButton(R.string.picker_confirm, (dialog, which) -> {
+                        note = edit.getText().toString().trim();
+                        render();
+                    }).show();
+        });
 
         binding.btnConfirmReceipt.setOnClickListener(view -> save());
         binding.btnAddReceipt.setOnClickListener(view -> advanceBatch(false));
@@ -216,7 +225,7 @@ public final class TransactionReviewActivity extends FinanceActivity {
     private void resolveCategory(String categoryHint) {
         if (category != null || book == null || categoryHint == null) return;
         Category cat = book.category(categoryHint);
-        if (cat != null && cat.type == TransactionType.EXPENSE) {
+        if (cat != null && cat.archivedAt == null && cat.type == TransactionType.EXPENSE) {
             category = cat.id;
             return;
         }
@@ -228,6 +237,12 @@ public final class TransactionReviewActivity extends FinanceActivity {
                 }
             }
         }
+    }
+
+    /** The wallet list includes archived wallets (status=ALL), which the server rejects for a new transaction. */
+    private String firstActiveWallet() {
+        for (Wallet w : book.wallets()) if (w.archivedAt == null) return w.id;
+        return null;
     }
 
     private void resolveWallet(String walletHint) {
@@ -295,7 +310,7 @@ public final class TransactionReviewActivity extends FinanceActivity {
             if (wallet == null && ocrWalletHint != null) {
                 resolveWallet(ocrWalletHint);
             }
-            // Do not silently fall back to wallet 0 when OCR has no confident wallet match.
+            if (wallet == null) wallet = firstActiveWallet();
         }
 
         long amountVal = parseAmountInput();
@@ -324,21 +339,17 @@ public final class TransactionReviewActivity extends FinanceActivity {
 
         // Danh mục
         Category catObj = book != null ? book.category(category) : null;
-        boolean categoryUncertain = (catObj == null || catObj.archivedAt != null);
-        binding.tvCategoryValue.setText(catObj == null ? "" : catObj.name
-                + (catObj.archivedAt == null ? "" : getString(R.string.wallet_archived_suffix)));
+        boolean categoryUncertain = (catObj == null);
+        binding.tvCategoryValue.setText(catObj == null ? "" : catObj.name);
         applyFieldState(binding.fieldCategory, binding.tvCategoryLabel, categoryUncertain,
                 R.string.transaction_category_label, R.string.receipt_category_suggested_label);
 
         // Ví tiền
         Wallet walletObj = book != null ? book.wallet(wallet) : null;
-        boolean walletMissing = walletObj == null || walletObj.archivedAt != null;
-        boolean walletUncertain = !walletConfirmed || walletMissing;
-        binding.tvWalletValue.setText(walletObj == null ? "" : walletObj.name
-                + (walletObj.archivedAt == null ? "" : getString(R.string.wallet_archived_suffix)));
+        boolean walletUncertain = !walletConfirmed || walletObj == null;
+        binding.tvWalletValue.setText(walletObj == null ? "" : walletObj.name);
         applyFieldState(binding.fieldWallet, binding.tvWalletLabel, walletUncertain,
-                R.string.transaction_wallet_label,
-                walletMissing ? R.string.receipt_wallet_uncertain_label : R.string.receipt_wallet_suggested_label);
+                R.string.transaction_wallet_label, R.string.receipt_wallet_suggested_label);
 
         // Ghi chú
         binding.tvNoteValue.setText(note.isEmpty() ? getString(R.string.transaction_note_hint) : note);
@@ -378,64 +389,6 @@ public final class TransactionReviewActivity extends FinanceActivity {
         }
     }
 
-    private void chooseCategory() {
-        if (book == null || model.saveLoading()) return;
-        List<PickerSheet.Option> options = PickerSheet.categories(book.categories(), TransactionType.EXPENSE);
-        if (options.isEmpty()) {
-            com.google.android.material.snackbar.Snackbar.make(binding.getRoot(), R.string.finance_category_empty,
-                    com.google.android.material.snackbar.Snackbar.LENGTH_LONG).show();
-            return;
-        }
-        PickerSheet.showInstant(this, R.string.picker_category_title, options, category, 0, null, value -> {
-            category = value;
-            render();
-        });
-    }
-
-    private void chooseWallet() {
-        if (book == null || model.saveLoading()) return;
-        List<PickerSheet.Option> options = PickerSheet.wallets(this, book.wallets(), null, book);
-        if (options.isEmpty()) {
-            com.google.android.material.snackbar.Snackbar.make(binding.getRoot(), R.string.finance_wallet_empty,
-                    com.google.android.material.snackbar.Snackbar.LENGTH_LONG).show();
-            return;
-        }
-        PickerSheet.showInstant(this, R.string.picker_wallet_title, options, wallet, 0, null, value -> {
-            wallet = value;
-            walletConfirmed = true;
-            ocrWalletHint = null;
-            render();
-        });
-    }
-
-    private void showTextInputDialog(int titleRes, int hintRes, String initialValue, int maxLength, int maxLines,
-                                     java.util.function.Consumer<String> onConfirmed) {
-        android.widget.FrameLayout wrapper = new android.widget.FrameLayout(this);
-        int hPad = getResources().getDimensionPixelSize(R.dimen.spacing_24);
-        int vPad = getResources().getDimensionPixelSize(R.dimen.spacing_12);
-        wrapper.setPadding(hPad, vPad, hPad, 0);
-        com.google.android.material.textfield.TextInputLayout til =
-                new com.google.android.material.textfield.TextInputLayout(
-                        new android.view.ContextThemeWrapper(this, R.style.Widget_App_TextInputLayout));
-        til.setHintEnabled(false);
-        com.google.android.material.textfield.TextInputEditText edit =
-                new com.google.android.material.textfield.TextInputEditText(til.getContext());
-        edit.setHint(hintRes);
-        edit.setText(initialValue);
-        edit.setMaxLines(maxLines);
-        edit.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(maxLength)});
-        if (initialValue != null) edit.setSelection(initialValue.length());
-        til.addView(edit);
-        wrapper.addView(til);
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(titleRes)
-                .setView(wrapper)
-                .setNegativeButton(R.string.btn_cancel, null)
-                .setPositiveButton(R.string.picker_confirm, (dialog, which) ->
-                        onConfirmed.accept(edit.getText() == null ? "" : edit.getText().toString().trim()))
-                .show();
-    }
-
     // Lưu giao dịch được trích xuất từ hóa đơn vào cơ sở dữ liệu
     private void save() {
         if (reading || book == null || model.saveLoading() || saving || savedSuccess) return;
@@ -445,33 +398,22 @@ public final class TransactionReviewActivity extends FinanceActivity {
         } catch (FinanceFailure error) {
             binding.amountInput.tvAmountError.setVisibility(View.VISIBLE);
             binding.amountInput.tvAmountError.setText(getString(R.string.finance_amount_error));
-            binding.amountInput.etAmount.requestFocus();
             return;
         }
         binding.amountInput.tvAmountError.setVisibility(View.GONE);
 
-        Category selectedCat = book.category(category);
-        if (category == null || category.isEmpty() || selectedCat == null || selectedCat.archivedAt != null) {
-            binding.fieldCategory.setBackgroundResource(R.drawable.bg_field_selector_error);
-            binding.fieldCategory.requestFocus();
-            int msgRes = selectedCat != null && selectedCat.archivedAt != null
-                    ? R.string.transaction_category_archived : R.string.error_required_category;
-            com.google.android.material.snackbar.Snackbar.make(binding.getRoot(), msgRes,
-                    com.google.android.material.snackbar.Snackbar.LENGTH_LONG).show();
-            chooseCategory();
+        if (category == null || category.isEmpty()) {
+            Toast.makeText(this, R.string.finance_category_empty, Toast.LENGTH_SHORT).show();
+            FinanceUi.category(this, TransactionType.EXPENSE, value -> { category = value; render(); });
             return;
         }
 
-        Wallet selectedWallet = book.wallet(wallet);
-        if (wallet == null || wallet.isEmpty() || selectedWallet == null || selectedWallet.archivedAt != null) {
-            binding.fieldWallet.setBackgroundResource(R.drawable.bg_field_selector_error);
-            binding.fieldWallet.requestFocus();
-            int msgRes = selectedWallet != null && selectedWallet.archivedAt != null
-                    ? R.string.transaction_wallet_archived : R.string.error_required_wallet;
-            com.google.android.material.snackbar.Snackbar.make(binding.getRoot(), msgRes,
-                    com.google.android.material.snackbar.Snackbar.LENGTH_LONG).show();
-            chooseWallet();
-            return;
+        if (wallet == null || wallet.isEmpty()) {
+            wallet = firstActiveWallet();
+            if (wallet == null) {
+                Toast.makeText(this, R.string.finance_wallet_empty, Toast.LENGTH_SHORT).show();
+                return;
+            }
         }
 
         saving = true;

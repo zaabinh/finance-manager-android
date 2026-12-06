@@ -16,3 +16,5 @@ skills-lock.json
 /database/
 CLAUDE.md
 *.log
+secret.txt
+AGENTS.md

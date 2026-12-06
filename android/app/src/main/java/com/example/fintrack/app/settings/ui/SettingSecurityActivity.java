@@ -148,6 +148,7 @@ public class SettingSecurityActivity extends AppCompatActivity {
         binding.btnLogoutThisDevice.setOnClickListener(v -> confirmAction(
                 getString(R.string.logout_this_device),
                 getString(R.string.msg_logged_out_device),
+                // Lịch sử chatbot được SessionStore xóa khi phiên kết thúc (AppContainer).
                 () -> authViewModel.logout()
         ));
 

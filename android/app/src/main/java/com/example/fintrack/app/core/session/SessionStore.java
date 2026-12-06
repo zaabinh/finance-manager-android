@@ -8,10 +8,16 @@ package com.example.fintrack.app.core.session;
  */
 public final class SessionStore {
     private final SessionStorage storage;
+    private final java.util.function.Consumer<String> onCleared; // receives the userId whose session just ended
     private SessionSnapshot state; // loaded on first use
 
     public SessionStore(SessionStorage storage) {
+        this(storage, null);
+    }
+
+    public SessionStore(SessionStorage storage, java.util.function.Consumer<String> onCleared) {
         this.storage = storage;
+        this.onCleared = onCleared;
     }
 
     public synchronized SessionSnapshot current() {
@@ -61,7 +67,10 @@ public final class SessionStore {
     /** Logs out {@code expected} only. The setup-completed flag is kept; the generation moves on. */
     public synchronized boolean clear(SessionSnapshot expected) {
         if (!isCurrent(expected)) return false;
+        String userId = state.userId;
         write(loggedOut(state));
+        // Every session end (logout, refresh failure, deactivation) lands here, so per-account local data is wiped once.
+        if (onCleared != null && userId != null) onCleared.accept(userId);
         return true;
     }
 

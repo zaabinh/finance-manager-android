@@ -34,7 +34,8 @@ public final class TransactionReceiptViewModel extends ViewModel {
     }
 
     public void read(Uri image) {
-        if (draft.getValue() != null && draft.getValue().getStatus() == Resource.Status.SUCCESS) return;
+        // Rotation calls read() again: keep a finished or in-flight result, retry only after an error.
+        if (draft.getValue() != null && draft.getValue().getStatus() != Resource.Status.ERROR) return;
         draft.postValue(Resource.loading(null));
         executors.computation().execute(() -> {
             try {

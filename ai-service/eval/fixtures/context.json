@@ -1,0 +1,111 @@
+{
+    "referenceTime": "2026-12-03T10:00:00+07:00",
+    "timeZone": "Asia/Ho_Chi_Minh",
+    "locale": "vi-VN",
+    "users": {
+        "A": {
+            "wallets": [
+                {
+                    "name": "Tiền mặt",
+                    "type": "CASH"
+                },
+                {
+                    "name": "Vietcombank",
+                    "type": "BANK"
+                },
+                {
+                    "name": "Tiết kiệm",
+                    "type": "SAVINGS"
+                }
+            ],
+            "categories": [
+                {
+                    "name": "Ăn uống",
+                    "type": "EXPENSE"
+                },
+                {
+                    "name": "Nhà ở",
+                    "type": "EXPENSE"
+                },
+                {
+                    "name": "Di chuyển",
+                    "type": "EXPENSE"
+                },
+                {
+                    "name": "Mua sắm",
+                    "type": "EXPENSE"
+                },
+                {
+                    "name": "Sức khỏe",
+                    "type": "EXPENSE"
+                },
+                {
+                    "name": "Hóa đơn",
+                    "type": "EXPENSE"
+                },
+                {
+                    "name": "Lương",
+                    "type": "INCOME"
+                },
+                {
+                    "name": "Thưởng",
+                    "type": "INCOME"
+                },
+                {
+                    "name": "Thu nhập khác",
+                    "type": "INCOME"
+                }
+            ]
+        },
+        "B": {
+            "wallets": [
+                {
+                    "name": "Ví tiền mặt",
+                    "type": "CASH"
+                },
+                {
+                    "name": "Techcombank",
+                    "type": "BANK"
+                }
+            ],
+            "categories": [
+                {
+                    "name": "Ăn uống",
+                    "type": "EXPENSE"
+                },
+                {
+                    "name": "Nhà ở",
+                    "type": "EXPENSE"
+                },
+                {
+                    "name": "Di chuyển",
+                    "type": "EXPENSE"
+                },
+                {
+                    "name": "Mua sắm",
+                    "type": "EXPENSE"
+                },
+                {
+                    "name": "Sức khỏe",
+                    "type": "EXPENSE"
+                },
+                {
+                    "name": "Hóa đơn",
+                    "type": "EXPENSE"
+                },
+                {
+                    "name": "Lương",
+                    "type": "INCOME"
+                },
+                {
+                    "name": "Thưởng",
+                    "type": "INCOME"
+                },
+                {
+                    "name": "Thu nhập khác",
+                    "type": "INCOME"
+                }
+            ]
+        }
+    }
+}

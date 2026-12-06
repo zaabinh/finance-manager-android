@@ -39,7 +39,13 @@ public enum ErrorCode {
     AUTH_OTP_EXPIRED,
     AUTH_OTP_ATTEMPTS_EXCEEDED,
     AUTH_RATE_LIMIT_UNAVAILABLE,
-    AUTH_RATE_LIMITED;
+    AUTH_RATE_LIMITED,
+    AI_IMAGE_TOO_LARGE,
+    AI_IMAGE_UNSUPPORTED,
+    AI_RATE_LIMITED,
+    AI_UNAVAILABLE,
+    AI_TIMEOUT,
+    AI_BAD_OUTPUT;
 
     public static ErrorCode forStatus(int status) {
         return switch (status) {
