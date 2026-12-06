@@ -1,6 +1,8 @@
 # Deploy Finance Manager staging trên Vultr — hướng dẫn từ đầu
 
-Đối chiếu source và tài liệu ngày **05/12/2026**. Đây là hướng dẫn thực hiện; chưa SSH, sửa cấu hình hoặc deploy lên server trong lần biên soạn này.
+Đối chiếu source và tài liệu ngày **06/12/2026**. Đây là hướng dẫn thực hiện; chưa SSH, sửa cấu hình hoặc deploy lên server trong lần biên soạn này.
+
+**Server đã chạy backend/AI:** dùng mục **19** để bổ sung Web Admin và cập nhật báo cáo tài chính; giữ nguyên `.env`, JWT, volume và tên Compose project đang chạy. Hoàn tất bootstrap Web Admin trước khi merge bản tích hợp vào `develop`, vì push `develop` sẽ kích hoạt CD.
 
 Đọc và làm theo thứ tự trong file này. Các tài liệu deployment cũ được giữ làm nguồn tham khảo; bảng cuối file giải thích những khác biệt đã được giải quyết.
 
@@ -12,11 +14,13 @@
 | Hệ điều hành dự kiến | Ubuntu 24.04 LTS, amd64 |
 | Repository / nhánh | `zaabinh/finance-manager-android` / `develop` |
 | API staging | `https://api-staging-dongfinance.zaabinh.id.vn` |
+| Web Admin staging (địa chỉ đề xuất) | `https://admin-staging-dongfinance.zaabinh.id.vn` |
 | Source đã clone bằng user `deploy` | `~/finance-manager-android` = `/home/deploy/finance-manager-android` |
 | Stack Finance | `/srv/dong`, Compose project `dong-staging` cho cài mới |
 | File môi trường / Compose | `/srv/dong/.env`, `/srv/dong/compose.yaml` |
 | Backend image local / registry | `finance-manager-backend:<SHA>` / `ghcr.io/zaabinh/finance-manager-backend:<SHA>` |
 | AI image local / registry | `finance-manager-ai-service:<SHA>` / `ghcr.io/zaabinh/finance-manager-ai-service:<SHA>` |
+| Admin image local / registry | `finance-manager-web-admin:<SHA>` / `ghcr.io/zaabinh/finance-manager-web-admin:<SHA>` |
 | PostgreSQL / Redis | Container và volume riêng của Finance, không publish port |
 | User CI → VPS | `deploy`, chỉ sudo được script deploy đã cài |
 | Quản trị cài đặt | Vultr Console `root` hoặc tài khoản quản trị riêng có sudo |
@@ -41,14 +45,18 @@ flowchart LR
   B --> P[(PostgreSQL)]
   B --> R[(Redis)]
   B --> AI[ai-service:8000]
+  N -->|Admin| W[Web Admin 127.0.0.1:18081]
+  W -->|same-origin /api| B
   N -->|Shortener giữ nguyên| S[127.0.0.1:8080]
 ```
 
 Nginx là dịch vụ duy nhất giữ port public 80/443. Caddy chạy HTTP **nội bộ**, không xin certificate, không chiếm 80/443 của host. Caddy có mặt vì `deploy/staging/deploy.sh` kiểm tra readiness bằng `exec caddy wget http://backend:8080/...`. Mô hình kết hợp này là cấu hình đề xuất của hướng dẫn, chưa phải mô tả trạng thái live.
 
-Hướng dẫn này dựng **đầy đủ backend + ai-service** ngay lần đầu. AI dùng mock provider để kiểm tra kết nối trước,
-sau đó cấu hình provider thật ở bước 13; notification producers vẫn tắt. Workflow build hai image cùng SHA,
-deploy AI trước rồi backend. Android/Postman chỉ gọi backend; AI không có public domain/port riêng.
+Hướng dẫn này dựng **backend + ai-service + Web Admin**. AI dùng mock provider để kiểm tra kết nối trước,
+sau đó cấu hình provider thật ở bước 13; notification producers vẫn tắt. Workflow build ba image cùng SHA,
+deploy AI, backend rồi Web Admin. Báo cáo tài chính nằm trong backend/Android, không có service riêng.
+Android/Postman chỉ gọi backend; AI không có public domain/port riêng. Web Admin proxy `/api` cùng origin
+về backend nên không cần bật CORS hay thay đổi cơ chế refresh token JSON của Android.
 
 ## 2. Chuẩn bị và bảo toàn server đang có
 
@@ -246,6 +254,7 @@ CORS_ALLOWED_ORIGINS=
 AI_ENABLED=true
 AI_INTERNAL_TOKEN=DIEN_CHUOI_HEX_THU_HAI_TOI_THIEU_32_BYTE
 AI_SERVICE_TAG=DIEN_CUNG_FULL_SHA_40_KY_TU_O_BUOC_5
+WEB_ADMIN_TAG=DIEN_CUNG_FULL_SHA_40_KY_TU_O_BUOC_5
 LLM_PROVIDER=mock
 LLM_API_KEY=
 LLM_BASE_URL=
@@ -256,11 +265,11 @@ NOTIFICATION_EMAIL_ENABLED=false
 NOTIFICATION_ACTION_ORIGIN=
 ```
 
-Phải thay hai SHA, DB password, internal token, Resend key và sender trước khi chạy. Token nội bộ phải là secret ngẫu nhiên thật, tối thiểu 32 byte;
-Compose truyền cùng `AI_INTERNAL_TOKEN` cho backend và AI. Hai dòng `BACKEND_TAG` và `AI_SERVICE_TAG` mỗi dòng phải có **đúng một lần**,
-không có `export`, quote/space hoặc comment cùng dòng, vì deploy script đọc trực tiếp. Lần đầu hai tag cùng SHA đã kiểm chứng.
+Phải thay ba SHA, DB password, internal token, Resend key và sender trước khi chạy. Token nội bộ phải là secret ngẫu nhiên thật, tối thiểu 32 byte;
+Compose truyền cùng `AI_INTERNAL_TOKEN` cho backend và AI. Các dòng `BACKEND_TAG`, `AI_SERVICE_TAG`, `WEB_ADMIN_TAG` mỗi dòng phải có **đúng một lần**,
+không có `export`, quote/space hoặc comment cùng dòng, vì deploy script đọc trực tiếp. Lần đầu ba tag cùng SHA đã kiểm chứng.
 
-Staging yêu cầu JWT pair cố định và cấu hình email auth thật. Tắt notification email không tắt yêu cầu OTP. Resend sender phải thuộc domain đã verify; health UP chưa chứng minh gửi mail được. Android native không cần CORS; để trống đến khi có admin web thật, rồi điền đúng HTTPS origin, không trailing slash/wildcard.
+Staging yêu cầu JWT pair cố định và cấu hình email auth thật. Tắt notification email không tắt yêu cầu OTP. Resend sender phải thuộc domain đã verify; health UP chưa chứng minh gửi mail được. Android native không cần CORS; Web Admin dùng proxy cùng origin nên cũng để trống. Giữ `AUTH_REFRESH_COOKIE=false` vì cả Android và Web Admin đang nhận refresh token trong JSON.
 
 ## 7. Tạo Compose thống nhất
 
@@ -347,6 +356,16 @@ services:
       LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-15}
       AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:?Set shared AI_INTERNAL_TOKEN}
     expose: ['8000']
+  web-admin:
+    image: finance-manager-web-admin:${WEB_ADMIN_TAG:?Set WEB_ADMIN_TAG}
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:18081:80'
+    healthcheck:
+      test: [CMD-SHELL, 'wget -q -T 3 -O- http://127.0.0.1/health || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 6
 volumes:
   postgres_data:
   redis_data:
@@ -403,10 +422,13 @@ docker build --label "org.opencontainers.image.revision=$release_sha" \
   -t "finance-manager-backend:$release_sha" backend
 docker build --label "org.opencontainers.image.revision=$release_sha" \
   -t "finance-manager-ai-service:$release_sha" ai-service
+docker build --label "org.opencontainers.image.revision=$release_sha" \
+  -t "finance-manager-web-admin:$release_sha" web-admin
 cd /srv/dong
-grep -E '^(BACKEND_TAG|AI_SERVICE_TAG)=' .env
+grep -E '^(BACKEND_TAG|AI_SERVICE_TAG|WEB_ADMIN_TAG)=' .env
 docker image inspect "finance-manager-backend:$release_sha" --format '{{.Id}}'
 docker image inspect "finance-manager-ai-service:$release_sha" --format '{{.Id}}'
+docker image inspect "finance-manager-web-admin:$release_sha" --format '{{.Id}}'
 docker compose --env-file .env -f compose.yaml pull postgres redis caddy
 docker compose --env-file .env -f compose.yaml up -d --no-build --pull never postgres redis ai-service caddy
 ```
@@ -422,12 +444,13 @@ Nếu service đang startup thì đợi rồi chạy lại; chỉ tiếp tục k
 
 ```bash
 docker compose --env-file .env -f compose.yaml up -d --no-deps --no-build --pull never backend
+docker compose --env-file .env -f compose.yaml up -d --no-deps --no-build --pull never web-admin
 docker compose --env-file .env -f compose.yaml ps
 docker compose --env-file .env -f compose.yaml logs --tail=100 backend ai-service
 ```
 
-`BACKEND_TAG` và `AI_SERVICE_TAG` trong `.env` phải bằng `$release_sha` đã chọn ở bước 5, không tự lấy HEAD của checkout nếu khác release đã duyệt.
-Build lần lượt, kiểm tra RAM/disk; nếu VPS không đủ tài nguyên, build/publish hai image trên CI trước rồi pull/retag đúng SHA, không build đồng thời với Shortener. Không đổi image tag sang `latest` để bỏ qua truy vết commit.
+`BACKEND_TAG`, `AI_SERVICE_TAG` và `WEB_ADMIN_TAG` trong `.env` phải bằng `$release_sha` đã chọn ở bước 5, không tự lấy HEAD của checkout nếu khác release đã duyệt.
+Build lần lượt, kiểm tra RAM/disk; nếu VPS không đủ tài nguyên, build/publish ba image trên CI trước rồi pull/retag đúng SHA, không build đồng thời với Shortener. Không đổi image tag sang `latest` để bỏ qua truy vết commit.
 
 Chờ startup và kiểm tra hai lớp:
 
@@ -603,30 +626,31 @@ Lấy nội dung host public key trên Console: `cat /etc/ssh/ssh_host_ed25519_k
 
 Workflow `.github/workflows/deploy-staging.yml` hiện làm:
 
-1. Push `develop` chạm backend/ai-service/deploy/workflow → deployment regression checks, Maven tests, pytest với mock và dataset check.
-2. Build/push hai image `ghcr.io/zaabinh/finance-manager-backend:<full github.sha>` và
-   `ghcr.io/zaabinh/finance-manager-ai-service:<full github.sha>`, cả hai có OCI revision label cùng SHA.
-3. Job environment `staging` chờ cả hai image; SSH deploy `ai-service <sha>` và kiểm tra AI health,
-   rồi mới deploy `backend <sha>` và kiểm tra backend readiness.
+1. Push `develop` chạm backend/ai-service/web-admin/deploy/workflow → deployment regression checks, Maven tests, pytest với mock và dataset check; Web Admin chạy `npm ci`, lint và build với Node 24.
+2. Build/push ba image `ghcr.io/zaabinh/finance-manager-backend:<full github.sha>`,
+   `ghcr.io/zaabinh/finance-manager-ai-service:<full github.sha>` và
+   `ghcr.io/zaabinh/finance-manager-web-admin:<full github.sha>`, tất cả có OCI revision label cùng SHA.
+3. Job environment `staging` chờ ba image; SSH deploy `ai-service <sha>`, `backend <sha>` rồi `web-admin <sha>`, kiểm tra health từng service. Dùng `sudo -n` và kiểm tra secret trống trước SSH.
 4. Kiểm tra public readiness qua Cloudflare.
 
 Không cần thêm job deploy thứ hai vào `backend-ci.yml`. Android-only hoặc docs-only push không trigger CD. Manual dispatch chỉ deploy khi chọn `develop`; workflow phải có trên default branch để UI discover. Không tự merge vào default branch để bật UI; dùng quy trình review repo.
 
-Sau khi hai image jobs có package, cấp quyền đọc **cả hai GHCR packages** ở bước 11. Lần chạy đầu nếu chưa kịp cấp quyền pull thì deploy có thể fail trước khi đổi tag; cấp quyền rồi rerun job phù hợp. Không sửa image SHA/label để ép script chấp nhận.
+Sau khi các image jobs có package, cấp quyền đọc **cả ba GHCR packages** ở bước 11. Lần chạy đầu nếu chưa kịp cấp quyền pull thì deploy có thể fail trước khi đổi tag; cấp quyền rồi rerun job phù hợp. Không sửa image SHA/label để ép script chấp nhận.
 
 **VPS — root**, sau một deployment run thật:
 
 ```bash
 tail -n 60 /srv/dong/releases/deploy.log
-grep -E '^(BACKEND_TAG|AI_SERVICE_TAG)=' /srv/dong/.env
+grep -E '^(BACKEND_TAG|AI_SERVICE_TAG|WEB_ADMIN_TAG)=' /srv/dong/.env
 cd /srv/dong
 docker compose --env-file .env -f compose.yaml ps
 docker compose --env-file .env -f compose.yaml exec -T caddy wget -q -T 5 -O- http://ai-service:8000/health
+curl --fail http://127.0.0.1:18081/health
 curl --fail http://127.0.0.1:18080/actuator/health/readiness
 curl --fail https://api-staging-dongfinance.zaabinh.id.vn/actuator/health/readiness
 ```
 
-Ghi run URL, SHA của cả hai tag và readiness. Workflow xanh nhưng deploy bị skip không phải deploy thành công.
+Ghi run URL, SHA của ba tag và readiness. Workflow xanh nhưng deploy bị skip không phải deploy thành công.
 Mỗi lệnh script chỉ recreate service được chọn, không sửa Nginx/Caddy/Redis/Postgres. Nó khóa trong stack Finance,
 không khóa chung với repo Shortener: lên lịch bảo trì/backup và các lần build trên VPS không trùng nhau.
 
@@ -786,3 +810,171 @@ Mẫu ghi release: ngày giờ, người thực hiện, GitHub run URL, backend 
 | [AI Dockerfile](../../ai-service/Dockerfile), [AI config](../../ai-service/app/config.py), [Gradle](../../android/app/build.gradle.kts) | Port AI nội bộ, mock/provider env, stagingDebug đúng flavor |
 
 Tài liệu chính thức để đối chiếu: [Docker Ubuntu](https://docs.docker.com/engine/install/ubuntu/), [Docker firewall](https://docs.docker.com/engine/network/packet-filtering-firewalls/), [Vultr Firewall](https://docs.vultr.com/products/network/firewall-groups/provisioning), [Cloudflare Origin CA](https://developers.cloudflare.com/ssl/origin-configuration/origin-ca/), [Full strict](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/full-strict/), [GHCR](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry), [GitHub environments](https://docs.github.com/en/actions/concepts/workflows-and-actions/deployment-environments), [GitHub deploy keys](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys), [OpenSSH keyscan](https://man.openbsd.org/ssh-keyscan.1).
+
+## 19. Nâng cấp server đang chạy: Admin + báo cáo tài chính
+
+Bản tích hợp chứa PR [#34 Web Admin](https://github.com/zaabinh/finance-manager-android/pull/34),
+[#37 Financial Report/Story](https://github.com/zaabinh/finance-manager-android/pull/37), các thay đổi
+`develop` và Android AI qua backend. Nhánh chuẩn bị là `integration/staging-admin-reports`.
+Các lệnh dưới đây chỉ chạy sau khi commit tích hợp đã được publish để VPS fetch được.
+Chuẩn bị Web Admin và script mới **trước khi merge vào `develop`**; các push vào nhánh tích hợp không deploy.
+
+### 19.1. Backup và kiểm tra trước khi bật CD mới
+
+Dùng phiên **root** trên VPS. Không đổi tên Compose project hiện hữu và không chạy `down -v`.
+Giữ nguyên tag backend/AI đang chạy; lưu lại cấu hình trong thư mục chỉ root đọc được:
+
+```bash
+cd /srv/dong
+umask 077
+upgrade_dir="/srv/dong/backups/admin-upgrade-$(date -u +%Y%m%dT%H%M%SZ)"
+install -d -m 700 "$upgrade_dir"
+cp -p .env compose.yaml Caddyfile "$upgrade_dir/"
+cp -p /usr/local/sbin/dong-deploy-staging "$upgrade_dir/deploy-script.before"
+docker compose --env-file .env -f compose.yaml exec -T postgres sh -c \
+  'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$upgrade_dir/database.dump"
+test -s "$upgrade_dir/database.dump"
+docker compose --env-file .env -f compose.yaml exec -T postgres \
+  pg_restore --list < "$upgrade_dir/database.dump" > /dev/null
+docker compose --env-file .env -f compose.yaml exec -T postgres sh -c \
+  'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT version, description, success FROM fintrack.flyway_schema_history ORDER BY installed_rank;"'
+```
+
+Dừng nếu backup hoặc kiểm tra dump lỗi. Copy backup ra nơi bảo vệ ngoài VPS và thử restore theo mục 15.
+Admin thêm V13 `default_categories` và V14 `admin_notifications`; báo cáo không thêm migration.
+Flyway chạy khi backend mới khởi động; không chạy SQL migration bằng tay. Không dùng `flyway repair`
+để bỏ qua checksum hoặc tự sửa các migration đã áp dụng. Rollback image không rollback schema.
+
+### 19.2. Bootstrap image Web Admin và cập nhật script
+
+Chọn **full SHA đã kiểm tra của nhánh tích hợp**, không lấy SHA cũ đang có trong `BACKEND_TAG`:
+
+```bash
+source_user=deploy
+source_dir=/home/deploy/finance-manager-android
+release_sha=DIEN_FULL_SHA_40_KY_TU_CUA_BAN_TICH_HOP
+[[ "$release_sha" =~ ^[0-9a-f]{40}$ ]] || { echo 'Invalid release SHA'; exit 1; }
+runuser -u "$source_user" -- git -C "$source_dir" fetch origin
+runuser -u "$source_user" -- git -C "$source_dir" cat-file -e "$release_sha^{commit}"
+release_dir="/srv/dong/releases/source-$release_sha"
+install -d -o root -g root -m 700 "$release_dir"
+set -o pipefail
+runuser -u "$source_user" -- git -C "$source_dir" archive "$release_sha" | tar -xf - -C "$release_dir"
+docker build --label "org.opencontainers.image.revision=$release_sha" \
+  -t "finance-manager-web-admin:$release_sha" "$release_dir/web-admin"
+install -o root -g root -m 755 "$release_dir/deploy/staging/deploy.sh" /usr/local/sbin/dong-deploy-staging
+bash -n /usr/local/sbin/dong-deploy-staging
+```
+
+Nếu source clone trong `~` của user khác, đổi `source_user` và `source_dir` theo mục 1/8.
+Chỉ tiếp tục khi từng lệnh thành công. Giữ image bootstrap này làm baseline rollback cho web.
+Không đưa source, `.env` hay private key vào thư mục web public.
+
+Trong `/srv/dong/.env`, thêm **đúng một dòng** `WEB_ADMIN_TAG=<full SHA vừa build>` bằng `nano`;
+không thay `BACKEND_TAG`, `AI_SERVICE_TAG` hoặc các secrets cũ. Trong `compose.yaml`, thêm service
+`web-admin` giống mục 7, dưới `services`, giữ nguyên volume, project name và cấu hình DB hiện hữu.
+Nếu đã mở DBeaver, giữ binding DB chỉ ở loopback như `127.0.0.1:15432:5432`.
+
+```bash
+cd /srv/dong
+docker compose --env-file .env -f compose.yaml config --quiet
+docker compose --env-file .env -f compose.yaml up -d --no-deps --no-build --pull never web-admin
+curl --fail http://127.0.0.1:18081/health
+docker compose --env-file .env -f compose.yaml exec -T caddy wget -q -T 5 -O- http://web-admin/health
+sudo -l -U deploy
+```
+
+Web health chỉ xác nhận static server, chưa chứng minh Admin API hoạt động; backend cũ chưa có Admin API.
+Kiểm tra rule `deploy ALL=(root) NOPASSWD: /usr/local/sbin/dong-deploy-staging` bằng `visudo -c`.
+Script mới chỉ cho `backend`, `ai-service`, `web-admin` và full SHA; không cấp `NOPASSWD: ALL`.
+
+### 19.3. Domain Admin, TLS và host Nginx
+
+Địa chỉ đề xuất là `admin-staging-dongfinance.zaabinh.id.vn`. Tạo record A trỏ `139.180.156.175`,
+Proxied. Tạo Origin Certificate bao phủ **đúng hostname Admin** theo mục 9; không dùng certificate
+API trừ khi SAN của nó đã bao phủ cả Admin. Lưu PEM/key tương ứng vào
+`/etc/nginx/ssl/finance-admin-staging.pem` và `.key`, private key root-only mode 600.
+
+Tạo `/etc/nginx/sites-available/finance-admin-staging`:
+
+```nginx
+server {
+    listen 80;
+    server_name admin-staging-dongfinance.zaabinh.id.vn;
+    return 301 https://$host$request_uri;
+}
+server {
+    listen 443 ssl;
+    server_name admin-staging-dongfinance.zaabinh.id.vn;
+    ssl_certificate /etc/nginx/ssl/finance-admin-staging.pem;
+    ssl_certificate_key /etc/nginx/ssl/finance-admin-staging.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    client_max_body_size 8m;
+    location / {
+        proxy_pass http://127.0.0.1:18081;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 120s;
+    }
+}
+```
+
+Chỉ tạo symlink nếu site chưa được enable; kiểm tra `nginx -t` rồi mới reload:
+
+```bash
+ln -s /etc/nginx/sites-available/finance-admin-staging /etc/nginx/sites-enabled/finance-admin-staging
+nginx -t && systemctl reload nginx
+curl --fail https://admin-staging-dongfinance.zaabinh.id.vn/health
+```
+
+Giữ Cloudflare Full (strict). Bypass cache cho `/api/*`, `/health`, HTML và các route đăng nhập;
+không cache response có token hoặc dữ liệu quản trị. Container web proxy `/api/` về backend
+trước SPA fallback, không đưa JWT, DB password, Resend/LLM keys vào build web hoặc biến `VITE_*`.
+
+### 19.4. Chạy bản tích hợp và tạo quyền admin đầu tiên
+
+Sau bootstrap mới merge release vào `develop`. Workflow build ba image cùng SHA, rồi deploy
+AI → backend → Web Admin. GHCR token trên VPS phải đọc được package Web Admin mới.
+Kiểm tra Flyway đã qua V14, backend readiness và web health. Chưa cấp quyền admin khi backend
+chưa qua migration. Nếu CD fail sau một service, đọc log và đánh giá trạng thái từng tag;
+không giả định cả bộ đã rollback.
+
+Không có tài khoản admin mặc định. Dùng tài khoản quản trị đã đăng ký bằng luồng thông thường,
+xác minh email thật, trạng thái `ACTIVE`. Trên root VPS mở psql:
+
+```bash
+cd /srv/dong
+docker compose --env-file .env -f compose.yaml exec postgres sh -c \
+  'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1'
+```
+
+Trong psql, nhập đúng email tài khoản được chọn; kiểm tra kết quả SELECT trước khi UPDATE:
+
+```sql
+\prompt 'Email tai khoan quan tri da xac minh: ' admin_email
+SELECT id, email, role, status, email_verified
+FROM fintrack.users WHERE email = :'admin_email';
+UPDATE fintrack.users SET role = 'ADMIN'
+WHERE email = :'admin_email' AND email_verified = true AND status = 'ACTIVE'
+RETURNING id, email, role, status;
+\q
+```
+
+SELECT phải trả đúng tài khoản; UPDATE phải trả đúng một dòng. Không tắt xác minh email,
+không đặt mật khẩu bằng SQL. Đăng xuất/đăng nhập lại Web Admin sau khi cấp role.
+
+Nghiệm thu trước khi coi deployment hoàn tất:
+
+- `/health` Admin và readiness API trả UP; `/login`, `/dashboard`, tải lại route sâu không 404.
+- `/api/v1/admin/dashboard`: chưa login → 401, tài khoản USER → 403, ADMIN → 200.
+- Đăng nhập, refresh và đăng xuất Admin hoạt động; tài khoản thường không vào trang quản trị.
+- Tạo/xem thông báo SYSTEM bằng tài khoản test, kiểm tra Android hiển thị đúng sau V14.
+- Android staging mở báo cáo tháng, đổi tháng và story; số liệu khớp giao dịch test, chuyển ví không thành thu/chi.
+- Voice/receipt/chat vẫn gọi AI backend, chỉ lưu sau review; draft thiếu ví không tự được gán ví.
+- Kiểm tra lại OTP/Resend, API, Shortener và ba tag sau release.
+
+`/health` web là health static; không thay các kiểm tra phân quyền và dữ liệu nêu trên.

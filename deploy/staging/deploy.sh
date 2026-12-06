@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Deploy one service image to the staging stack in /srv/dong. Called by GitHub Actions as:
-#   sudo /usr/local/sbin/dong-deploy-staging <backend|ai-service> <40-char commit SHA>
+#   sudo /usr/local/sbin/dong-deploy-staging <backend|ai-service|web-admin> <40-char commit SHA>
 # The legacy single-SHA invocation still deploys backend.
 # Installed root-owned (0755) and allowed via sudoers for the deploy user only; see docs/deployment/CD_STAGING.md.
 # Pulls and verifies the image, switches only that service's tag, and attempts rollback on failure.
@@ -14,12 +14,13 @@ elif (( $# == 2 )); then
     SERVICE="$1"
     SHA="$2"
 else
-    echo "usage: deploy.sh [backend|ai-service] <40-char lowercase commit SHA>" >&2; exit 2
+    echo "usage: deploy.sh [backend|ai-service|web-admin] <40-char lowercase commit SHA>" >&2; exit 2
 fi
 [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "invalid commit SHA" >&2; exit 2; }
 case "$SERVICE" in
     backend) TAG_KEY=BACKEND_TAG; READINESS_URL=http://backend:8080/actuator/health/readiness ;;
     ai-service) TAG_KEY=AI_SERVICE_TAG; READINESS_URL=http://ai-service:8000/health ;;
+    web-admin) TAG_KEY=WEB_ADMIN_TAG; READINESS_URL=http://web-admin/health ;;
     *) echo "unsupported service: $SERVICE" >&2; exit 2 ;;
 esac
 

@@ -10,6 +10,7 @@ import unittest
 SHA = "a" * 40
 PREVIOUS = "b" * 40
 AI_PREVIOUS = "c" * 40
+ADMIN_PREVIOUS = "d" * 40
 SOURCE = Path(__file__).resolve().parents[1] / "deploy.sh"
 BASH = os.environ.get("TEST_BASH") or shutil.which("bash")
 
@@ -21,7 +22,7 @@ if [[ "$1" == pull ]]; then
     [[ "${FAIL_PULL:-0}" != 1 ]]; exit
 fi
 if [[ "$1 $2" == 'image inspect' ]]; then
-    if [[ ( "$*" == *:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb* || "$*" == *:cccccccccccccccccccccccccccccccccccccccc* ) && "${FAIL_PREVIOUS:-0}" == 1 ]]; then exit 1; fi
+    if [[ ( "$*" == *:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb* || "$*" == *:cccccccccccccccccccccccccccccccccccccccc* || "$*" == *:dddddddddddddddddddddddddddddddddddddddd* ) && "${FAIL_PREVIOUS:-0}" == 1 ]]; then exit 1; fi
     if [[ "$*" == *org.opencontainers.image.revision* ]]; then
         printf '%s\n' "${REVISION:-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa}"
     else
@@ -34,6 +35,7 @@ if [[ "$1" == tag ]]; then exit; fi
 shift 5
 tag_key=BACKEND_TAG
 [[ "$*" != *ai-service* ]] || tag_key=AI_SERVICE_TAG
+[[ "$*" != *web-admin* ]] || tag_key=WEB_ADMIN_TAG
 tag=$(sed -n "s/^$tag_key=//p" .env)
 case "$1" in
     config) [[ "${FAIL_CONFIG:-0}" != 1 ]] ;;
@@ -63,7 +65,7 @@ class DeployTests(unittest.TestCase):
         self.bin = self.root / "bin"
         self.bin.mkdir()
         self.env_file = self.root / ".env"
-        self.initial_env = f"BACKEND_TAG={PREVIOUS}\nAI_SERVICE_TAG={AI_PREVIOUS}\nDATABASE_PASSWORD=untouched\n"
+        self.initial_env = f"BACKEND_TAG={PREVIOUS}\nAI_SERVICE_TAG={AI_PREVIOUS}\nWEB_ADMIN_TAG={ADMIN_PREVIOUS}\nDATABASE_PASSWORD=untouched\n"
         self.env_file.write_text(self.initial_env, encoding="utf-8")
         (self.root / "compose.yaml").write_text("# fixture\n", encoding="utf-8")
         source = SOURCE.read_text(encoding="utf-8")
@@ -121,6 +123,34 @@ class DeployTests(unittest.TestCase):
         self.assert_unchanged()
         self.assertEqual((self.root / "started").read_text().splitlines(), [SHA, AI_PREVIOUS])
         self.assertIn(f"rollback ok tag={AI_PREVIOUS} service=ai-service", self.output)
+
+    def test_admin_success_uses_admin_image_tag_and_readiness(self):
+        self.assertEqual(self.deploy(service="web-admin"), 0, self.output)
+        self.assertEqual(self.env_file.read_text(), self.initial_env.replace(ADMIN_PREVIOUS, SHA))
+        self.assertIn(f"pull -q ghcr.io/zaabinh/finance-manager-web-admin:{SHA}", self.commands)
+        self.assertIn(f"tag ghcr.io/zaabinh/finance-manager-web-admin:{SHA} finance-manager-web-admin:{SHA}", self.commands)
+        self.assertIn("http://web-admin/health", self.commands)
+        self.assertEqual((self.root / "started").read_text().splitlines(), [SHA])
+
+    def test_admin_readiness_failure_restores_only_admin(self):
+        self.assertNotEqual(self.deploy(service="web-admin", FAIL_READY="1"), 0)
+        self.assert_unchanged()
+        self.assertEqual((self.root / "started").read_text().splitlines(), [SHA, ADMIN_PREVIOUS])
+        self.assertIn(f"rollback ok tag={ADMIN_PREVIOUS} service=web-admin", self.output)
+
+    def test_admin_rollback_failure_reports_manual_action_without_changing_other_tags(self):
+        self.assertNotEqual(self.deploy(service="web-admin", FAIL_UP="1", FAIL_ROLLBACK="1"), 0)
+        self.assert_unchanged()
+        self.assertEqual((self.root / "started").read_text().splitlines(), [SHA, ADMIN_PREVIOUS])
+        self.assertIn("rollback failed", self.output)
+        self.assertIn("manual action needed", self.output)
+
+    def test_admin_duplicate_tag_is_rejected_before_docker(self):
+        content = self.initial_env + f"WEB_ADMIN_TAG={ADMIN_PREVIOUS}\n"
+        self.env_file.write_text(content)
+        self.assertNotEqual(self.deploy(service="web-admin"), 0)
+        self.assertEqual(self.env_file.read_text(), content)
+        self.assertEqual(self.commands, "")
 
     def test_ai_pull_failure_keeps_both_tags(self):
         self.assertNotEqual(self.deploy(service="ai-service", FAIL_PULL="1"), 0)

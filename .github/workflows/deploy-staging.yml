@@ -1,12 +1,13 @@
 name: Deploy Staging
 
-# Deploy backend and ai-service. Setup: docs/deployment/VULTR_STAGING_GUIDE.md.
+# Deploy backend, ai-service and web-admin. Setup: docs/deployment/VULTR_STAGING_GUIDE.md.
 on:
   push:
     branches: [develop]
     paths:
       - 'backend/**'
       - 'ai-service/**'
+      - 'web-admin/**'
       - 'deploy/staging/**'
       - '.github/workflows/deploy-staging.yml'
   workflow_dispatch:
@@ -60,6 +61,17 @@ jobs:
       - name: Check AI evaluation dataset
         working-directory: ai-service/eval
         run: python -X utf8 facts.py --check
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web-admin/package-lock.json
+      - name: Check Web Admin
+        working-directory: web-admin
+        run: |
+          npm ci
+          npm run lint
+          npm run build
 
   image:
     name: Build and push ${{ matrix.service }}
@@ -69,7 +81,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       matrix:
-        service: [backend, ai-service]
+        service: [backend, ai-service, web-admin]
     permissions:
       contents: read
       packages: write
@@ -100,6 +112,20 @@ jobs:
       name: staging
       url: https://api-staging-dongfinance.zaabinh.id.vn/actuator/health/readiness
     steps:
+      - name: Validate staging SSH secrets
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          for name in SSH_HOST SSH_USER SSH_PRIVATE_KEY SSH_KNOWN_HOSTS; do
+            value="${!name}"
+            if [[ -z "${value//[[:space:]]/}" ]]; then
+              echo "Missing staging secret: $name" >&2
+              exit 1
+            fi
+          done
       - name: Configure SSH
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -109,7 +135,7 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
-      - name: Deploy AI then backend at ${{ github.sha }}
+      - name: Deploy AI, backend then Web Admin at ${{ github.sha }}
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_USER: ${{ secrets.SSH_USER }}
@@ -117,7 +143,7 @@ jobs:
         run: >
           ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes
           "$SSH_USER@$SSH_HOST"
-          "sudo /usr/local/sbin/dong-deploy-staging ai-service ${{ github.sha }} && sudo /usr/local/sbin/dong-deploy-staging backend ${{ github.sha }}"
+          "sudo -n /usr/local/sbin/dong-deploy-staging ai-service ${{ github.sha }} && sudo -n /usr/local/sbin/dong-deploy-staging backend ${{ github.sha }} && sudo -n /usr/local/sbin/dong-deploy-staging web-admin ${{ github.sha }}"
       - name: Public readiness check
         run: |
           for i in $(seq 1 12); do

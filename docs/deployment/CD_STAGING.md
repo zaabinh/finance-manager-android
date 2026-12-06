@@ -1,4 +1,4 @@
-# Continuous deployment — staging backend and AI
+# Continuous deployment — staging backend, AI and Web Admin
 
 > For a fresh Vultr bootstrap and the complete operating sequence, use
 > [VULTR_STAGING_GUIDE.md](VULTR_STAGING_GUIDE.md). This file retains the original CD design and historical setup values.
@@ -6,20 +6,20 @@
 This branch prepares CD code. Pushing it does not install the script, configure secrets, merge to `develop`,
 or deploy the server. An admin must complete the setup below before the first deployment.
 
-Every push to `develop` that touches `backend/**`, `ai-service/**`, `deploy/staging/**` or `.github/workflows/deploy-staging.yml`
+Every push to `develop` that touches `backend/**`, `ai-service/**`, `web-admin/**`, `deploy/staging/**` or `.github/workflows/deploy-staging.yml`
 runs [deploy-staging.yml](../../.github/workflows/deploy-staging.yml). Android-only changes do not deploy:
 
-1. **test**: Bash syntax and deployment regression tests, `mvnw test`, AI pytest with the mock provider and dataset validation on the merged commit
+1. **test**: Bash syntax and deployment regression tests, `mvnw test`, AI pytest with the mock provider, dataset validation and Web Admin npm lint/build on the merged commit
    (Backend CI only runs on pull requests).
-2. **image**: builds backend and ai-service in a matrix, pushes `ghcr.io/zaabinh/finance-manager-backend:<sha>` and
-   `ghcr.io/zaabinh/finance-manager-ai-service:<sha>` with `org.opencontainers.image.revision=<sha>`, using the same full 40-character commit SHA.
-3. **deploy** (GitHub environment `staging`): SSH as `deploy`, run `sudo /usr/local/sbin/dong-deploy-staging ai-service <sha>`
-   followed by `sudo /usr/local/sbin/dong-deploy-staging backend <sha>`, then check
+2. **image**: builds backend, ai-service and web-admin in a matrix, publishes their `ghcr.io/zaabinh/finance-manager-<service>:<sha>` images
+   with `org.opencontainers.image.revision=<sha>`, using the same full 40-character commit SHA.
+3. **deploy** (GitHub environment `staging`): SSH as `deploy`, run `sudo -n /usr/local/sbin/dong-deploy-staging ai-service <sha>`
+   followed by `backend <sha>` and `web-admin <sha>` through the same sudo command, then check
    public readiness through Cloudflare.
 
 [deploy.sh](../../deploy/staging/deploy.sh) uses the existing `/srv/dong/compose.yaml`, not the local development
-Compose files. It accepts `[backend|ai-service] <sha>` (one SHA defaults to backend). It requires exactly one canonical
-`BACKEND_TAG=<tag>` or `AI_SERVICE_TAG=<tag>` line for the selected service in `.env`, a valid Docker tag and the
+Compose files. It accepts `[backend|ai-service|web-admin] <sha>` (one SHA defaults to backend). It requires exactly one canonical
+`BACKEND_TAG=<tag>`, `AI_SERVICE_TAG=<tag>` or `WEB_ADMIN_TAG=<tag>` line for the selected service in `.env`, a valid Docker tag and the
 previous image available locally. Legacy local tags are supported as automatic rollback targets. It pulls the
 new full-SHA image, verifies its revision label before editing `.env`, and retags it as
 `finance-manager-<service>:<tag>`. It recreates **only** the selected service and polls its health/readiness from the existing
