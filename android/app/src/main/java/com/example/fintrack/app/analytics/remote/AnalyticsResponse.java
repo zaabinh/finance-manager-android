@@ -1,5 +1,6 @@
 package com.example.fintrack.app.analytics.remote;
 
+import androidx.annotation.Nullable;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -7,9 +8,11 @@ public class AnalyticsResponse {
     public String month, timeZone, currencyCode, snapshotAt;
     public boolean currentMonth;
     public MonthlyFlow monthlyFlow;
+    @Nullable
     public Comparison comparison;
     public List<CategoryExpense> categories;
     public List<WeekExpense> weeks;
+    @Nullable
     public Integer peakWeekNumber;
     public List<BudgetItem> budgets;
 
@@ -20,6 +23,7 @@ public class AnalyticsResponse {
     public static class Comparison {
         public String previousMonth;
         public MonthlyFlow previousFlow;
+        @Nullable
         public BigDecimal incomeChangePercent, expenseChangePercent;
     }
 

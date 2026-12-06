@@ -99,6 +99,32 @@ public class FinanceFlowTest {
             onView(withId(R.id.tvWalletValue)).check(matches(withText(expected)));
         }
     }
+    @Test public void reportMonthSurvivesBudgetListRotationAndCreateNavigation() throws Exception {
+        String month = "2025-01";
+        String label = com.example.fintrack.app.finance.ui.FinanceUi.monthLabel(context, month).toString();
+        try (ActivityScenario<BudgetListActivity> scenario = ActivityScenario.launch(
+                new Intent(context, BudgetListActivity.class).putExtra(BudgetListActivity.EXTRA_MONTH, month))) {
+            drain();
+            onView(withId(R.id.tvMonthlySectionMonth)).check(matches(withText(label)));
+            scenario.recreate(); drain();
+            onView(withId(R.id.tvMonthlySectionMonth)).check(matches(withText(label)));
+            onView(withId(R.id.btnAddBudgetHeader)).perform(click()); drain();
+            onView(withId(R.id.tvMonthlyBudgetPeriodValue)).check(matches(withText(label)));
+            androidx.test.espresso.Espresso.pressBack(); drain();
+        }
+    }
+    @Test public void reportCategoryIsPreservedInBudgetHistoryLabel() throws Exception {
+        MockFinanceStore store = new MockFinanceStore(context, owner);
+        String categoryName = store.read().category("food").name;
+        try (ActivityScenario<com.example.fintrack.app.budget.ui.BudgetDetailActivity> scenario = ActivityScenario.launch(
+                new Intent(context, com.example.fintrack.app.budget.ui.BudgetDetailActivity.class)
+                        .putExtra(com.example.fintrack.app.budget.ui.BudgetDetailActivity.EXTRA_MONTHLY_ID, "demo-monthly-budget")
+                        .putExtra(com.example.fintrack.app.budget.ui.BudgetDetailActivity.EXTRA_CATEGORY_ID, "food"))) {
+            drain();
+            onView(withId(R.id.btnBudgetHistory)).check(matches(withText(context.getString(
+                    R.string.budget_view_category_history, categoryName))));
+        }
+    }
     @Test public void budgetEditSavesAndRejectsZeroAmount() throws Exception {
         try (ActivityScenario<BudgetFormActivity> scenario = ActivityScenario.launch(new Intent(context, BudgetFormActivity.class)
                 .putExtra(BudgetFormActivity.EXTRA_ID, "demo-budget"))) {

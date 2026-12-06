@@ -17,6 +17,7 @@
     <string name="financial_report_income">Thu nhập</string>
     <string name="financial_report_expense">Chi tiêu</string>
     <string name="financial_report_comparison">So với tháng %1$s</string>
+    <string name="financial_report_mtd_comparison">So với cùng kỳ tháng %1$s</string>
     <string name="financial_report_partial">Tạm tính đến %1$s</string>
     <string name="financial_report_completed">Kỳ báo cáo đã kết thúc</string>
     <string name="financial_report_no_comparison">Chưa có dữ liệu kỳ trước</string>

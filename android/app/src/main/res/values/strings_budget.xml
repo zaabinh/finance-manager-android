@@ -10,6 +10,7 @@
     <string name="btn_create_budget">Tạo ngân sách</string>
 
     <string name="budget_view_history">Xem giao dịch trong tháng</string>
+    <string name="budget_view_category_history">Xem giao dịch: %1$s</string>
     <string name="budget_period_label">Tháng áp dụng</string>
     <string name="error_duplicate_budget">Danh mục này đã được thiết lập ngân sách trong tháng</string>
 

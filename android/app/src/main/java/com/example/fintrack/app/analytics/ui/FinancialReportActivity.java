@@ -15,7 +15,6 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 
-import com.example.fintrack.BuildConfig;
 import com.example.fintrack.R;
 import com.example.fintrack.app.FintrackApplication;
 import com.example.fintrack.app.analytics.remote.AnalyticsResponse;
@@ -82,19 +81,9 @@ public class FinancialReportActivity extends AppCompatActivity {
 
         binding = ActivityFinancialReportBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-        FinanceUi.insets(findViewById(android.R.id.content));
+        FinanceUi.insets(binding.getRoot());
 
         binding.toolbarFinancialReport.setNavigationOnClickListener(v -> finish());
-
-        if (BuildConfig.USE_MOCK) {
-            showState(false, false, true);
-            binding.tvReportError.setText(R.string.analytics_not_connected_body);
-            binding.btnRetryReport.setVisibility(View.GONE);
-            binding.btnPreviousMonth.setEnabled(false);
-            binding.btnNextMonth.setEnabled(false);
-            binding.btnSelectReportMonth.setEnabled(false);
-            return;
-        }
 
         model = new ViewModelProvider(this,
                 FintrackApplication.container(this).viewModelFactory())
@@ -144,8 +133,12 @@ public class FinancialReportActivity extends AppCompatActivity {
             }
         });
 
-        binding.btnViewBudgets.setOnClickListener(v ->
-                startActivity(new Intent(this, BudgetListActivity.class)));
+        binding.btnViewBudgets.setOnClickListener(v -> {
+            if (report == null) return;
+
+            startActivity(new Intent(this, BudgetListActivity.class)
+                    .putExtra(BudgetListActivity.EXTRA_MONTH, report.month));
+        });
 
         binding.btnOpenFinancialStory.setEnabled(false);
 
@@ -227,29 +220,37 @@ public class FinancialReportActivity extends AppCompatActivity {
                 AnalyticsFormat.money(flow.expenseMinor));
 
         binding.tvIncomeChange.setText(
-                AnalyticsFormat.signedPercent(comparison.incomeChangePercent));
+                AnalyticsFormat.signedPercent(
+                        comparison == null ? null : comparison.incomeChangePercent));
 
         binding.tvExpenseChange.setText(
-                AnalyticsFormat.signedPercent(comparison.expenseChangePercent));
+                AnalyticsFormat.signedPercent(
+                        comparison == null ? null : comparison.expenseChangePercent));
 
-        if (comparison.previousMonth == null
+        if (comparison == null
+                || comparison.previousMonth == null
                 || (comparison.incomeChangePercent == null
                 && comparison.expenseChangePercent == null)) {
-            binding.tvComparisonNote.setText(R.string.financial_report_no_comparison);
+            binding.tvComparisonNote.setText(
+                    R.string.financial_report_no_comparison);
         } else {
             binding.tvComparisonNote.setText(getString(
-                    R.string.financial_report_comparison,
+                    report.currentMonth
+                            ? R.string.financial_report_mtd_comparison
+                            : R.string.financial_report_comparison,
                     monthDisplay(comparison.previousMonth)));
         }
 
         if (report.currentMonth) {
-            String date = AnalyticsPeriod.currentDate(report.snapshotAt, report.timeZone);
+            String date = AnalyticsPeriod.currentDate(
+                    report.snapshotAt, report.timeZone);
 
             binding.tvReportPeriodNote.setText(getString(
                     R.string.financial_report_partial,
                     dateDisplay(date)));
         } else {
-            binding.tvReportPeriodNote.setText(R.string.financial_report_completed);
+            binding.tvReportPeriodNote.setText(
+                    R.string.financial_report_completed);
         }
     }
 
@@ -402,7 +403,13 @@ public class FinancialReportActivity extends AppCompatActivity {
             row.getRoot().setOnClickListener(v ->
                     startActivity(new Intent(this, BudgetDetailActivity.class)
                             .putExtra(BudgetDetailActivity.EXTRA_MONTHLY_ID,
-                                    budget.monthlyBudgetId)));
+                                    budget.monthlyBudgetId)
+                            .putExtra(BudgetDetailActivity.EXTRA_BUDGET_ID,
+                                    budget.budgetId)
+                            .putExtra(BudgetDetailActivity.EXTRA_TARGET_MONTH,
+                                    report.month)
+                            .putExtra(BudgetDetailActivity.EXTRA_CATEGORY_ID,
+                                    budget.categoryId)));
 
             binding.containerBudgetRows.addView(row.getRoot());
         }

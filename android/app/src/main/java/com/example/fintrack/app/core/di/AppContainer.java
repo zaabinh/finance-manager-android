@@ -107,8 +107,18 @@ public class AppContainer {
     }
 
     public synchronized AnalyticsRepository analyticsRepository() {
-        if (analyticsRepository == null)
-            analyticsRepository = new AnalyticsRepository(retrofit().create(AnalyticsApiService.class), executors.main());
+        if (analyticsRepository == null) {
+
+            analyticsRepository = BuildConfig.USE_MOCK
+                    ? new AnalyticsRepository(
+                    sessionStore(),
+                    this::financeRepository,
+                    executors)
+                    : new AnalyticsRepository(
+                    retrofit().create(AnalyticsApiService.class),
+                    executors.main());
+        }
+
         return analyticsRepository;
     }
 
