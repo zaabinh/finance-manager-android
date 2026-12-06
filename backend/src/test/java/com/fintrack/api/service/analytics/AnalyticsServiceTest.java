@@ -52,11 +52,13 @@ class AnalyticsServiceTest {
         assertThat(response.month()).isEqualTo("2026-11");
         assertThat(response.timeZone()).isEqualTo("America/New_York");
         assertThat(response.currentMonth()).isTrue();
-        verify(dashboard).flow(user, Instant.parse("2026-11-01T04:00:00Z"),
-                Instant.parse("2026-12-01T05:00:00Z"));
+        verify(dashboard).flow(user,
+                Instant.parse("2026-11-01T04:00:00Z"),
+                Instant.parse("2026-12-01T01:00:00Z"));
     }
 
     @Test void calculatesMonthlyFlowAndPreviousMonthAcrossYears() {
+        setSnapshot("2027-02-05T00:00:00Z");
         mockFlow("2027-01", 15_000_000, 10_000_000);
         mockFlow("2026-12", 10_000_000, 8_000_000);
 
@@ -72,21 +74,35 @@ class AnalyticsServiceTest {
     }
 
     @Test void calculatesCategorySharesIncludingArchivedCategories() {
+        setSnapshot("2027-01-05T00:00:00Z");
+
         mockFlow("2026-12", 10_000_000, 5_000_000);
-        when(analytics.expenseByCategory(user, start("2026-12"), end("2026-12")))
-                .thenReturn(List.of(new AnalyticsRepository.CategoryTotal(food, 3_000_000),
+
+        when(analytics.expenseByCategory(
+                user, start("2026-12"), end("2026-12")))
+                .thenReturn(List.of(
+                        new AnalyticsRepository.CategoryTotal(food, 3_000_000),
                         new AnalyticsRepository.CategoryTotal(shopping, 2_000_000)));
 
         var response = service.get(user, "2026-12");
 
         assertThat(response.categories()).hasSize(2);
-        assertThat(response.categories().get(0).name()).isEqualTo("Ăn uống");
-        assertThat(response.categories().get(0).sharePercent()).isEqualByComparingTo("60.00");
-        assertThat(response.categories().get(1).sharePercent()).isEqualByComparingTo("40.00");
-        assertThat(response.categories().get(1).archived()).isTrue();
+
+        assertThat(response.categories().get(0).name())
+                .isEqualTo("Ăn uống");
+
+        assertThat(response.categories().get(0).sharePercent())
+                .isEqualByComparingTo("60.00");
+
+        assertThat(response.categories().get(1).sharePercent())
+                .isEqualByComparingTo("40.00");
+
+        assertThat(response.categories().get(1).archived())
+                .isTrue();
     }
 
     @Test void fillsMissingWeeksAndFindsEarliestPeakOnTie() {
+        setSnapshot("2027-01-05T00:00:00Z");
         mockFlow("2026-12", 0, 5_000_000);
         when(analytics.expenseByWeek(user, start("2026-12"), end("2026-12"), zone))
                 .thenReturn(List.of(new AnalyticsRepository.WeekTotal(1, 2_000_000),
@@ -132,18 +148,37 @@ class AnalyticsServiceTest {
     }
 
     @Test void sortsBudgetsByUsageAndPreservesOverspending() {
-        when(budgets.dashboardActive(user, YearMonth.of(2026, 12))).thenReturn(List.of(
-                budget(food, 4_000_000, 3_200_000),
-                budget(shopping, 2_000_000, 2_500_000)));
+        setSnapshot("2027-01-05T00:00:00Z");
+
+        mockFlow("2026-12", 0, 5_700_000);
+
+        when(analytics.expenseByCategory(
+                user, start("2026-12"), end("2026-12")))
+                .thenReturn(List.of(
+                        new AnalyticsRepository.CategoryTotal(food, 3_200_000),
+                        new AnalyticsRepository.CategoryTotal(shopping, 2_500_000)));
+
+        when(budgets.dashboardActive(user, YearMonth.of(2026, 12)))
+                .thenReturn(List.of(
+                        budget(food, 4_000_000, 3_200_000),
+                        budget(shopping, 2_000_000, 2_500_000)));
 
         var response = service.get(user, "2026-12");
 
         assertThat(response.budgets()).extracting(BudgetItem::status)
                 .containsExactly("EXCEEDED", "WARNING");
-        assertThat(response.budgets().get(0).categoryName()).isEqualTo("Mua sắm");
-        assertThat(response.budgets().get(0).usagePercent()).isEqualByComparingTo("125.00");
-        assertThat(response.budgets().get(0).remainingMinor()).isEqualTo(-500_000);
-        assertThat(response.budgets().get(1).usagePercent()).isEqualByComparingTo("80.00");
+
+        assertThat(response.budgets().get(0).categoryName())
+                .isEqualTo("Mua sắm");
+
+        assertThat(response.budgets().get(0).usagePercent())
+                .isEqualByComparingTo("125.00");
+
+        assertThat(response.budgets().get(0).remainingMinor())
+                .isEqualTo(-500_000);
+
+        assertThat(response.budgets().get(1).usagePercent())
+                .isEqualByComparingTo("80.00");
     }
 
     @Test void rejectsInvalidMonth() {
@@ -151,6 +186,136 @@ class AnalyticsServiceTest {
             assertThatThrownBy(() -> service.get(user, month))
                     .isInstanceOfSatisfying(AppException.class,
                             error -> assertThat(error.getStatus().value()).isEqualTo(400));
+    }
+
+    @Test void comparesCurrentMonthWithSamePeriodLastMonth() {
+        setSnapshot("2026-12-05T03:30:00Z");
+
+        Instant currentEnd = Instant.parse("2026-12-05T03:30:00Z");
+        Instant previousEnd = Instant.parse("2026-11-05T03:30:00Z");
+
+        when(dashboard.flow(user, start("2026-12"), currentEnd))
+                .thenReturn(new MonthlyFlow(
+                        12_000_000, 4_000_000, 8_000_000));
+
+        when(dashboard.flow(user, start("2026-11"), previousEnd))
+                .thenReturn(new MonthlyFlow(
+                        10_000_000, 3_000_000, 7_000_000));
+
+        var response = service.get(user, "2026-12");
+
+        assertThat(response.currentMonth()).isTrue();
+
+        assertThat(response.monthlyFlow().incomeMinor())
+                .isEqualTo(12_000_000);
+
+        assertThat(response.comparison().previousMonth())
+                .isEqualTo("2026-11");
+
+        assertThat(response.comparison().previousFlow().expenseMinor())
+                .isEqualTo(3_000_000);
+
+        assertThat(response.comparison().incomeChangePercent())
+                .isEqualByComparingTo("20.00");
+
+        assertThat(response.comparison().expenseChangePercent())
+                .isEqualByComparingTo("33.33");
+
+        verify(dashboard).flow(user, start("2026-12"), currentEnd);
+        verify(dashboard).flow(user, start("2026-11"), previousEnd);
+    }
+
+    @Test void capsComparisonWhenPreviousMonthIsShorter() {
+        setSnapshot("2027-03-31T03:30:00Z");
+
+        service.get(user, "2027-03");
+
+        verify(dashboard).flow(
+                user, start("2027-02"), end("2027-02"));
+
+        verify(dashboard).flow(
+                user, start("2027-03"),
+                Instant.parse("2027-03-31T03:30:00Z"));
+    }
+
+    @Test void usesSameCutoffForFlowCategoriesWeeksAndBudgets() {
+        Instant snapshot = Instant.parse("2026-12-05T00:00:00Z");
+        Instant monthStart = start("2026-12");
+
+        setSnapshot(snapshot.toString());
+
+        when(dashboard.flow(user, monthStart, snapshot))
+                .thenReturn(new MonthlyFlow(
+                        0, 800_000, -800_000));
+
+        when(analytics.expenseByCategory(user, monthStart, snapshot))
+                .thenReturn(List.of(
+                        new AnalyticsRepository.CategoryTotal(food, 800_000)));
+
+        when(analytics.expenseByWeek(user, monthStart, snapshot, zone))
+                .thenReturn(List.of(
+                        new AnalyticsRepository.WeekTotal(1, 800_000)));
+
+        when(budgets.dashboardActive(user, YearMonth.of(2026, 12)))
+                .thenReturn(List.of(
+                        budget(food, 1_000_000, 1_500_000)));
+
+        var response = service.get(user, "2026-12");
+
+        assertThat(response.monthlyFlow().expenseMinor())
+                .isEqualTo(800_000);
+
+        assertThat(response.categories().getFirst().amountMinor())
+                .isEqualTo(800_000);
+
+        assertThat(response.weeks().getFirst().amountMinor())
+                .isEqualTo(800_000);
+
+        assertThat(response.budgets().getFirst().spentMinor())
+                .isEqualTo(800_000);
+
+        assertThat(response.budgets().getFirst().remainingMinor())
+                .isEqualTo(200_000);
+
+        assertThat(response.budgets().getFirst().usagePercent())
+                .isEqualByComparingTo("80.00");
+
+        assertThat(response.budgets().getFirst().status())
+                .isEqualTo("WARNING");
+    }
+
+    @Test void returnsEmptyFlowForFutureMonth() {
+        var response = service.get(user, "2027-01");
+
+        Instant futureStart = start("2027-01");
+
+        assertThat(response.currentMonth()).isFalse();
+        assertThat(response.monthlyFlow().incomeMinor()).isZero();
+        assertThat(response.monthlyFlow().expenseMinor()).isZero();
+        assertThat(response.comparison()).isNull();
+        assertThat(response.categories()).isEmpty();
+        assertThat(response.peakWeekNumber()).isNull();
+
+        assertThat(response.weeks()).allSatisfy(week ->
+                assertThat(week.amountMinor()).isZero());
+
+        verify(dashboard).flow(user, futureStart, futureStart);
+
+        verify(analytics).expenseByCategory(
+                user, futureStart, futureStart);
+
+        verify(analytics).expenseByWeek(
+                user, futureStart, futureStart, zone);
+    }
+
+    @Test void returnsNullComparisonForEarliestSupportedMonth() {
+        var response = service.get(user, "0001-01");
+
+        assertThat(response.month()).isEqualTo("0001-01");
+        assertThat(response.comparison()).isNull();
+
+        verify(dashboard).flow(
+                user, start("0001-01"), end("0001-01"));
     }
 
     private void mockFlow(String month, long income, long expense) {
@@ -174,5 +339,11 @@ class AnalyticsServiceTest {
     private BudgetResponse budget(UUID categoryId, long limit, long spent) {
         return BudgetResponse.of(UUID.randomUUID(), UUID.randomUUID(), categoryId,
                 "2026-12", limit, spent, 80, null, Instant.EPOCH, Instant.EPOCH);
+    }
+
+    private void setSnapshot(String value) {
+        when(dashboard.profile(user)).thenReturn(
+                new DashboardRepository.Profile(
+                        "An", zone, Instant.parse(value)));
     }
 }

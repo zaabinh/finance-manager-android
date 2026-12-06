@@ -14,6 +14,7 @@ import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 import org.springframework.context.annotation.Profile;
@@ -39,30 +40,53 @@ public class AnalyticsService {
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public AnalyticsResponse get(UUID userId, String optionalMonth) {
-        YearMonth month = optionalMonth == null ? null : DashboardService.queryMonth(optionalMonth);
+        YearMonth month = optionalMonth == null
+                ? null : DashboardService.queryMonth(optionalMonth);
+
         var profile = dashboard.profile(userId);
         ZoneId zone = profile.zone();
-        YearMonth currentMonth = YearMonth.from(profile.snapshotAt().atZone(zone));
+        ZonedDateTime snapshot = profile.snapshotAt().atZone(zone);
+        YearMonth currentMonth = YearMonth.from(snapshot);
+
         if (month == null) month = currentMonth;
 
         Instant start = month.atDay(1).atStartOfDay(zone).toInstant();
-        Instant end = month.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant();
+        Instant monthEnd = month.plusMonths(1).atDay(1)
+                .atStartOfDay(zone).toInstant();
 
-        MonthlyFlow flow = getFlow(userId, month, zone);
-        Comparison comparison = compare(userId, month, zone, flow);
+        Instant end = cutoff(start, monthEnd, profile.snapshotAt());
 
-        Map<UUID, CategoryResponse> categoryMap = categories.list(userId, "ALL", null).stream()
-                .collect(Collectors.toMap(CategoryResponse::categoryId, item -> item));
+        MonthlyFlow flow = getFlow(userId, start, end);
 
-        List<CategoryExpense> categoryExpenses = analytics.expenseByCategory(userId, start, end).stream()
-                .map(item -> {
-                    var category = Objects.requireNonNull(categoryMap.get(item.categoryId()));
-                    return new CategoryExpense(category.categoryId(), category.name(),
-                            category.iconKey(), category.colorHex(), category.archivedAt() != null,
-                            item.amountMinor(), percent(item.amountMinor(), flow.expenseMinor()));
-                }).toList();
+        Comparison comparison = month.isAfter(currentMonth)
+                ? null : compare(userId, month, snapshot, flow);
 
-        List<WeekExpense> weeks = getWeeks(userId, month, zone, start, end, flow.expenseMinor());
+        Map<UUID, CategoryResponse> categoryMap =
+                categories.list(userId, "ALL", null).stream()
+                        .collect(Collectors.toMap(CategoryResponse::categoryId, item -> item));
+
+        List<CategoryExpense> categoryExpenses =
+                analytics.expenseByCategory(userId, start, end).stream()
+                        .map(item -> {
+                            var category = Objects.requireNonNull(
+                                    categoryMap.get(item.categoryId()));
+
+                            return new CategoryExpense(
+                                    category.categoryId(), category.name(),
+                                    category.iconKey(), category.colorHex(),
+                                    category.archivedAt() != null,
+                                    item.amountMinor(),
+                                    percent(item.amountMinor(), flow.expenseMinor()));
+                        }).toList();
+
+        Map<UUID, Long> expenseByCategory = categoryExpenses.stream()
+                .collect(Collectors.toMap(
+                        CategoryExpense::categoryId,
+                        CategoryExpense::amountMinor));
+
+        List<WeekExpense> weeks = getWeeks(
+                userId, month, zone, start, end, flow.expenseMinor());
+
         Integer peakWeekNumber = null;
         long peakAmount = 0;
 
@@ -73,37 +97,85 @@ public class AnalyticsService {
             }
         }
 
-        List<BudgetItem> budgetItems = budgets.dashboardActive(userId, month).stream()
-                .map(item -> {
-                    var category = Objects.requireNonNull(categoryMap.get(item.categoryId()));
-                    return new BudgetItem(item.budgetId(), item.monthlyBudgetId(), item.categoryId(),
-                            category.name(), category.iconKey(), category.colorHex(),
-                            item.limitMinor(), item.spentMinor(), item.remainingMinor(),
-                            item.usagePercent(), item.warningThresholdPercent(), item.status());
-                })
-                .sorted(Comparator.comparing(BudgetItem::usagePercent).reversed()
-                        .thenComparing(BudgetItem::budgetId))
-                .toList();
+        List<BudgetItem> budgetItems =
+                budgets.dashboardActive(userId, month).stream()
+                        .map(item -> {
+                            var category = Objects.requireNonNull(
+                                    categoryMap.get(item.categoryId()));
 
-        return new AnalyticsResponse(month.toString(), zone.getId(), "VND", profile.snapshotAt(),
-                month.equals(currentMonth), flow, comparison, categoryExpenses, weeks,
-                peakWeekNumber, budgetItems);
+                            long spent = expenseByCategory.getOrDefault(
+                                    item.categoryId(), 0L);
+
+                            long limit = item.limitMinor();
+                            int threshold = item.warningThresholdPercent();
+
+                            return new BudgetItem(
+                                    item.budgetId(), item.monthlyBudgetId(),
+                                    item.categoryId(), category.name(),
+                                    category.iconKey(), category.colorHex(),
+                                    limit, spent, Math.subtractExact(limit, spent),
+                                    BudgetResponse.percent(limit, spent),
+                                    threshold,
+                                    BudgetResponse.status(limit, spent, threshold));
+                        })
+                        .sorted(Comparator.comparing(BudgetItem::usagePercent)
+                                .reversed()
+                                .thenComparing(BudgetItem::budgetId))
+                        .toList();
+
+        return new AnalyticsResponse(
+                month.toString(), zone.getId(), "VND", profile.snapshotAt(),
+                month.equals(currentMonth), flow, comparison,
+                categoryExpenses, weeks, peakWeekNumber, budgetItems);
     }
 
-    private MonthlyFlow getFlow(UUID userId, YearMonth month, ZoneId zone) {
-        var flow = dashboard.flow(userId, month.atDay(1).atStartOfDay(zone).toInstant(),
-                month.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant());
-        return new MonthlyFlow(flow.incomeMinor(), flow.expenseMinor(), flow.netSavingsMinor());
+    private MonthlyFlow getFlow(UUID userId, Instant start, Instant end) {
+        var flow = dashboard.flow(userId, start, end);
+
+        return new MonthlyFlow(
+                flow.incomeMinor(),
+                flow.expenseMinor(),
+                flow.netSavingsMinor());
     }
 
-    private Comparison compare(UUID userId, YearMonth month, ZoneId zone, MonthlyFlow flow) {
+    private Comparison compare(UUID userId, YearMonth month,
+                               ZonedDateTime snapshot, MonthlyFlow flow) {
         YearMonth previousMonth = month.minusMonths(1);
+
         if (previousMonth.getYear() < 1) return null;
 
-        MonthlyFlow previous = getFlow(userId, previousMonth, zone);
-        return new Comparison(previousMonth.toString(), previous,
+        ZoneId zone = snapshot.getZone();
+
+        Instant start = previousMonth.atDay(1)
+                .atStartOfDay(zone).toInstant();
+
+        Instant end = month.atDay(1)
+                .atStartOfDay(zone).toInstant();
+
+        if (month.equals(YearMonth.from(snapshot))) {
+            int day = snapshot.getDayOfMonth();
+
+            if (day <= previousMonth.lengthOfMonth()) {
+                end = previousMonth.atDay(day)
+                        .atTime(snapshot.toLocalTime())
+                        .atZone(zone)
+                        .toInstant();
+            }
+        }
+
+        MonthlyFlow previous = getFlow(userId, start, end);
+
+        return new Comparison(
+                previousMonth.toString(),
+                previous,
                 changePercent(flow.incomeMinor(), previous.incomeMinor()),
                 changePercent(flow.expenseMinor(), previous.expenseMinor()));
+    }
+
+    private Instant cutoff(Instant start, Instant end, Instant snapshot) {
+        if (snapshot.isBefore(start)) return start;
+        if (snapshot.isBefore(end)) return snapshot;
+        return end;
     }
 
     private List<WeekExpense> getWeeks(UUID userId, YearMonth month, ZoneId zone,

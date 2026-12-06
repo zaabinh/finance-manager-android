@@ -28,6 +28,7 @@ class AnalyticsPostgresIT {
     static TransactionTemplate writes;
     static BudgetRepository budgets;
     static AnalyticsService service;
+    static Instant snapshotAt;
     UUID user, cash, savings, food, shopping, income;
 
     @BeforeAll static void start() {
@@ -47,8 +48,23 @@ class AnalyticsPostgresIT {
         var manager = new JdbcTransactionManager(dataSource);
         writes = new TransactionTemplate(manager);
         budgets = new BudgetRepository(jdbc);
-        var factory = new ProxyFactory(new AnalyticsService(new AnalyticsRepository(jdbc),
-                new DashboardRepository(jdbc), budgets, new CategoryRepository(jdbc)));
+        var dashboard = new DashboardRepository(jdbc) {
+            @Override
+            public Profile profile(UUID user) {
+                var actual = super.profile(user);
+
+                return new Profile(
+                        actual.displayName(),
+                        actual.zone(),
+                        snapshotAt);
+            }
+        };
+
+        var factory = new ProxyFactory(new AnalyticsService(
+                new AnalyticsRepository(jdbc),
+                dashboard,
+                budgets,
+                new CategoryRepository(jdbc)));
         factory.addAdvice(new TransactionInterceptor(manager, new AnnotationTransactionAttributeSource()));
         service = (AnalyticsService) factory.getProxy();
     }
@@ -58,6 +74,7 @@ class AnalyticsPostgresIT {
     }
 
     @BeforeEach void fixtures() {
+        snapshotAt = Instant.parse("2027-02-05T00:00:00Z");
         user = owner();
         jdbc.update("INSERT INTO fintrack.user_preferences(user_id,display_name,time_zone) VALUES (?,'Analytics An','Asia/Ho_Chi_Minh')", user);
         jdbc.update("INSERT INTO fintrack.notification_settings(user_id,notifications_enabled,budget_alert_threshold_percent) VALUES (?,false,80)", user);
@@ -174,6 +191,116 @@ class AnalyticsPostgresIT {
         assertThat(empty.budgets()).isEmpty();
         assertThat(empty.peakWeekNumber()).isNull();
         assertThat(empty.weeks()).allSatisfy(week -> assertThat(week.amountMinor()).isZero());
+    }
+
+    @Test void comparesMonthToDateAndExcludesFutureTransactions() {
+        snapshotAt = Instant.parse("2026-12-05T03:30:00Z");
+
+        YearMonth month = YearMonth.of(2026, 12);
+
+        UUID parent = UUID.randomUUID();
+
+        jdbc.update("""
+            INSERT INTO fintrack.monthly_budgets(id,user_id,month)
+            VALUES (?,?,?)
+            """, parent, user, month.atDay(1));
+
+        UUID budgetId = budgets.create(
+                user, parent, food, month, 1_000_000);
+
+        post(user, cash, income, "INCOME",
+                2_000_000, "2026-12-02T00:00:00Z", false);
+
+        post(user, cash, food, "EXPENSE",
+                800_000, "2026-12-03T00:00:00Z", false);
+
+        post(user, cash, food, "EXPENSE",
+                700_000, "2026-12-15T00:00:00Z", false);
+
+        post(user, cash, income, "INCOME",
+                3_000_000, "2026-12-20T00:00:00Z", false);
+
+        post(user, cash, income, "INCOME",
+                1_000_000, "2026-11-02T00:00:00Z", false);
+
+        post(user, cash, food, "EXPENSE",
+                400_000, "2026-11-03T00:00:00Z", false);
+
+        post(user, cash, food, "EXPENSE",
+                1_000_000, "2026-11-15T00:00:00Z", false);
+
+        var result = service.get(user, "2026-12");
+
+        assertThat(result.currentMonth()).isTrue();
+
+        assertThat(result.monthlyFlow().incomeMinor())
+                .isEqualTo(2_000_000);
+
+        assertThat(result.monthlyFlow().expenseMinor())
+                .isEqualTo(800_000);
+
+        assertThat(result.monthlyFlow().netDifferenceMinor())
+                .isEqualTo(1_200_000);
+
+        assertThat(result.comparison().previousMonth())
+                .isEqualTo("2026-11");
+
+        assertThat(result.comparison().previousFlow().incomeMinor())
+                .isEqualTo(1_000_000);
+
+        assertThat(result.comparison().previousFlow().expenseMinor())
+                .isEqualTo(400_000);
+
+        assertThat(result.comparison().incomeChangePercent())
+                .isEqualByComparingTo("100.00");
+
+        assertThat(result.comparison().expenseChangePercent())
+                .isEqualByComparingTo("100.00");
+
+        assertThat(result.categories()).hasSize(1);
+
+        assertThat(result.categories().getFirst().amountMinor())
+                .isEqualTo(800_000);
+
+        assertThat(result.categories().getFirst().sharePercent())
+                .isEqualByComparingTo("100.00");
+
+        assertThat(result.weeks()).extracting(WeekExpense::amountMinor)
+                .containsExactly(800_000L, 0L, 0L, 0L, 0L);
+
+        assertThat(result.peakWeekNumber()).isEqualTo(1);
+
+        assertThat(result.budgets()).hasSize(1);
+
+        var budget = result.budgets().getFirst();
+
+        assertThat(budget.budgetId()).isEqualTo(budgetId);
+        assertThat(budget.spentMinor()).isEqualTo(800_000);
+        assertThat(budget.remainingMinor()).isEqualTo(200_000);
+        assertThat(budget.usagePercent()).isEqualByComparingTo("80.00");
+        assertThat(budget.status()).isEqualTo("WARNING");
+    }
+
+    @Test void excludesTransactionsFromFutureMonth() {
+        snapshotAt = Instant.parse("2026-12-05T00:00:00Z");
+
+        post(user, cash, food, "EXPENSE",
+                500_000, "2027-01-03T00:00:00Z", false);
+
+        var result = service.get(user, "2027-01");
+
+        assertThat(result.currentMonth()).isFalse();
+
+        assertThat(result.monthlyFlow().incomeMinor()).isZero();
+        assertThat(result.monthlyFlow().expenseMinor()).isZero();
+        assertThat(result.monthlyFlow().netDifferenceMinor()).isZero();
+
+        assertThat(result.comparison()).isNull();
+        assertThat(result.categories()).isEmpty();
+        assertThat(result.peakWeekNumber()).isNull();
+
+        assertThat(result.weeks()).allSatisfy(week ->
+                assertThat(week.amountMinor()).isZero());
     }
 
     private UUID owner() {
