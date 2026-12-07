@@ -90,7 +90,10 @@
     <string name="voice_help_example_item_4">• Thu nhập: "Thu lương 15 triệu", "Được thưởng 500k"</string>
     <string name="voice_help_example_item_5">• Chuyển tiền: "Chuyển 500k sang ví Momo"</string>
     <string name="voice_help_slang_title">3. Hỗ trợ từ lóng &amp; cách đọc dân dã</string>
-    <string name="voice_help_slang_desc">k, ngàn, lít (100k), lốp (100k), vé (100k), sọi (10k), củ (1 triệu), chai (1 triệu), rưỡi (50k/500k), hăm lăm (25k), năm nhăm (55k), trăm hai (120k)...</string>
+    <string name="voice_help_slang_desc">k, ngàn, lít (100k), lốp (100k), vé (100k), sọi (10k), củ (1 triệu), rưỡi (50k/500k), hăm lăm (25k), năm nhăm (55k), trăm hai (120k)...</string>
+    <string name="voice_edit_transcript_title">Sửa nội dung câu nói</string>
+    <string name="voice_edit_transcript_action">Phân tích lại</string>
+    <string name="voice_edit_transcript_hint">Chạm vào câu nói để sửa nếu nhận diện chưa chuẩn</string>
     <string name="voice_help_btn_got_it">Đã hiểu, thử ngay!</string>
 
     <!-- Conversational Guidance & Supplement -->

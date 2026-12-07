@@ -38,6 +38,8 @@ public final class TransactionReviewActivity extends FinanceActivity {
     private ArrayList<String> images;
     private int index;
     private boolean batchAdvanced;
+    private Uri imageUri;
+    private TransactionReceiptViewModel receipt;
     private Resource<AiApiService.ReceiptResponse> state;
 
     private final ActivityResultLauncher<Intent> review = registerForActivityResult(
@@ -51,9 +53,11 @@ public final class TransactionReviewActivity extends FinanceActivity {
         images = getIntent().getStringArrayListExtra(EXTRA_IMAGES);
         index = getIntent().getIntExtra(EXTRA_INDEX, 0);
         if (images == null || index < 0 || index >= images.size()) { finish(); return; }
-        binding.toolbarReceiptReview.setTitle(getString(R.string.receipt_review_title_batch, index + 1, images.size()));
+        binding.toolbarReceiptReview.setTitle(images.size() > 1
+                ? getString(R.string.receipt_review_title_batch, index + 1, images.size())
+                : getString(R.string.receipt_review_title));
 
-        Uri imageUri = Uri.parse(images.get(index));
+        imageUri = Uri.parse(images.get(index));
         try {
             binding.ivReceiptPreview.setImageURI(imageUri);
             binding.cardReceiptPreview.setOnClickListener(v -> viewReceiptImage(imageUri));
@@ -68,7 +72,9 @@ public final class TransactionReviewActivity extends FinanceActivity {
         // Fields are filled in the review form now; this screen only shows what the AI read.
         binding.groupReviewFields.setVisibility(View.GONE);
         binding.btnConfirmReceipt.setText(R.string.ai_review_edit);
-        binding.btnConfirmReceipt.setOnClickListener(view -> openDraft());
+        binding.btnConfirmReceipt.setOnClickListener(view -> onPrimaryAction());
+        boolean hasNextInBatch = images.size() > 1 && index + 1 < images.size();
+        FinanceUi.visible(binding.btnAddReceipt, hasNextInBatch);
         binding.btnAddReceipt.setText(getString(R.string.finance_skip_receipt));
         binding.btnAddReceipt.setOnClickListener(view -> advanceBatch(false));
         binding.btnRescan.setOnClickListener(view -> rescan());
@@ -80,7 +86,7 @@ public final class TransactionReviewActivity extends FinanceActivity {
             finish();
         });
 
-        TransactionReceiptViewModel receipt = new ViewModelProvider(this, FintrackApplication.container(this).viewModelFactory())
+        receipt = new ViewModelProvider(this, FintrackApplication.container(this).viewModelFactory())
                 .get(TransactionReceiptViewModel.class);
         receipt.result().observe(this, value -> { state = value; render(); });
         receipt.read(imageUri);
@@ -95,14 +101,19 @@ public final class TransactionReviewActivity extends FinanceActivity {
         boolean retake = error != null && isImageError(error)
                 || body != null && body.draft == null && (warnings.contains("NOT_A_RECEIPT") || warnings.contains("UNREADABLE"));
 
+        boolean canRetry = error != null && !isImageError(error);
+        boolean canReview = body != null && body.draft != null;
+
         FinanceUi.visible(binding.stateUnreadable.getRoot(), retake);
         FinanceUi.visible(binding.cardReceiptPreview, !retake);
         FinanceUi.visible(binding.feedbackReview, !retake);
-        FinanceUi.visible(binding.btnConfirmReceipt, body != null && body.draft != null);
+        FinanceUi.visible(binding.btnConfirmReceipt, canReview || canRetry);
+        binding.btnConfirmReceipt.setText(canRetry ? R.string.action_retry : R.string.ai_review_edit);
         FinanceUi.visible(binding.btnManualEntry, !reading);
         binding.btnRescan.setEnabled(!reading);
 
         if (reading) {
+            binding.ivReviewFeedbackIcon.setImageResource(R.drawable.ic_sparkles);
             binding.tvReviewFeedback.setText(R.string.ai_receipt_analyzing);
         } else if (retake) {
             binding.stateUnreadable.tvStateTitle.setText(R.string.receipt_unreadable_title);
@@ -110,8 +121,11 @@ public final class TransactionReviewActivity extends FinanceActivity {
                     : getString(warnings.contains("NOT_A_RECEIPT") ? R.string.ai_warning_not_receipt : R.string.ai_warning_unreadable));
             binding.stateUnreadable.btnStatePrimary.setText(R.string.receipt_retake);
         } else if (error != null) {
+            binding.ivReviewFeedbackIcon.setImageResource(R.drawable.ic_triangle_alert);
             binding.tvReviewFeedback.setText(AiDrafts.errorText(this, error));
         } else {
+            binding.ivReviewFeedbackIcon.setImageResource(
+                    warnings.isEmpty() && canReview ? R.drawable.ic_circle_check : R.drawable.ic_triangle_alert);
             binding.tvReviewFeedback.setText(summary(body, warnings));
         }
     }
@@ -157,6 +171,14 @@ public final class TransactionReviewActivity extends FinanceActivity {
 
     private static boolean isImageError(AppError error) {
         return TransactionReceiptViewModel.IMAGE_INVALID.equals(error.code) || "AI_IMAGE_TOO_LARGE".equals(error.code);
+    }
+
+    private void onPrimaryAction() {
+        if (state != null && state.getStatus() == Resource.Status.ERROR && !isImageError(state.getError())) {
+            if (receipt != null && imageUri != null) receipt.read(imageUri);
+            return;
+        }
+        openDraft();
     }
 
     private void openDraft() {

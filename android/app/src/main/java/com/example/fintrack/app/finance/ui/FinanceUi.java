@@ -133,15 +133,19 @@ public final class FinanceUi {
         androidx.core.view.ViewCompat.requestApplyInsets(content);
     }
     public static void navigation(android.app.Activity activity, int selected) {
+        View navScope = activity instanceof com.example.fintrack.app.main.ui.MainActivity
+                ? ((com.example.fintrack.app.main.ui.MainActivity) activity).bottomNavRoot()
+                : activity.findViewById(android.R.id.content);
+        if (navScope == null) navScope = activity.getWindow().getDecorView();
+
         int[] ids = {R.id.navHome, R.id.navReport, R.id.navBudget, R.id.navSetting};
         int[] containerIds = {R.id.containerNavHome, R.id.containerNavReport, R.id.containerNavBudget, R.id.containerNavSetting};
         int[] labelIds = {R.id.lblNavHome, R.id.lblNavReport, R.id.lblNavBudget, R.id.lblNavSetting};
-        Class<?>[] targets = {HomeDashboardActivity.class, TransactionListActivity.class, BudgetListActivity.class, SettingActivity.class};
         
         for (int i = 0; i < ids.length; i++) {
-            View view = activity.findViewById(ids[i]);
-            TextView label = activity.findViewById(labelIds[i]);
-            View container = activity.findViewById(containerIds[i]);
+            View view = navScope.findViewById(ids[i]);
+            TextView label = navScope.findViewById(labelIds[i]);
+            View container = navScope.findViewById(containerIds[i]);
             
             boolean isActive = (ids[i] == selected);
             
@@ -170,20 +174,23 @@ public final class FinanceUi {
                 }
             }
             
-            final Class<?> target = targets[i];
+            final int tabId = ids[i];
             View clickTarget = container != null ? container : view;
             if (clickTarget != null) {
                 clickTarget.setSelected(isActive);
                 clickTarget.setOnClickListener(v -> {
-                    if (target != activity.getClass()) {
-                        activity.startActivity(new Intent(activity, target)
-                                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+                    if (activity instanceof com.example.fintrack.app.main.ui.MainActivity) {
+                        if (!isActive) {
+                            ((com.example.fintrack.app.main.ui.MainActivity) activity).selectTab(tabId);
+                        }
+                    } else {
+                        activity.startActivity(com.example.fintrack.app.main.ui.MainActivity.intentForTab(activity, tabId));
                     }
                 });
             }
         }
 
-        View fabAdd = activity.findViewById(R.id.fabAddTransaction);
+        View fabAdd = navScope.findViewById(R.id.fabAddTransaction);
         if (fabAdd != null) {
             com.example.fintrack.app.component.FabSpeedDialHelper fabHelper = new com.example.fintrack.app.component.FabSpeedDialHelper(
                     activity.getWindow().getDecorView().getRootView(),

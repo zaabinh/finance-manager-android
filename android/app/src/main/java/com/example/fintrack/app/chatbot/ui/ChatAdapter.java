@@ -58,7 +58,9 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                         return o.sender == n.sender
                                 && o.timestamp == n.timestamp
                                 && java.util.Objects.equals(o.content, n.content)
-                                && java.util.Objects.equals(o.action == null ? null : o.action.label, n.action == null ? null : n.action.label);
+                                && (o.action == null) == (n.action == null)
+                                && (o.action == null || (o.action.saved == n.action.saved
+                                    && java.util.Objects.equals(o.action.label, n.action.label)));
                     }
                 });
         this.messages.clear();

@@ -44,6 +44,10 @@ public final class AiChatBackend implements ChatbotRepository.AssistantBackend {
         this.ai = ai;
     }
 
+    public String getConversationId() { return conversationId; }
+
+    public void setConversationId(String conversationId) { this.conversationId = conversationId; }
+
     @Override
     public ChatbotRepository.Cancelable reply(String userMessage, FinanceBook book, ChatbotRepository.ReplyCallback callback) {
         RequestHandle handle = ai.chat(userMessage, conversationId, result -> {

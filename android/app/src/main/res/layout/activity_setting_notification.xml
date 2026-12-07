@@ -227,6 +227,40 @@
                 android:orientation="vertical">
 
                 <LinearLayout
+                    android:id="@+id/rowBudgetThreshold"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="@dimen/spacing_16">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/budget_alert_threshold"
+                        android:textColor="@color/text_primary"
+                        android:textSize="@dimen/text_size_body_primary" />
+
+                    <TextView
+                        android:id="@+id/tvBudgetThreshold"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/home_amount_placeholder"
+                        tools:text="@string/notif_threshold_default"
+                        android:textColor="@color/color_brand_fg"
+                        android:textSize="@dimen/text_size_body_primary" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/divider_height"
+                    android:layout_marginStart="@dimen/spacing_16"
+                    android:background="@color/divider_light" />
+
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
@@ -262,40 +296,6 @@
                         android:layout_height="wrap_content"
                         android:contentDescription="@string/near_limit_alert"
                         android:checked="true" />
-                </LinearLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/divider_height"
-                    android:layout_marginStart="@dimen/spacing_16"
-                    android:background="@color/divider_light" />
-
-                <LinearLayout
-                    android:id="@+id/rowBudgetThreshold"
-                    android:layout_width="match_parent"
-                    android:layout_height="56dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground"
-                    android:gravity="center_vertical"
-                    android:paddingHorizontal="@dimen/spacing_16">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/budget_alert_threshold"
-                        android:textColor="@color/text_primary"
-                        android:textSize="@dimen/text_size_body_primary" />
-
-                    <TextView
-                        android:id="@+id/tvBudgetThreshold"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/home_amount_placeholder"
-                        tools:text="@string/notif_threshold_default"
-                        android:textColor="@color/color_brand_fg"
-                        android:textSize="@dimen/text_size_body_primary" />
                 </LinearLayout>
 
                 <View
@@ -453,7 +453,8 @@
                 android:textAllCaps="false"
                 android:textColor="@color/white"
                 android:textSize="@dimen/text_size_button"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:visibility="gone" />
         </LinearLayout>
     </ScrollView>
 </androidx.constraintlayout.widget.ConstraintLayout>

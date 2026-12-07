@@ -21,6 +21,9 @@
         <!-- Default Text Colors -->
         <item name="android:textColorPrimary">@color/text_primary</item>
         <item name="android:textColorSecondary">@color/text_secondary</item>
+
+        <!-- Toggle Switches -->
+        <item name="switchStyle">@style/Widget.App.Switch</item>
     </style>
 
     <!-- Light application theme -->

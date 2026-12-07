@@ -250,7 +250,11 @@ public class OcrCameraActivity extends AppCompatActivity {
                         isCapturing = false;
                         binding.ivShutterIcon.setVisibility(View.VISIBLE);
                         binding.progressBarCapture.setVisibility(View.GONE);
-                        Toast.makeText(OcrCameraActivity.this, R.string.ocr_camera_denied_use_gallery, Toast.LENGTH_SHORT).show();
+                        if (photoFile.exists()) {
+                            //noinspection ResultOfMethodCallIgnored
+                            photoFile.delete();
+                        }
+                        Toast.makeText(OcrCameraActivity.this, R.string.finance_camera_error, Toast.LENGTH_SHORT).show();
                     }
                 }
         );
