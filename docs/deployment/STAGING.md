@@ -1,5 +1,8 @@
 # Staging đầu tiên — Phase 2 / đầu Phase 3
 
+> Hướng dẫn thực hiện hiện tại cho Vultr: [VULTR_STAGING_GUIDE.md](VULTR_STAGING_GUIDE.md).
+> Nội dung bên dưới giữ làm lịch sử; không dùng mẫu Compose/Android cũ để dựng server mới.
+
 Tài liệu này là hướng dẫn triển khai thủ công, không phải xác nhận đã có staging server.
 Chưa cần ứng dụng hoàn chỉnh hoặc CD production. Backend Spring Boot, PostgreSQL, Flyway,
 health endpoint và CI cơ bản là đủ để dựng staging đầu tiên.

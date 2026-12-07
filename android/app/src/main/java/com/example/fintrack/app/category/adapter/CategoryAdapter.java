@@ -106,7 +106,7 @@ public class CategoryAdapter extends RecyclerView.Adapter<CategoryAdapter.ViewHo
                 tvCategoryStatus.setTextColor(ContextCompat.getColor(context, R.color.status_success));
             } else {
                 tvCategoryStatus.setText(R.string.status_disabled);
-                tvCategoryStatus.setTextColor(ContextCompat.getColor(context, R.color.neutral_text_400));
+                tvCategoryStatus.setTextColor(ContextCompat.getColor(context, R.color.text_disabled));
             }
 
             switchStatus.setOnCheckedChangeListener(null);

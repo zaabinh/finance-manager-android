@@ -31,6 +31,25 @@
             android:paddingEnd="@dimen/spacing_16"
             android:paddingBottom="@dimen/spacing_16">
 
+            <LinearLayout
+                android:id="@+id/feedbackBudgetError"
+                style="@style/Widget.App.FeedbackInline.Error"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_8"
+                android:accessibilityLiveRegion="polite"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <ImageView
+                    style="@style/Widget.App.FeedbackInline.Icon"
+                    android:src="@drawable/ic_circle_alert" />
+
+                <TextView
+                    android:id="@+id/tvBudgetErrorMessage"
+                    style="@style/Widget.App.FeedbackInline.Message" />
+            </LinearLayout>
+
             <!-- Category selector -->
             <LinearLayout
                 android:id="@+id/fieldBudgetCategory"
@@ -46,6 +65,7 @@
                 <LinearLayout style="@style/Widget.App.FieldSelector.Content">
 
                     <TextView
+                        android:id="@+id/tvBudgetCatLabel"
                         style="@style/Widget.App.FieldSelector.Label"
                         android:text="@string/transaction_category_label" />
 
@@ -69,11 +89,14 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_16" />
 
-            <!-- Period / Month selector -->
+            <!-- Period / Month selector (read-only, inherited from parent monthly budget) -->
             <LinearLayout
                 android:id="@+id/fieldBudgetPeriod"
                 style="@style/Widget.App.FieldSelector"
-                android:layout_marginTop="@dimen/spacing_16">
+                android:layout_marginTop="@dimen/spacing_16"
+                android:clickable="false"
+                android:focusable="false"
+                android:foreground="@null">
 
                 <ImageView
                     style="@style/Widget.App.FieldSelector.Icon"
@@ -91,10 +114,6 @@
                         style="@style/Widget.App.FieldSelector.Value"
                         tools:text="Tháng 10/2026" />
                 </LinearLayout>
-
-                <ImageView
-                    style="@style/Widget.App.FieldSelector.Chevron"
-                    android:contentDescription="@null" />
             </LinearLayout>
 
             <include layout="@layout/view_budget_shortfall" />

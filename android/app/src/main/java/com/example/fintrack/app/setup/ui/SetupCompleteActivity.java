@@ -33,6 +33,7 @@ public class SetupCompleteActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivitySetupCompleteBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot()); // Gắn giao diện XML vào Activity
+        com.example.fintrack.app.finance.ui.FinanceUi.insets(findViewById(android.R.id.content));
 
         userViewModel = new ViewModelProvider(this, FintrackApplication.container(this).viewModelFactory()).get(UserViewModel.class);
 

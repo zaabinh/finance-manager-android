@@ -70,6 +70,7 @@ public class RegisterActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityAuthRegisterBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        com.example.fintrack.app.finance.ui.FinanceUi.insets(findViewById(android.R.id.content));
 
         if (savedInstanceState != null) {
             registeredEmail = savedInstanceState.getString(KEY_REGISTERED_EMAIL, "");
@@ -142,6 +143,11 @@ public class RegisterActivity extends AppCompatActivity {
 
         btnRegister.setOnClickListener(v -> handleRegister());
         tvSignIn.setOnClickListener(v -> finish());
+        cbTerms.setOnCheckedChangeListener((btn, checked) -> {
+            if (checked) {
+                binding.tvTermsError.setVisibility(android.view.View.GONE);
+            }
+        });
     }
 
     private void updateRuleUI(TextView ruleView, boolean met) {
@@ -181,10 +187,13 @@ public class RegisterActivity extends AppCompatActivity {
                     btnRegister.setEnabled(true);
                     btnRegister.setText(R.string.btn_register);
                     String errorMsg = ErrorMapper.text(this, resource.getError()) != null ? ErrorMapper.text(this, resource.getError()) : getString(R.string.register_failed);
-                    Toast.makeText(this, errorMsg, Toast.LENGTH_LONG).show();
+                    binding.tvRegisterErrorMessage.setText(errorMsg);
+                    binding.feedbackRegisterError.setVisibility(android.view.View.VISIBLE);
+                    binding.feedbackRegisterError.announceForAccessibility(errorMsg);
                     break;
 
                 case LOADING:
+                    binding.feedbackRegisterError.setVisibility(android.view.View.GONE);
                     btnRegister.setEnabled(false);
                     btnRegister.setText(getString(R.string.loading_register));
                     break;
@@ -193,6 +202,7 @@ public class RegisterActivity extends AppCompatActivity {
     }
 
     private void handleRegister() {
+        binding.feedbackRegisterError.setVisibility(android.view.View.GONE);
         String username = etUsername.getText().toString().trim();
         String email = etEmail.getText().toString().trim();
         String password = etPassword.getText().toString();
@@ -230,9 +240,12 @@ public class RegisterActivity extends AppCompatActivity {
         }
 
         if (!cbTerms.isChecked()) {
-            Toast.makeText(this, R.string.error_agree_terms, Toast.LENGTH_SHORT).show();
+            binding.tvTermsError.setVisibility(android.view.View.VISIBLE);
+            cbTerms.requestFocus();
+            binding.tvTermsError.announceForAccessibility(getString(R.string.error_agree_terms));
             return;
         }
+        binding.tvTermsError.setVisibility(android.view.View.GONE);
 
         registeredEmail = email;
         authViewModel.register(username, email, password);

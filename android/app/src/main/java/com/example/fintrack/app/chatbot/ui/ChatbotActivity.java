@@ -14,8 +14,10 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.fintrack.R;
 import com.example.fintrack.app.FintrackApplication;
-import com.example.fintrack.app.analytics.ui.AnalyticsActivity;
+import com.example.fintrack.app.analytics.ui.FinancialReportActivity;
 import com.example.fintrack.app.budget.ui.BudgetListActivity;
+import com.example.fintrack.app.ai.ui.AiDrafts;
+import com.example.fintrack.app.chatbot.data.AiChatBackend;
 import com.example.fintrack.app.chatbot.data.ChatbotRepository;
 import com.example.fintrack.app.chatbot.domain.ChatMessage;
 import com.example.fintrack.app.finance.data.FinanceRepository;
@@ -29,8 +31,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Màn hình Trợ lý Chatbot tài chính thông minh (Đồng Bot).
- * Hỗ trợ trò chuyện, nhận diện giao dịch tự nhiên, truy vấn ngân sách, và tư vấn tài chính.
+ * Màn hình Trợ lý Chatbot tài chính (Đồng Bot, MOB-03). Câu trả lời đến từ AI của backend; bản nháp giao dịch
+ * hiện thành thẻ chỉ có nút "Xem & sửa" mở màn hình xác nhận. Lịch sử chỉ lưu trên máy, tách theo tài khoản.
  */
 public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnChatActionListener {
 
@@ -38,8 +40,21 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
     private ChatAdapter adapter;
     private ChatbotRepository repository;
     private ChatbotRepository.Cancelable activeReply;
-    private String pendingPrompt;
+    private static final String STATE_REVIEWING = "reviewingMessageId";
+    private static final int MAX_MESSAGE_CHARS = 1000;
+    private String lastDispatchedPrompt;
     private boolean isReplying = false;
+    /** Message whose draft is open in the review form; its card turns "Đã lưu" when the form saves. */
+    private String reviewingMessageId;
+
+    private final ActivityResultLauncher<Intent> reviewLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                String id = reviewingMessageId;
+                reviewingMessageId = null;
+                if (result.getResultCode() != RESULT_OK || id == null) return; // left without saving: keep the card
+                ChatMessage updated = repository.markDraftSaved(id, getString(R.string.ai_chat_draft_saved));
+                if (updated != null) adapter.replaceMessage(updated);
+            });
 
     private final ActivityResultLauncher<Intent> voiceLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
@@ -70,28 +85,22 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
     @Override
     protected void bind(Bundle saved) {
         String userId = FintrackApplication.container(this).sessionStore().current().userId;
-        repository = new ChatbotRepository(this, userId);
+        repository = new ChatbotRepository(this, userId, new AiChatBackend(this, FintrackApplication.container(this).aiRepository()));
+        if (saved != null) reviewingMessageId = saved.getString(STATE_REVIEWING);
 
         initViews();
         setupListeners();
         loadHistory();
     }
 
+    /** The book only names wallets/categories on draft cards; replies never wait for it. */
     @Override
-    protected void render() {
-        if (book != null && pendingPrompt != null) {
-            String prompt = pendingPrompt;
-            pendingPrompt = null;
-            dispatchReply(prompt);
-        }
-    }
+    protected void render() { }
 
     @Override
-    protected void loading(boolean loading) {
-        if (!loading && book == null && pendingPrompt != null) {
-            pendingPrompt = null;
-            showReplyError(getString(R.string.chatbot_book_unavailable));
-        }
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putString(STATE_REVIEWING, reviewingMessageId);
     }
 
     private void initViews() {
@@ -107,21 +116,11 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
 
         binding.btnClearHistory.setOnClickListener(v -> showClearHistoryDialog());
 
-        binding.btnSend.setOnClickListener(v -> {
-            String text = binding.etMessage.getText().toString();
-            if (!text.trim().isEmpty()) {
-                sendMessage(text.trim());
-                binding.etMessage.setText("");
-            }
-        });
+        binding.btnSend.setOnClickListener(v -> submitInputMessage());
 
         binding.etMessage.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEND) {
-                String text = binding.etMessage.getText().toString();
-                if (!text.trim().isEmpty()) {
-                    sendMessage(text.trim());
-                    binding.etMessage.setText("");
-                }
+                submitInputMessage();
                 return true;
             }
             return false;
@@ -133,9 +132,10 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
         binding.chipPromptBudget.setOnClickListener(v -> sendMessage(getString(R.string.chatbot_prompt_budget)));
         binding.chipPromptBalance.setOnClickListener(v -> sendMessage(getString(R.string.chatbot_prompt_balance)));
         binding.chipPromptSampleTx.setOnClickListener(v -> sendMessage(getString(R.string.chatbot_prompt_sample_tx)));
-        binding.chipPrompt503020.setOnClickListener(v -> sendMessage(getString(R.string.chatbot_prompt_50_30_20)));
-        binding.chipPromptEmergency.setOnClickListener(v -> sendMessage(getString(R.string.chatbot_prompt_emergency)));
-        binding.chipPromptSaving.setOnClickListener(v -> sendMessage(getString(R.string.chatbot_prompt_saving)));
+        // Advice prompts are out of the assistant's scope (balances, monthly figures, budgets, recording only).
+        binding.chipPrompt503020.setVisibility(View.GONE);
+        binding.chipPromptEmergency.setVisibility(View.GONE);
+        binding.chipPromptSaving.setVisibility(View.GONE);
     }
 
     private void loadHistory() {
@@ -144,30 +144,34 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
         scrollToBottom();
     }
 
-    private void sendMessage(String text) {
-        if (text == null || text.trim().isEmpty() || isReplying) return;
+    private void submitInputMessage() {
+        String text = binding.etMessage.getText().toString();
+        if (sendMessage(text)) {
+            binding.etMessage.setText("");
+        }
+    }
+
+    private boolean sendMessage(String text) {
+        if (text == null || text.trim().isEmpty() || isReplying) return false;
 
         String cleanText = text.trim();
+        if (cleanText.length() > MAX_MESSAGE_CHARS) {
+            Snackbar.make(binding.getRoot(), R.string.ai_error_input, Snackbar.LENGTH_LONG).show();
+            return false;
+        }
         ChatMessage userMsg = ChatMessage.userMessage(cleanText);
         repository.addMessage(userMsg);
         adapter.addMessage(userMsg);
         scrollToBottom();
 
         setReplyLoading(true);
-
-        // Chờ FinanceBook tải xong trước khi trả lời để tránh dữ liệu rỗng/sai
-        if (book == null) {
-            pendingPrompt = cleanText;
-            if (!model.snapshotLoading()) {
-                model.refresh();
-            }
-            return;
-        }
-
         dispatchReply(cleanText);
+        return true;
     }
 
     private void dispatchReply(String text) {
+        if (text == null || text.trim().isEmpty()) return;
+        lastDispatchedPrompt = text;
         if (activeReply != null) {
             activeReply.cancel();
             activeReply = null;
@@ -176,6 +180,7 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
             @Override
             public void onSuccess(ChatMessage botReply) {
                 activeReply = null;
+                lastDispatchedPrompt = null;
                 if (isFinishing() || isDestroyed() || binding == null) return;
                 if (botReply != null) {
                     adapter.addMessage(botReply);
@@ -188,9 +193,17 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
             public void onError(Throwable error) {
                 activeReply = null;
                 if (isFinishing() || isDestroyed() || binding == null) return;
-                showReplyError(getString(R.string.chatbot_reply_error));
+                showReplyError(error instanceof AiChatBackend.AiFailure
+                        ? AiDrafts.errorText(ChatbotActivity.this, ((AiChatBackend.AiFailure) error).error)
+                        : getString(R.string.chatbot_reply_error));
             }
         });
+    }
+
+    private void retryLastPrompt() {
+        if (lastDispatchedPrompt == null || lastDispatchedPrompt.trim().isEmpty() || isReplying) return;
+        setReplyLoading(true);
+        dispatchReply(lastDispatchedPrompt);
     }
 
     private void setReplyLoading(boolean loading) {
@@ -198,13 +211,26 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
         if (binding == null) return;
         binding.layoutTypingIndicator.setVisibility(loading ? View.VISIBLE : View.GONE);
         binding.btnSend.setEnabled(!loading);
+        binding.btnSend.setAlpha(loading ? 0.45f : 1.0f);
         binding.btnVoiceInput.setEnabled(!loading);
+        binding.btnVoiceInput.setAlpha(loading ? 0.45f : 1.0f);
+        boolean chipsEnabled = !loading;
+        binding.chipPromptBudget.setEnabled(chipsEnabled);
+        binding.chipPromptBalance.setEnabled(chipsEnabled);
+        binding.chipPromptSampleTx.setEnabled(chipsEnabled);
+        binding.chipPrompt503020.setEnabled(chipsEnabled);
+        binding.chipPromptEmergency.setEnabled(chipsEnabled);
+        binding.chipPromptSaving.setEnabled(chipsEnabled);
     }
 
     private void showReplyError(String message) {
         setReplyLoading(false);
         if (binding != null) {
-            Snackbar.make(binding.getRoot(), message, Snackbar.LENGTH_LONG).show();
+            Snackbar snackbar = Snackbar.make(binding.getRoot(), message, Snackbar.LENGTH_LONG);
+            if (lastDispatchedPrompt != null && !lastDispatchedPrompt.trim().isEmpty()) {
+                snackbar.setAction(R.string.action_retry, v -> retryLastPrompt());
+            }
+            snackbar.show();
         }
     }
 
@@ -242,10 +268,15 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
     }
 
     @Override
-    public void onActionClick(ChatMessage.ChatAction action) {
-        if (action == null) return;
+    public void onActionClick(ChatMessage message) {
+        ChatMessage.ChatAction action = message.action;
+        if (action == null || action.saved) return;
 
-        if (action.type == ChatMessage.ActionType.CREATE_TRANSACTION) {
+        if (action.draft != null) {
+            reviewingMessageId = message.id;
+            reviewLauncher.launch(AiDrafts.reviewIntent(this, action.draft));
+        } else if (action.type == ChatMessage.ActionType.CREATE_TRANSACTION) {
+            // Card saved by an older app version (no draft): open the form with what it carried.
             Intent intent = new Intent(this, TransactionFormActivity.class);
             if (action.amount > 0) {
                 intent.putExtra(TransactionFormActivity.EXTRA_AMOUNT, action.amount);
@@ -261,7 +292,7 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
         } else if (action.type == ChatMessage.ActionType.VIEW_BUDGET) {
             startActivity(new Intent(this, BudgetListActivity.class));
         } else if (action.type == ChatMessage.ActionType.VIEW_ANALYTICS) {
-            startActivity(new Intent(this, AnalyticsActivity.class));
+            startActivity(new Intent(this, FinancialReportActivity.class));
         }
     }
 
@@ -274,7 +305,6 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
 
     @Override
     protected void onDestroy() {
-        pendingPrompt = null;
         if (activeReply != null) {
             activeReply.cancel();
             activeReply = null;

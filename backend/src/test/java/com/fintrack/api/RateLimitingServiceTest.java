@@ -30,6 +30,18 @@ class RateLimitingServiceTest {
                     assertThat(ex.getStatus().value()).isEqualTo(429);
                 });
     }
+    @Test void overloadRejectsWithGivenErrorCodeAndSharesSemantics() {
+        when(redis.execute(any(RedisScript.class), anyList(), anyString(), anyString(), eq("consume"))).thenReturn(0L);
+        assertThatThrownBy(() -> limiter.checkAndRecord("ai-voice", "user", 30, Duration.ofMinutes(10), ErrorCode.AI_RATE_LIMITED))
+                .isInstanceOfSatisfying(AppException.class, ex -> {
+                    assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.AI_RATE_LIMITED);
+                    assertThat(ex.getStatus().value()).isEqualTo(429);
+                });
+        redisDown(); // in-memory fallback also uses the given code
+        limiter.checkAndRecord("ai-receipt", "user", 1, Duration.ofMinutes(1), ErrorCode.AI_RATE_LIMITED);
+        assertThatThrownBy(() -> limiter.checkAndRecord("ai-receipt", "user", 1, Duration.ofMinutes(1), ErrorCode.AI_RATE_LIMITED))
+                .isInstanceOfSatisfying(AppException.class, ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.AI_RATE_LIMITED));
+    }
     @Test void missingRedisResultFallsBackToMemoryWithSameLimit() {
         // Unstubbed mock returns null, which is treated as a Redis failure.
         for (int i = 0; i < 3; i++) limiter.checkAndRecord("refresh", "ip", 3, Duration.ofMinutes(1));

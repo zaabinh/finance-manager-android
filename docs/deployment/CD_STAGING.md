@@ -1,32 +1,38 @@
-# Continuous deployment — staging backend
+# Continuous deployment — staging backend, AI and Web Admin
+
+> For a fresh Vultr bootstrap and the complete operating sequence, use
+> [VULTR_STAGING_GUIDE.md](VULTR_STAGING_GUIDE.md). This file retains the original CD design and historical setup values.
 
 This branch prepares CD code. Pushing it does not install the script, configure secrets, merge to `develop`,
 or deploy the server. An admin must complete the setup below before the first deployment.
 
-Every push to `develop` that touches `backend/**`, `deploy/staging/**` or `.github/workflows/deploy-staging.yml`
+Every push to `develop` that touches `backend/**`, `ai-service/**`, `web-admin/**`, `deploy/staging/**` or `.github/workflows/deploy-staging.yml`
 runs [deploy-staging.yml](../../.github/workflows/deploy-staging.yml). Android-only changes do not deploy:
 
-1. **test**: Bash syntax and deployment regression tests, then `mvnw test` on the merged commit
+1. **test**: Bash syntax and deployment regression tests, `mvnw test`, AI pytest with the mock provider, dataset validation and Web Admin npm lint/build on the merged commit
    (Backend CI only runs on pull requests).
-2. **image**: builds `backend/Dockerfile`, pushes `ghcr.io/zaabinh/finance-manager-backend:<sha>` with label
-   `org.opencontainers.image.revision=<sha>`. Both use the full 40-character commit SHA.
-3. **deploy** (GitHub environment `staging`): SSH as `deploy` and run `sudo /usr/local/sbin/dong-deploy-staging <sha>`, then check
+2. **image**: builds backend, ai-service and web-admin in a matrix, publishes their `ghcr.io/zaabinh/finance-manager-<service>:<sha>` images
+   with `org.opencontainers.image.revision=<sha>`, using the same full 40-character commit SHA.
+3. **deploy** (GitHub environment `staging`): SSH as `deploy`, run `sudo -n /usr/local/sbin/dong-deploy-staging ai-service <sha>`
+   followed by `backend <sha>` and `web-admin <sha>` through the same sudo command, then check
    public readiness through Cloudflare.
 
 [deploy.sh](../../deploy/staging/deploy.sh) uses the existing `/srv/dong/compose.yaml`, not the local development
-Compose files. It requires exactly one canonical `BACKEND_TAG=<tag>` line in `.env`, a valid Docker tag and the
+Compose files. It accepts `[backend|ai-service|web-admin] <sha>` (one SHA defaults to backend). It requires exactly one canonical
+`BACKEND_TAG=<tag>`, `AI_SERVICE_TAG=<tag>` or `WEB_ADMIN_TAG=<tag>` line for the selected service in `.env`, a valid Docker tag and the
 previous image available locally. Legacy local tags are supported as automatic rollback targets. It pulls the
 new full-SHA image, verifies its revision label before editing `.env`, and retags it as
-`finance-manager-backend:${BACKEND_TAG}`. It recreates **only** `backend` and polls readiness from the existing
+`finance-manager-<service>:<tag>`. It recreates **only** the selected service and polls its health/readiness from the existing
 `caddy` container with a 180-second sleep budget; request execution time adds to that budget.
 
 Failures before switching leave the tag untouched. Failures after switching, including Compose startup and
-internal readiness failures, attempt to restore the previous tag, recreate the backend and check readiness again.
-The workflow still fails after rollback; rollback can itself fail and require manual intervention. The later
+internal health/readiness failures, attempt to restore the previous tag, recreate that service and check health again.
+The workflow still fails after rollback; rollback can itself fail and require manual intervention.
+Rollback is per service: a healthy new AI remains running if the later backend deployment rolls back, so internal API compatibility is required. The later
 public check is outside this transaction: failure fails the workflow but leaves the internally ready version
 running. Investigate DNS/proxy/connectivity and use manual rollback if needed.
 
-Every run is logged to `/srv/dong/releases/deploy.log`. This single-backend replacement can interrupt requests;
+Every run is logged to `/srv/dong/releases/deploy.log`. Replacing a service can interrupt requests;
 it does not provide zero downtime. The script does not change Compose, Caddy, PostgreSQL or Redis configuration.
 Flyway runs on backend startup: image rollback does **not** undo schema changes. Back up the database before new
 migrations and keep them compatible with the previous application image.
@@ -84,13 +90,13 @@ restriction to any Compose include, `env_file`, secret/config file and its paren
 `compose.yaml`. Existing `releases` contents must also be root-owned and protected. Remove the old
 `/srv/dong/deploy.sh` sudoers rule if present; the account must have no other sudo access.
 
-`deploy.sh` accepts exactly one 40-character lowercase hex SHA. Re-install it the same way whenever the file changes;
+`deploy.sh` accepts a service allowlist (`backend`, `ai-service`) and a 40-character lowercase hex SHA; the legacy one-SHA command remains valid for backend. Re-install it the same way whenever the file changes;
 the workflow does not update privileged server files. Before enabling CD, verify the current tag's local image
-exists with `sudo docker image inspect finance-manager-backend:<current-tag>` and keep it available for rollback.
+exists for both services (`sudo docker image inspect finance-manager-backend:<current-tag>` and `finance-manager-ai-service:<current-ai-tag>`) and keep them available for rollback. Bootstrap the two-service Compose layout before enabling CD.
 
 ### 3. Let the server pull the image
 
-After the first successful **image** job, GitHub creates the package `finance-manager-backend` as **private**.
+After the first successful **image** jobs, GitHub creates the packages `finance-manager-backend` and `finance-manager-ai-service` as **private** by default.
 Either deliberately make the package public, or log in once as root with a read-only token that has access to it:
 
 ```bash
@@ -124,7 +130,7 @@ neither is configured by this branch.
 ## Operating
 
 - Log: `sudo tail -n 50 /srv/dong/releases/deploy.log`.
-- Manual image rollback: `sudo /usr/local/sbin/dong-deploy-staging <previous-full-sha>`. The image must still exist
+- Manual image rollback: `sudo /usr/local/sbin/dong-deploy-staging <backend|ai-service> <previous-full-sha>`. The image must still exist
   in GHCR; confirm schema compatibility first. A pre-CD legacy tag is only an automatic rollback target.
 - An internal deployment failure attempts rollback; check the log to confirm whether the previous version is ready.
 - A failed public check does not automatically roll back.

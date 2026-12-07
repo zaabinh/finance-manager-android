@@ -1,5 +1,7 @@
 # Notifications rollout
 
+> Start with the consolidated [Vultr staging guide](VULTR_STAGING_GUIDE.md); its step 14 places this rollout after Core/Auth verification.
+
 Apply V11 through Flyway after V1–V10; never edit historical migrations. Inbox/settings
 APIs can be reviewed with producers and email disabled (both default false):
 

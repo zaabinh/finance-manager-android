@@ -7,5 +7,5 @@
             <corners android:radius="@dimen/radius_full" />
         </shape>
     </item>
-    <item android:drawable="@android:color/transparent" />
+    <item android:drawable="@color/transparent_color" />
 </selector>

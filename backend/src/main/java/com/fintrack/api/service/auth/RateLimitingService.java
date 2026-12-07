@@ -59,13 +59,13 @@ public class RateLimitingService {
     }
 
     public void checkLoginAllowed(String identifier, ClientMetadata client) {
-        execute(loginKey(identifier, client), 5, Duration.ofMinutes(15), "check");
-        execute(key("login-ip", client.ipAddress()), 50, Duration.ofMinutes(15), "check");
+        execute(loginKey(identifier, client), 5, Duration.ofMinutes(15), "check", ErrorCode.AUTH_RATE_LIMITED);
+        execute(key("login-ip", client.ipAddress()), 50, Duration.ofMinutes(15), "check", ErrorCode.AUTH_RATE_LIMITED);
     }
 
     public void recordLoginFailure(String identifier, ClientMetadata client) {
-        execute(loginKey(identifier, client), 5, Duration.ofMinutes(15), "bump");
-        execute(key("login-ip", client.ipAddress()), 50, Duration.ofMinutes(15), "bump");
+        execute(loginKey(identifier, client), 5, Duration.ofMinutes(15), "bump", ErrorCode.AUTH_RATE_LIMITED);
+        execute(key("login-ip", client.ipAddress()), 50, Duration.ofMinutes(15), "bump", ErrorCode.AUTH_RATE_LIMITED);
     }
 
     public void clearLoginFailures(String identifier, ClientMetadata client) {
@@ -80,10 +80,15 @@ public class RateLimitingService {
     }
 
     public void checkAndRecord(String scope, String identifier, int limit, Duration duration) {
-        execute(key(scope, identifier), limit, duration, "consume");
+        checkAndRecord(scope, identifier, limit, duration, ErrorCode.AUTH_RATE_LIMITED);
     }
 
-    private void execute(String key, int limit, Duration duration, String mode) {
+    /** Same as {@link #checkAndRecord(String, String, int, Duration)} but rejects with {@code limitedCode} (e.g. AI quotas). */
+    public void checkAndRecord(String scope, String identifier, int limit, Duration duration, ErrorCode limitedCode) {
+        execute(key(scope, identifier), limit, duration, "consume", limitedCode);
+    }
+
+    private void execute(String key, int limit, Duration duration, String mode, ErrorCode limitedCode) {
         if (limit < 1 || duration.toMillis() < 1) throw new IllegalArgumentException("Invalid rate limit");
         Long result = null;
         try {
@@ -99,7 +104,7 @@ public class RateLimitingService {
         if (degraded.get() && (result == null || result != 0L))
             result = executeInMemory(key, limit, duration, mode) ? 1L : 0L;
         if (result == 0L) throw new AppException(HttpStatus.TOO_MANY_REQUESTS,
-                ErrorCode.AUTH_RATE_LIMITED, "Too many requests; try again later");
+                limitedCode, "Too many requests; try again later");
     }
 
     /** Same fixed-window semantics as the Lua script, scoped to this JVM. */

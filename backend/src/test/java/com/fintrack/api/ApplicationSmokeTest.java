@@ -57,6 +57,9 @@ class ApplicationSmokeTest {
         mockMvc.perform(get("/api/v1/notifications/unread-count")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/v2/users/me/notification-settings")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/actuator/health/not-a-probe")).andExpect(status().isUnauthorized());
+        for (String ai : java.util.List.of("/api/v1/ai/voice/extract", "/api/v1/ai/receipts/extract", "/api/v1/ai/chat/messages"))
+            mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(ai))
+                    .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.errorCode").value("UNAUTHORIZED"));
     }
 
     @Test

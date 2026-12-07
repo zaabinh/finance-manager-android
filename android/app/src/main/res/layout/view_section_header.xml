@@ -27,7 +27,7 @@
         android:background="?attr/selectableItemBackground"
         android:gravity="center_vertical"
         android:textAppearance="@style/TextAppearance.App.Label"
-        android:textColor="@color/color_primary"
+        android:textColor="@color/color_brand_fg"
         android:visibility="gone"
         tools:text="Đổi tháng" />
 </LinearLayout>

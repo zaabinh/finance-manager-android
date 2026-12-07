@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_app_canvas"
@@ -24,11 +25,12 @@
             <!-- Title -->
             <TextView
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/touch_target_min"
                 android:gravity="center_vertical"
                 android:text="@string/settings_title"
                 android:textColor="@color/text_primary"
-                android:textSize="22sp"
+                android:textSize="@dimen/text_size_title_page"
                 android:textStyle="bold" />
 
             <!-- Profile Card -->
@@ -48,13 +50,13 @@
                 <!-- Avatar Circle -->
                 <TextView
                     android:id="@+id/tvAvatarInitials"
-                    android:layout_width="52dp"
-                    android:layout_height="52dp"
+                    android:layout_width="@dimen/input_min_height"
+                    android:layout_height="@dimen/input_min_height"
                     android:background="@drawable/bg_avatar"
                     android:gravity="center"
-                    android:text="@string/sample_user_initials"
-                    android:textColor="@color/color_primary"
-                    android:textSize="18sp"
+                    tools:text="MA"
+                    android:textColor="@color/color_brand_fg"
+                    android:textSize="@dimen/text_size_avatar"
                     android:textStyle="bold" />
 
                 <!-- User Info -->
@@ -69,7 +71,8 @@
                         android:id="@+id/tvProfileName"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/sample_user_name"
+                        android:text="@string/greeting_default"
+                        tools:text="Nguyễn Minh Anh"
                         android:textColor="@color/text_primary"
                         android:textSize="@dimen/text_size_body_primary"
                         android:textStyle="bold" />
@@ -78,20 +81,21 @@
                         android:id="@+id/tvProfileEmail"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="@string/sample_user_email"
+                        android:layout_marginTop="@dimen/spacing_2"
+                        tools:text="minh.anh@example.com"
                         android:textColor="@color/text_secondary"
                         android:textSize="@dimen/text_size_caption" />
                 </LinearLayout>
 
                 <ImageButton
                     android:id="@+id/btnEditProfile"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
+                    android:layout_width="@dimen/touch_target_min"
+                    android:layout_height="@dimen/touch_target_min"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/setting_edit_profile"
+                    android:padding="@dimen/spacing_12"
                     android:src="@drawable/ic_edit_gray"
-                    app:tint="@color/color_primary" />
+                    app:tint="@color/color_brand_fg" />
             </LinearLayout>
 
             <!-- Section 1: General Settings -->
@@ -102,7 +106,7 @@
                 android:layout_marginBottom="@dimen/spacing_8"
                 android:text="@string/section_general_settings"
                 android:textColor="@color/text_secondary"
-                android:textSize="11sp"
+                android:textSize="@dimen/text_size_caption"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -115,7 +119,7 @@
                 <TextView
                     android:id="@+id/rowNotification"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="@dimen/touch_target_min"
                     android:clickable="true"
                     android:drawablePadding="@dimen/spacing_12"
                     android:focusable="true"
@@ -128,6 +132,48 @@
                     android:textStyle="bold"
                     app:drawableEndCompat="@drawable/ic_chevron_right"
                     app:drawableStartCompat="@drawable/ic_notification" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/divider_height"
+                    android:background="@color/divider_light" />
+
+                <!-- Theme Mode (System / Light / Dark) -->
+                <LinearLayout
+                    android:id="@+id/rowTheme"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target_min"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="@dimen/spacing_16"
+                    android:paddingVertical="@dimen/spacing_8">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:drawablePadding="@dimen/spacing_12"
+                        android:gravity="center_vertical"
+                        android:text="@string/theme_setting_title"
+                        android:textColor="@color/text_primary"
+                        android:textSize="@dimen/text_size_body_primary"
+                        android:textStyle="bold"
+                        app:drawableStartCompat="@drawable/ic_sparkles" />
+
+                    <TextView
+                        android:id="@+id/tvThemeValue"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:drawablePadding="@dimen/spacing_4"
+                        android:gravity="center_vertical"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="@dimen/text_size_body_secondary"
+                        app:drawableEndCompat="@drawable/ic_chevron_right"
+                        tools:text="@string/theme_mode_system" />
+                </LinearLayout>
             </LinearLayout>
 
             <!-- Section 2: Management Group -->
@@ -138,7 +184,7 @@
                 android:layout_marginBottom="@dimen/spacing_8"
                 android:text="@string/section_data_management"
                 android:textColor="@color/text_secondary"
-                android:textSize="11sp"
+                android:textSize="@dimen/text_size_caption"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -151,7 +197,7 @@
                 <TextView
                     android:id="@+id/rowWallets"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="@dimen/touch_target_min"
                     android:clickable="true"
                     android:drawablePadding="@dimen/spacing_12"
                     android:focusable="true"
@@ -167,14 +213,14 @@
 
                 <View
                     android:layout_width="match_parent"
-                    android:layout_height="1dp"
+                    android:layout_height="@dimen/divider_height"
                     android:background="@color/divider_light" />
 
                 <!-- Manage Categories -->
                 <TextView
                     android:id="@+id/rowCategories"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="@dimen/touch_target_min"
                     android:clickable="true"
                     android:drawablePadding="@dimen/spacing_12"
                     android:focusable="true"
@@ -197,7 +243,7 @@
                 android:layout_marginBottom="@dimen/spacing_8"
                 android:text="@string/section_account_security"
                 android:textColor="@color/text_secondary"
-                android:textSize="11sp"
+                android:textSize="@dimen/text_size_caption"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -210,7 +256,7 @@
                 <TextView
                     android:id="@+id/rowSecurity"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="@dimen/touch_target_min"
                     android:clickable="true"
                     android:drawablePadding="@dimen/spacing_12"
                     android:focusable="true"
@@ -226,14 +272,14 @@
 
                 <View
                     android:layout_width="match_parent"
-                    android:layout_height="1dp"
+                    android:layout_height="@dimen/divider_height"
                     android:background="@color/divider_light" />
 
                 <!-- About App & Info -->
                 <LinearLayout
                     android:id="@+id/rowAboutApp"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="@dimen/touch_target_min"
                     android:clickable="true"
                     android:focusable="true"
                     android:foreground="?attr/selectableItemBackground"

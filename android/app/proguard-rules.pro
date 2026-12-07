@@ -27,6 +27,6 @@
 -dontwarn okio.**
 -dontwarn javax.annotation.**
 
-# ML Kit & CameraX
--dontwarn com.google.mlkit.**
+# CameraX
 -dontwarn androidx.camera.**
+-keep class androidx.camera.** { *; }

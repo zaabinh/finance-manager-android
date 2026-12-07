@@ -229,4 +229,18 @@ public class SessionStoreTest {
         assertFalse(restarted.current().loggedIn);
         assertFalse(storage.saved.loggedIn);
     }
+
+    @Test
+    public void clear_reportsTheEndedAccountOnce_andStaleClearsReportNothing() {
+        java.util.List<String> cleared = new java.util.ArrayList<>();
+        SessionStore notifying = new SessionStore(new FakeSessionStorage(), cleared::add);
+        SessionSnapshot session = notifying.login("a1", "r1", true, true);
+        notifying.updateProfile(session, "user-1", "u@example.com", "U");
+        SessionSnapshot profiled = notifying.current();
+
+        assertTrue(notifying.clear(profiled));
+        assertFalse(notifying.clear(profiled)); // already ended: no second wipe
+
+        assertEquals(java.util.List.of("user-1"), cleared);
+    }
 }

@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/camera_canvas"
+    android:fitsSystemWindows="true">
+
+    <!-- CameraX Live Preview View -->
+    <androidx.camera.view.PreviewView
+        android:id="@+id/viewFinder"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Tap-to-Focus Indicator -->
+    <View
+        android:id="@+id/viewFocusIndicator"
+        android:layout_width="@dimen/ocr_focus_size"
+        android:layout_height="@dimen/ocr_focus_size"
+        android:background="@drawable/bg_focus_indicator"
+        android:visibility="gone"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Dark Scrim Dimmer Outside Viewfinder -->
+    <View
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@color/camera_scrim"
+        app:layout_constraintBottom_toTopOf="@id/frameReceiptTarget"
+        app:layout_constraintEnd_toStartOf="@id/bottomControls"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <View
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@color/camera_scrim"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/bottomControls"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/frameReceiptTarget" />
+
+    <!-- Header Toolbar Overlay -->
+    <RelativeLayout
+        android:id="@+id/rlHeader"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="@dimen/spacing_16"
+        android:paddingTop="@dimen/spacing_8"
+        android:paddingBottom="@dimen/spacing_8"
+        app:layout_constraintEnd_toStartOf="@id/bottomControls"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageView
+            android:id="@+id/btnBack"
+            android:layout_width="@dimen/touch_target_min"
+            android:layout_height="@dimen/touch_target_min"
+            android:layout_alignParentStart="true"
+            android:layout_centerVertical="true"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/action_back_desc"
+            android:padding="@dimen/spacing_12"
+            android:src="@drawable/ic_arrow_back"
+            app:tint="@color/white" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_centerVertical="true"
+            android:layout_marginHorizontal="@dimen/spacing_8"
+            android:layout_toStartOf="@id/btnFlash"
+            android:layout_toEndOf="@id/btnBack"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:text="@string/ocr_camera_title"
+            android:textColor="@color/white"
+            android:textSize="@dimen/text_size_title_section"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:id="@+id/btnFlash"
+            android:layout_width="@dimen/touch_target_min"
+            android:layout_height="@dimen/touch_target_min"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/ocr_flash_toggle_desc"
+            android:padding="@dimen/spacing_12"
+            android:src="@drawable/ic_flash_off"
+            app:tint="@color/white" />
+    </RelativeLayout>
+
+    <!-- Camera Target Receipt Frame Overlay (Viewfinder) -->
+    <FrameLayout
+        android:id="@+id/frameReceiptTarget"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginHorizontal="@dimen/spacing_24"
+        android:layout_marginTop="@dimen/spacing_4"
+        android:layout_marginBottom="@dimen/spacing_16"
+        android:background="@drawable/bg_ocr_viewfinder"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/bottomControls"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/rlHeader">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="@dimen/spacing_12"
+            android:background="@drawable/bg_badge_neutral"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingHorizontal="@dimen/spacing_12"
+            android:paddingVertical="6dp">
+
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginEnd="6dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_receipt"
+                app:tint="@color/color_brand_fg" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/ocr_camera_align_hint"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_size_label" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Permission Denied State -->
+    <LinearLayout
+        android:id="@+id/layoutPermissionDenied"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/spacing_32"
+        android:background="@drawable/bg_currency_box"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="@dimen/spacing_16"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/bottomControls"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/rlHeader">
+
+        <ImageView
+            android:layout_width="@dimen/spacing_48"
+            android:layout_height="@dimen/spacing_48"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_camera"
+            app:tint="@color/status_warning" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_8"
+            android:gravity="center"
+            android:text="@string/ocr_camera_permission_needed"
+            android:textAppearance="@style/TextAppearance.App.BodyPrimary" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnRequestPermission"
+            style="@style/Widget.App.Button.Primary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_12"
+            android:text="@string/btn_continue" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPermissionPickGallery"
+            style="@style/Widget.App.Button.Outline"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_8"
+            android:text="@string/receipt_import_library" />
+    </LinearLayout>
+
+    <!-- Right Side Controls in Landscape (Shutter, Gallery) -->
+    <LinearLayout
+        android:id="@+id/bottomControls"
+        android:layout_width="112dp"
+        android:layout_height="0dp"
+        android:background="@color/scrim_modal"
+        android:gravity="center"
+        android:orientation="vertical"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageView
+            android:id="@+id/btnGalleryPick"
+            android:layout_width="@dimen/touch_target_min"
+            android:layout_height="@dimen/touch_target_min"
+            android:layout_marginBottom="@dimen/spacing_24"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/receipt_import_library"
+            android:padding="@dimen/spacing_12"
+            android:src="@drawable/ic_image"
+            app:tint="@color/white" />
+
+        <FrameLayout
+            android:id="@+id/btnShutterCapture"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:background="@drawable/bg_fab_circle"
+            android:clickable="true"
+            android:contentDescription="@string/receipt_import_camera"
+            android:elevation="6dp"
+            android:focusable="true">
+
+            <ImageView
+                android:id="@+id/ivShutterIcon"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_camera"
+                app:tint="@color/white" />
+
+            <ProgressBar
+                android:id="@+id/progressBarCapture"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_gravity="center"
+                android:indeterminate="true"
+                android:indeterminateTint="@color/white"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <View
+            android:layout_width="@dimen/touch_target_min"
+            android:layout_height="@dimen/touch_target_min"
+            android:layout_marginTop="@dimen/spacing_24" />
+
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -5,8 +5,10 @@ import android.content.Context;
 import androidx.annotation.Nullable;
 
 import com.example.fintrack.BuildConfig;
-import com.example.fintrack.app.analytics.provider.AnalyticsDataProvider;
-import com.example.fintrack.app.analytics.provider.AnalyticsProvider;
+import com.example.fintrack.app.ai.data.AiRepository;
+import com.example.fintrack.app.ai.remote.AiApiService;
+import com.example.fintrack.app.analytics.remote.AnalyticsApiService;
+import com.example.fintrack.app.analytics.repository.AnalyticsRepository;
 import com.example.fintrack.app.auth.remote.AuthApiService;
 import com.example.fintrack.app.auth.repository.AuthRepository;
 import com.example.fintrack.app.budget.remote.BudgetApiService;
@@ -59,11 +61,12 @@ public class AppContainer {
     private AuthRepository authRepository;
     private UserRepository userRepository;
     private DashboardRepository dashboardRepository;
+    private AnalyticsRepository analyticsRepository;
     private NotificationRepository notificationRepository;
     private SessionSnapshot financeOrigin;
     private FinanceRepository financeRepository;
-    private AnalyticsProvider analyticsProvider;
     private NotificationProvider notificationProvider;
+    private AiRepository aiRepository;
 
     public AppContainer(Context appContext) {
         this(appContext, AppExecutors.create());
@@ -81,7 +84,8 @@ public class AppContainer {
 
     /** Encrypted session storage is opened on the first read or write, not at process start. */
     public synchronized SessionStore sessionStore() {
-        if (sessionStore == null) sessionStore = new SessionStore(new EncryptedSessionStorage(appContext));
+        if (sessionStore == null) sessionStore = new SessionStore(new EncryptedSessionStorage(appContext),
+                userId -> new com.example.fintrack.app.chatbot.data.ChatbotRepository(appContext, userId).deleteHistory());
         return sessionStore;
     }
 
@@ -100,6 +104,22 @@ public class AppContainer {
         if (dashboardRepository == null)
             dashboardRepository = new DashboardRepository(retrofit().create(DashboardApiService.class), executors.main());
         return dashboardRepository;
+    }
+
+    public synchronized AnalyticsRepository analyticsRepository() {
+        if (analyticsRepository == null) {
+
+            analyticsRepository = BuildConfig.USE_MOCK
+                    ? new AnalyticsRepository(
+                    sessionStore(),
+                    this::financeRepository,
+                    executors)
+                    : new AnalyticsRepository(
+                    retrofit().create(AnalyticsApiService.class),
+                    executors.main());
+        }
+
+        return analyticsRepository;
     }
 
     public synchronized NotificationRepository notificationRepository() {
@@ -124,11 +144,17 @@ public class AppContainer {
         return financeRepository;
     }
 
-    /** Demo figures in the mock flavor; null ("not connected") elsewhere, where nothing fabricated may be shown. */
-    @Nullable
-    public synchronized AnalyticsProvider analyticsProvider() {
-        if (BuildConfig.USE_MOCK && analyticsProvider == null) analyticsProvider = new AnalyticsDataProvider();
-        return analyticsProvider;
+    /**
+     * AI calls get a longer read timeout than the server's (voice/chat 20 s, receipt 40 s), so the app never gives up
+     * while the backend is still answering. Same interceptors and token refresh as every other request.
+     */
+    public synchronized AiRepository aiRepository() {
+        if (aiRepository == null) {
+            OkHttpClient client = okHttpClient().newBuilder().readTimeout(50, TimeUnit.SECONDS).writeTimeout(50, TimeUnit.SECONDS).build();
+            Retrofit ai = newRetrofit(new SessionCallFactory(client::newCall, () -> sessionStore().current()));
+            aiRepository = new AiRepository(ai.create(AiApiService.class), executors.main());
+        }
+        return aiRepository;
     }
 
     /** Demo notifications of the signed-in account in the mock flavor; null ("not connected") elsewhere. */
