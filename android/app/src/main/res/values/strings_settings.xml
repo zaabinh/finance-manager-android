@@ -72,6 +72,7 @@
     <string name="security_deactivate_title">Xác nhận vô hiệu hóa tài khoản</string>
     <string name="security_deactivate_message">Tài khoản của bạn sẽ bị vô hiệu hóa. Nhập mật khẩu hiện tại để xác nhận:</string>
     <string name="security_deactivate_confirm">Xác nhận</string>
+    <string name="security_logout_confirm_message">Bạn có chắc chắn muốn đăng xuất khỏi thiết bị này?</string>
     <!-- Same order as SettingUserActivity.TIMEZONE_IDS. -->
     <string-array name="timezone_labels">
         <item>Hà Nội · GMT+07:00</item>

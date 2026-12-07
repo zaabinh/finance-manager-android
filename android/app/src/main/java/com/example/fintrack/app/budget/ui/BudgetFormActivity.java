@@ -67,13 +67,18 @@ public final class BudgetFormActivity extends FinanceActivity {
         binding.amountInputBudget.tvAmountLabel.setText(getString(R.string.budget_limit_label)); binding.amountInputBudget.tvAmountSign.setVisibility(View.GONE);
         binding.btnSaveBudget.setText(getString(editing ? R.string.btn_save_changes : R.string.btn_create_budget));
 
-        binding.fieldBudgetCategory.setOnClickListener(view -> BudgetUi.pickExpenseCategory(this, book, usedCategories(),
-                value -> {
-                    category = value;
-                    BudgetUi.hideShortfall(shortfallPanel);
-                    clearCategoryError();
-                    render();
-                }));
+        if (!editing) {
+            binding.fieldBudgetCategory.setOnClickListener(view -> BudgetUi.pickExpenseCategory(this, book, usedCategories(),
+                    value -> {
+                        category = value;
+                        BudgetUi.hideShortfall(shortfallPanel);
+                        clearCategoryError();
+                        render();
+                    }));
+        } else {
+            binding.fieldBudgetCategory.setClickable(false);
+            binding.fieldBudgetCategory.setAlpha(0.75f);
+        }
         // The month belongs to the parent monthly budget and is not editable here.
         binding.fieldBudgetPeriod.setClickable(false);
         binding.btnSaveBudget.setOnClickListener(view -> save());

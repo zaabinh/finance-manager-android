@@ -58,10 +58,15 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_badge_neutral"
-                    android:paddingHorizontal="10dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center"
+                    android:minHeight="@dimen/touch_target_min"
+                    android:paddingHorizontal="@dimen/spacing_12"
                     android:paddingVertical="@dimen/spacing_4"
                     android:textAppearance="@style/TextAppearance.App.Label"
-                    android:textColor="@color/text_secondary"
+                    android:textColor="@color/color_brand_fg"
                     tools:text="Tháng 12/2026" />
             </LinearLayout>
 

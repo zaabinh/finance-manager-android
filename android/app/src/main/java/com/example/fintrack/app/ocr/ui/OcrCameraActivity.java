@@ -176,8 +176,10 @@ public class OcrCameraActivity extends AppCompatActivity {
                 ProcessCameraProvider.getInstance(this);
 
         cameraProviderFuture.addListener(() -> {
+            if (isFinishing() || isDestroyed()) return;
             try {
                 ProcessCameraProvider cameraProvider = cameraProviderFuture.get();
+                if (isFinishing() || isDestroyed()) return;
 
                 Preview preview = new Preview.Builder().build();
                 preview.setSurfaceProvider(binding.viewFinder.getSurfaceProvider());

@@ -29,6 +29,7 @@ public final class DemoNotificationProvider implements NotificationProvider {
 
     private final Supplier<String> userId;
     private final ReadStore store;
+    private final java.util.Map<String, Set<String>> deletedByAccount = new java.util.HashMap<>();
 
     public DemoNotificationProvider(Supplier<String> userId, ReadStore store) {
         this.userId = userId;
@@ -39,22 +40,37 @@ public final class DemoNotificationProvider implements NotificationProvider {
     public List<NotificationItem> notifications() {
         String account = accountKey();
         Set<String> read = account == null ? Collections.emptySet() : store.readIds(account);
+        Set<String> deleted = account == null ? Collections.emptySet()
+                : deletedByAccount.getOrDefault(account, Collections.emptySet());
         List<NotificationItem> items = new ArrayList<>();
         java.util.Map<String, Object> budgetTarget = new java.util.HashMap<>();
         budgetTarget.put("screen", "BUDGET_DETAIL");
         java.util.Map<String, Object> reminderTarget = new java.util.HashMap<>();
         reminderTarget.put("screen", "TRANSACTION_CREATE");
 
-        items.add(new NotificationItem("n1", "BUDGET_EXCEEDED", "Vượt hạn mức Mua sắm",
-                "Chi tiêu danh mục Mua sắm đã vượt hạn mức tháng này.", "18:31", "+300.000 đ",
-                "Hôm nay", R.drawable.ic_receipt, read.contains("n1"), budgetTarget));
-        items.add(new NotificationItem("n2", "BUDGET_WARNING", "Hóa đơn & tiện ích đã dùng 88%",
-                "Ngân sách Hóa đơn & tiện ích sắp chạm hạn mức.", "07:31", null,
-                "Hôm nay", R.drawable.ic_receipt, read.contains("n2"), budgetTarget));
-        items.add(new NotificationItem("n3", "DAILY_REMINDER", "Nhắc ghi chi tiêu hôm nay",
-                "Đừng quên ghi lại các khoản thu chi hôm nay nhé!", "21:00", null,
-                "Hôm qua", R.drawable.ic_transactions, read.contains("n3"), reminderTarget));
+        if (!deleted.contains("n1")) {
+            items.add(new NotificationItem("n1", "BUDGET_EXCEEDED", "Vượt hạn mức Mua sắm",
+                    "Chi tiêu danh mục Mua sắm đã vượt hạn mức tháng này.", "18:31", "+300.000 đ",
+                    "Hôm nay", R.drawable.ic_receipt, read.contains("n1"), budgetTarget));
+        }
+        if (!deleted.contains("n2")) {
+            items.add(new NotificationItem("n2", "BUDGET_WARNING", "Hóa đơn & tiện ích đã dùng 88%",
+                    "Ngân sách Hóa đơn & tiện ích sắp chạm hạn mức.", "07:31", null,
+                    "Hôm nay", R.drawable.ic_receipt, read.contains("n2"), budgetTarget));
+        }
+        if (!deleted.contains("n3")) {
+            items.add(new NotificationItem("n3", "DAILY_REMINDER", "Nhắc ghi chi tiêu hôm nay",
+                    "Đừng quên ghi lại các khoản thu chi hôm nay nhé!", "21:00", null,
+                    "Hôm qua", R.drawable.ic_transactions, read.contains("n3"), reminderTarget));
+        }
         return items;
+    }
+
+    @Override
+    public void delete(String notificationId) {
+        String account = accountKey();
+        if (account == null || notificationId == null) return;
+        deletedByAccount.computeIfAbsent(account, k -> new HashSet<>()).add(notificationId);
     }
 
     @Override

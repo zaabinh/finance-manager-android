@@ -191,7 +191,8 @@ public final class FinanceUi {
         }
 
         View fabAdd = navScope.findViewById(R.id.fabAddTransaction);
-        if (fabAdd != null) {
+        if (fabAdd != null && fabAdd.getTag(R.id.fabAddTransaction) == null) {
+            fabAdd.setTag(R.id.fabAddTransaction, Boolean.TRUE);
             com.example.fintrack.app.component.FabSpeedDialHelper fabHelper = new com.example.fintrack.app.component.FabSpeedDialHelper(
                     activity.getWindow().getDecorView().getRootView(),
                     new com.example.fintrack.app.component.FabSpeedDialHelper.OnSpeedDialActionListener() {

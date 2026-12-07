@@ -26,6 +26,7 @@ import java.util.Collections;
 import java.util.List;
 
 public final class BudgetListFragment extends FinanceFragment {
+    private static final String STATE_TARGET_MONTH = "targetMonth";
     private ActivityBudgetListBinding binding;
     private BudgetAdapter categoryAdapter;
     private String targetMonth;
@@ -56,10 +57,22 @@ public final class BudgetListFragment extends FinanceFragment {
                 && requested.compareTo("0001-01") >= 0 && requested.compareTo("9998-12") <= 0) {
             targetMonth = requested;
         }
+        if (saved != null) {
+            targetMonth = saved.getString(STATE_TARGET_MONTH, targetMonth);
+        }
         categoryAdapter = new BudgetAdapter(null, null, null);
         binding.rvBudgets.setAdapter(categoryAdapter);
         binding.btnAddBudgetHeader.setOnClickListener(view -> add());
         binding.stateEmpty.btnStatePrimary.setOnClickListener(view -> add());
+        binding.tvMonthlySectionMonth.setOnClickListener(view -> {
+            String currentMonth = targetMonth != null ? targetMonth
+                    : book != null ? book.monthAt(System.currentTimeMillis())
+                    : com.example.fintrack.app.finance.domain.FinanceBook.month(System.currentTimeMillis());
+            FinanceUi.month((androidx.appcompat.app.AppCompatActivity) requireActivity(), currentMonth, chosen -> {
+                targetMonth = chosen;
+                render();
+            });
+        });
     }
 
     private void add() {
@@ -143,6 +156,12 @@ public final class BudgetListFragment extends FinanceFragment {
 
         FinanceUi.visible(binding.stateEmpty.getRoot(), isEmpty);
         FinanceUi.visible(binding.rvBudgets, !isEmpty);
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (targetMonth != null) outState.putString(STATE_TARGET_MONTH, targetMonth);
     }
 
     @Override

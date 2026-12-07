@@ -247,7 +247,8 @@ public final class TransactionListFragment extends FinanceFragment {
 
     private void pickCategoryFilter() {
         if (book == null) return;
-        TransactionType catType = type == TransactionType.INCOME ? TransactionType.INCOME : TransactionType.EXPENSE;
+        TransactionType catType = type == TransactionType.INCOME ? TransactionType.INCOME
+                : type == TransactionType.EXPENSE ? TransactionType.EXPENSE : null;
         List<PickerSheet.Option> categories = PickerSheet.categories(requireContext(), book.categories(), catType, false);
         if (categories.isEmpty()) return;
         PickerSheet.showInstant((androidx.appcompat.app.AppCompatActivity) requireActivity(), R.string.picker_category_title, categories, categoryFilter, 0, null, value -> {
@@ -289,6 +290,7 @@ public final class TransactionListFragment extends FinanceFragment {
     private void updateLoading() {
         if (binding == null) return;
         FinanceUi.visible(binding.stateLoadingList.getRoot(), history != null && history.initialLoading() && history.rows().isEmpty());
+        FinanceUi.visible(binding.pbLoadMore, history != null && history.pageLoading());
     }
 
     @Override

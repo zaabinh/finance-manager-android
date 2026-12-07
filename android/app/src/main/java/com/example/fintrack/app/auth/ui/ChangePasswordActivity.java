@@ -113,6 +113,7 @@ public class ChangePasswordActivity extends AppCompatActivity {
                     Toast.makeText(this, R.string.reset_password_success, Toast.LENGTH_SHORT).show();
 
                     // Chuyển về LoginActivity và xóa sạch lịch sử màn hình cũ
+                    setResult(RESULT_OK);
                     Intent intent = new Intent(ChangePasswordActivity.this, LoginActivity.class);
                     intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
                     startActivity(intent);

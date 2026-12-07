@@ -88,8 +88,7 @@ public class NotificationActivity extends AppCompatActivity {
     }
 
     private void setupRecyclerViews() {
-        NotificationAdapter.OnNotificationLongClickListener longClick =
-                viewModel != null || !BuildConfig.USE_MOCK ? this::confirmDelete : null;
+        NotificationAdapter.OnNotificationLongClickListener longClick = this::confirmDelete;
 
         todayAdapter = new NotificationAdapter(this::onItemClick, longClick);
         binding.rvTodayNotifs.setLayoutManager(new LinearLayoutManager(this));
@@ -239,12 +238,21 @@ public class NotificationActivity extends AppCompatActivity {
     }
 
     private void confirmDelete(NotificationItem item) {
-        if (viewModel == null || item == null) return;
+        if (item == null || (viewModel == null && provider == null)) return;
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.notification_delete_title)
                 .setMessage(R.string.notification_delete_message)
                 .setNegativeButton(R.string.btn_cancel, null)
-                .setPositiveButton(R.string.btn_delete, (d, w) -> viewModel.delete(item.getId()))
+                .setPositiveButton(R.string.btn_delete, (d, w) -> {
+                    if (provider != null) {
+                        provider.delete(item.getId());
+                        SystemNotificationHelper.cancelNotification(this, item.getId());
+                        loadMockNotifications();
+                        Toast.makeText(this, R.string.notification_deleted, Toast.LENGTH_SHORT).show();
+                    } else if (viewModel != null) {
+                        viewModel.delete(item.getId());
+                    }
+                })
                 .show();
     }
 

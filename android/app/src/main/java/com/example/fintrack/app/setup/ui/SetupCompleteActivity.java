@@ -8,6 +8,7 @@ import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.example.fintrack.R;
 import com.example.fintrack.databinding.ActivitySetupCompleteBinding;
 import com.example.fintrack.app.FintrackApplication;
 import com.example.fintrack.app.main.ui.MainActivity;
@@ -24,7 +25,7 @@ public class SetupCompleteActivity extends AppCompatActivity {
     private Button btnEnterApp;             // Nút bấm để vào ứng dụng chính
 
     // Dữ liệu mặc định (nếu không nhận được dữ liệu từ màn hình trước)
-    private String displayName = "Minh Anh";
+    private String displayName;
     private String reminderTime = "20:00";
     private UserViewModel userViewModel;    // Ghi trạng thái hoàn tất setup và tên hiển thị vào phiên làm việc
 
@@ -35,6 +36,7 @@ public class SetupCompleteActivity extends AppCompatActivity {
         setContentView(binding.getRoot()); // Gắn giao diện XML vào Activity
         com.example.fintrack.app.finance.ui.FinanceUi.insets(findViewById(android.R.id.content));
 
+        displayName = getString(R.string.setup_default_display_name);
         userViewModel = new ViewModelProvider(this, FintrackApplication.container(this).viewModelFactory()).get(UserViewModel.class);
 
         // Lấy dữ liệu (Tên và Giờ nhắc nhở) được truyền từ các màn hình thiết lập trước đó

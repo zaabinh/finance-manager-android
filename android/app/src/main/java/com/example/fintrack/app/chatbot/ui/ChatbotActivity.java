@@ -41,6 +41,7 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
     private ChatbotRepository repository;
     private AiChatBackend chatBackend;
     private ChatbotRepository.Cancelable activeReply;
+    private Snackbar activeErrorSnackbar;
     private static final String STATE_REVIEWING = "reviewingMessageId";
     private static final String STATE_CONVERSATION_ID = "conversationId";
     private static final String STATE_LAST_PROMPT = "lastDispatchedPrompt";
@@ -225,6 +226,10 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
 
     private void setReplyLoading(boolean loading) {
         isReplying = loading;
+        if (loading && activeErrorSnackbar != null) {
+            activeErrorSnackbar.dismiss();
+            activeErrorSnackbar = null;
+        }
         if (binding == null) return;
         binding.layoutTypingIndicator.setVisibility(loading ? View.VISIBLE : View.GONE);
         binding.btnSend.setEnabled(!loading);
@@ -243,10 +248,13 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
     private void showReplyError(String message) {
         setReplyLoading(false);
         if (binding != null) {
-            Snackbar snackbar = Snackbar.make(binding.getRoot(), message, Snackbar.LENGTH_LONG);
-            if (lastDispatchedPrompt != null && !lastDispatchedPrompt.trim().isEmpty()) {
+            boolean canRetry = lastDispatchedPrompt != null && !lastDispatchedPrompt.trim().isEmpty();
+            Snackbar snackbar = Snackbar.make(binding.getRoot(), message,
+                    canRetry ? Snackbar.LENGTH_INDEFINITE : Snackbar.LENGTH_LONG);
+            if (canRetry) {
                 snackbar.setAction(R.string.action_retry, v -> retryLastPrompt());
             }
+            activeErrorSnackbar = snackbar;
             snackbar.show();
         }
     }

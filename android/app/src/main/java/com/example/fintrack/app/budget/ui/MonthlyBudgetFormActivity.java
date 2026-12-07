@@ -164,10 +164,12 @@ public final class MonthlyBudgetFormActivity extends FinanceActivity {
                     break;
                 default:
                     showFormError(R.string.finance_amount_error);
-                    ItemMonthlyBudgetRowBinding rowBinding = ItemMonthlyBudgetRowBinding.bind(
-                            binding.containerBudgetRows.getChildAt(result.row));
-                    rowBinding.etRowLimit.setError(getString(R.string.finance_amount_error));
-                    rowBinding.etRowLimit.requestFocus();
+                    if (result.row >= 0 && result.row < binding.containerBudgetRows.getChildCount()) {
+                        ItemMonthlyBudgetRowBinding rowBinding = ItemMonthlyBudgetRowBinding.bind(
+                                binding.containerBudgetRows.getChildAt(result.row));
+                        rowBinding.etRowLimit.setError(getString(R.string.finance_amount_error));
+                        rowBinding.etRowLimit.requestFocus();
+                    }
             }
             return;
         }
