@@ -11,7 +11,11 @@ import NotificationSuccessModal from '../../components/notifications/Notificatio
 import { useNotificationMutations } from '../../hooks/useNotifications'
 import { getApiErrorMessage } from '../../utils/apiError'
 import type { AdminUser } from '../../types/user'
-import type { AdminNotification, NotificationTargetType } from '../../types/notification'
+import type {
+  AdminNotification,
+  NotificationTargetType,
+  NotificationRequest,
+} from '../../types/notification'
 
 const MAX_TITLE_LENGTH = 300
 const MAX_BODY_LENGTH = 500
@@ -26,6 +30,7 @@ export default function CreateNotificationPage() {
   const [error, setError] = useState('')
   const [sentNotification, setSentNotification] = useState<AdminNotification | null>(null)
   const submitting = useRef(false)
+  const idempotencyKeys = useRef(new Map<string, string>())
   const isSubmitting = sendNotification.isPending
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -48,12 +53,28 @@ export default function CreateNotificationPage() {
     setError('')
     submitting.current = true
     try {
-      const result = await sendNotification.mutateAsync({
-        title: title.trim(),
-        body: body.trim(),
-        targetType,
-        recipientIds: targetType === 'SPECIFIC' ? recipients.map((user) => user.id) : [],
-      })
+      const data: NotificationRequest = {
+  title: title.trim(),
+  body: body.trim(),
+  targetType,
+  recipientIds: targetType === 'SPECIFIC'
+    ? [...new Set(recipients.map((user) => user.id))].sort()
+    : [],
+}
+
+const fingerprint = JSON.stringify(data)
+
+let idempotencyKey = idempotencyKeys.current.get(fingerprint)
+
+if (!idempotencyKey) {
+  idempotencyKey = crypto.randomUUID()
+  idempotencyKeys.current.set(fingerprint, idempotencyKey)
+}
+
+const result = await sendNotification.mutateAsync({
+  data,
+  idempotencyKey,
+})
       setSentNotification(result)
     } catch (error) {
       setError(getApiErrorMessage(error))

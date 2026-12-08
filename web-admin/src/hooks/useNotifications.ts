@@ -40,10 +40,16 @@ export function useNotificationMutations() {
   })
 
   const sendNotification = useMutation({
-    mutationFn: (data: NotificationRequest) => notificationApi.sendNotification(data),
-    onSuccess: invalidateNotifications,
-    retry: false,
-  })
+  mutationFn: ({
+    data,
+    idempotencyKey,
+  }: {
+    data: NotificationRequest
+    idempotencyKey: string
+  }) => notificationApi.sendNotification(data, idempotencyKey),
+  onSuccess: invalidateNotifications,
+  retry: false,
+})
 
   const deleteNotification = useMutation({
     mutationFn: (id: string) => notificationApi.deleteNotification(id),

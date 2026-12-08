@@ -20,6 +20,10 @@ import org.springframework.stereotype.Repository;
 public class AdminNotificationRepository {
     private final NamedParameterJdbcTemplate jdbc;
     private final NotificationRepository notifications;
+    public record IdempotentNotification(
+        String requestHash,
+        AdminNotificationResponse response
+) {}
 
     public AdminNotificationRepository(NamedParameterJdbcTemplate jdbc, NotificationRepository notifications) {
         this.jdbc = jdbc;
@@ -100,19 +104,49 @@ public class AdminNotificationRepository {
         recipientIds.forEach(notifications::lockInbox);
     }
 
+    public void lockIdempotencyKey(UUID senderId, UUID idempotencyKey) {
+    jdbc.queryForObject("""
+        SELECT pg_advisory_xact_lock(
+            hashtextextended(:lockKey, 115)
+        )
+        """,
+        Map.of("lockKey", senderId + ":" + idempotencyKey),
+        Object.class);
+}
+
+public Optional<IdempotentNotification> findByIdempotencyKey(
+        UUID senderId, UUID idempotencyKey) {
+
+    String sql = "SELECT " + COLUMNS + """
+        , request_hash
+        FROM fintrack.admin_notifications
+        WHERE sender_id = :senderId
+          AND idempotency_key = :idempotencyKey
+        """;
+
+    return jdbc.query(sql, Map.of(
+            "senderId", senderId,
+            "idempotencyKey", idempotencyKey
+        ), (rs, rowNum) -> new IdempotentNotification(
+            rs.getString("request_hash"),
+            MAPPER.mapRow(rs, rowNum)
+        )).stream().findFirst();
+}
+
     public AdminNotificationResponse createNotification(UUID senderId, String title,
-            String body, String targetType, int recipientCount) {
+        String body, String targetType, int recipientCount,
+        UUID idempotencyKey, String requestHash) {
         String sql = """
             INSERT INTO fintrack.admin_notifications
-                (sender_id, title, body, target_type, recipient_count)
-            VALUES (:senderId, :title, :body, :targetType, :recipientCount)
+            (sender_id, title, body, target_type, recipient_count, idempotency_key, request_hash)
+            VALUES (:senderId, :title, :body, :targetType, :recipientCount, :idempotencyKey, :requestHash)
             RETURNING
             """ + COLUMNS;
 
         return jdbc.queryForObject(sql, Map.of(
             "senderId", senderId, "title", title, "body", body,
-            "targetType", targetType, "recipientCount", recipientCount
-        ), MAPPER);
+            "targetType", targetType, "recipientCount", recipientCount, "idempotencyKey", idempotencyKey, "requestHash", requestHash),
+            MAPPER);
     }
 
     public int insertRecipients(AdminNotificationResponse notification, List<UUID> recipientIds) {
