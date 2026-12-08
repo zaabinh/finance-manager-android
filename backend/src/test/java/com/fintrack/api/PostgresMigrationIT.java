@@ -142,7 +142,7 @@ class PostgresMigrationIT {
                     "wallets", "categories", "transactions", "transaction_entries", "budgets", "monthly_budgets",
                     "verification_challenges", "notification_settings", "notifications", "notification_outbox",
                     "budget_notification_state", "notification_finance_events", "daily_notification_schedule",
-                    "default_categories", "admin_notifications");
+                    "default_categories", "admin_notifications", "notification_devices", "notification_push_outbox");
                     try (var script = getClass().getResourceAsStream("/db/core-schema-smoke.sql")) {
                         assertThat(script).isNotNull();
                         statement.execute(new String(script.readAllBytes(), StandardCharsets.UTF_8));

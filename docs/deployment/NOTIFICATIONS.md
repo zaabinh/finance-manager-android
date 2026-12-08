@@ -9,9 +9,18 @@ APIs can be reviewed with producers and email disabled (both default false):
 NOTIFICATION_PRODUCERS_ENABLED=false
 NOTIFICATION_EMAIL_ENABLED=false
 NOTIFICATION_ACTION_ORIGIN=
+NOTIFICATION_PUSH_ENABLED=false
+NOTIFICATION_FCM_PROJECT_ID=
+NOTIFICATION_PUSH_DELAY_MS=5000   # staging: 2000-5000
+# staging latency only: APP_NOTIFICATIONS_POLL_DELAY_MS=5000 (producer poll, default 60000; passed through compose)
+GOOGLE_APPLICATION_CREDENTIALS=/run/finance-firebase/service-account.json
 ```
 
 Only set NOTIFICATION_ACTION_ORIGIN to an existing HTTPS origin owned by the deployment.
+FCM rollout is independent of producers/email: apply V15, then follow [Firebase push setup from no project](FIREBASE_PUSH.md)
+for Spark pricing, Android configuration, server credential mount and real-device checks. Keep push disabled until
+those are ready. Backend flags alone do not enable push in an older APK. Push is budget-only (BUDGET_WARNING/EXCEEDED), outbox rows expire after 1 hour. A local DB that already applied an earlier V15 draft needs a reset or `flyway repair`. Push rollback leaves V15/data intact;
+turn its flag off and recreate backend. A disabled worker leaves committed outbox rows durable, subject to expiry.
 It must serve authenticated landing/App Link routes `/app/transactions/new`,
 `/app/budgets/{id}`, `/app/settings/notifications`. Do not use placeholders in production.
 GET links must not auto-login or change data. Existing MAIL_FROM, RESEND_API_KEY and

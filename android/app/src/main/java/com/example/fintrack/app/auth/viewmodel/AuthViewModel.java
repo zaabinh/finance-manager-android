@@ -53,7 +53,15 @@ public class AuthViewModel extends ViewModel {
     // Phiên vừa tạo bởi lần đăng nhập đang chờ tải hồ sơ; null khi không có.
     private SessionSnapshot loginSession;
 
+    private final java.util.function.Consumer<SessionSnapshot> pushUnbind;
+
     public AuthViewModel(AuthRepository authRepository, UserRepository userRepository, SessionStore sessionStore) {
+        this(authRepository, userRepository, sessionStore, ignored -> { });
+    }
+
+    public AuthViewModel(AuthRepository authRepository, UserRepository userRepository, SessionStore sessionStore,
+                         java.util.function.Consumer<SessionSnapshot> pushUnbind) {
+        this.pushUnbind = pushUnbind;
         this.authRepository = authRepository;
         this.userRepository = userRepository;
         this.sessionStore = sessionStore;
@@ -232,6 +240,7 @@ public class AuthViewModel extends ViewModel {
      */
     public void logout() {
         SessionSnapshot origin = sessionStore.current();
+        try { pushUnbind.accept(origin); } catch (RuntimeException ignored) { } // must never delay logout
         authRepository.logout(origin.refreshToken, result -> {
             if (!sessionStore.isCurrent(origin)) return;
             sessionStore.clear(origin);

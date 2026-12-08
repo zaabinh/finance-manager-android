@@ -17,6 +17,16 @@ public class FintrackApplication extends Application {
         super.onCreate();
         ThemePreference.applySaved(this);
         container = new AppContainer(this);
+        container.pushNotifications().start();
+        registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
+            @Override public void onActivityResumed(android.app.Activity activity) { container.pushNotifications().refreshRegistration(); }
+            @Override public void onActivityCreated(android.app.Activity activity, android.os.Bundle state) { }
+            @Override public void onActivityStarted(android.app.Activity activity) { }
+            @Override public void onActivityPaused(android.app.Activity activity) { }
+            @Override public void onActivityStopped(android.app.Activity activity) { }
+            @Override public void onActivitySaveInstanceState(android.app.Activity activity, android.os.Bundle state) { }
+            @Override public void onActivityDestroyed(android.app.Activity activity) { }
+        });
     }
 
     public AppContainer container() {

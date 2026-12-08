@@ -243,4 +243,31 @@ public class SessionStoreTest {
 
         assertEquals(java.util.List.of("user-1"), cleared);
     }
+
+    @Test public void observersSeePersistedGenerationAndDoNotWipeHistoryOnNewLogin() {
+        java.util.List<String> cleared = new java.util.ArrayList<>();
+        java.util.List<Long> generations = new java.util.ArrayList<>();
+        FakeSessionStorage disk = new FakeSessionStorage();
+        SessionStore notifying = new SessionStore(disk, cleared::add);
+        notifying.addListener(snapshot -> {
+            assertSame(snapshot, disk.saved);
+            assertSame(snapshot, notifying.current());
+            generations.add(snapshot.generation);
+        });
+        SessionSnapshot first = notifying.login("a", "r", true, true);
+        notifying.updateProfile(first, "user", null, "U");
+        SessionSnapshot next = notifying.login("a2", "r2", true, true);
+        assertTrue(cleared.isEmpty());
+        assertEquals(java.util.List.of(first.generation, first.generation, next.generation), generations);
+    }
+
+    @Test public void failingObserverDoesNotFailPersistedLoginOrPreventOtherObservers() {
+        int[] observed = {0};
+        store.addListener(snapshot -> { throw new IllegalStateException("observer unavailable"); });
+        store.addListener(snapshot -> observed[0]++);
+        SessionSnapshot login = store.login("a", "r", true, true);
+        assertTrue(store.isCurrent(login));
+        assertSame(login, storage.saved);
+        assertEquals(1, observed[0]);
+    }
 }

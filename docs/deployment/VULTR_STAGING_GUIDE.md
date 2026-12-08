@@ -211,6 +211,7 @@ Source hiện đã có `AiController`, gateway và FastAPI runtime; các trạng
 install -d -o root -g root -m 755 /srv/dong
 install -d -o root -g root -m 700 /srv/dong/releases /srv/dong/backups
 install -d -o root -g 10001 -m 750 /srv/dong/secrets
+install -d -o root -g 10001 -m 750 /srv/dong/firebase-secrets
 cd /srv/dong
 ```
 
@@ -263,6 +264,10 @@ LLM_TIMEOUT_SECONDS=15
 NOTIFICATION_PRODUCERS_ENABLED=false
 NOTIFICATION_EMAIL_ENABLED=false
 NOTIFICATION_ACTION_ORIGIN=
+NOTIFICATION_PUSH_ENABLED=false
+NOTIFICATION_FCM_PROJECT_ID=
+NOTIFICATION_PUSH_DELAY_MS=5000
+GOOGLE_APPLICATION_CREDENTIALS=/run/finance-firebase/service-account.json
 ```
 
 Phải thay ba SHA, DB password, internal token, Resend key và sender trước khi chạy. Token nội bộ phải là secret ngẫu nhiên thật, tối thiểu 32 byte;
@@ -273,10 +278,11 @@ Staging yêu cầu JWT pair cố định và cấu hình email auth thật. Tắ
 
 ## 7. Tạo Compose thống nhất
 
-**VPS — root**: tạo `/srv/dong/compose.yaml` với nội dung sau. Không merge Compose development vào đây.
+**VPS — root**: tạo `/srv/dong/compose.yaml` với nội dung sau. Không merge Compose development vào đây. File mẫu đầy đủ: [`deploy/staging/compose.yaml`](../../deploy/staging/compose.yaml); copy cả file vào `/srv/dong/compose.yaml` để các đường dẫn tương đối trỏ đúng thư mục runtime.
 
 ```yaml
 name: dong-staging
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -285,66 +291,80 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:15432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: [CMD-SHELL, 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
       timeout: 5s
       retries: 20
+
   redis:
     image: redis:7.4-alpine
     restart: unless-stopped
-    command: [redis-server, --appendonly, 'yes', --maxmemory, 128mb, --maxmemory-policy, noeviction]
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
     volumes:
       - redis_data:/data
     healthcheck:
-      test: [CMD, redis-cli, ping]
+      test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 20
+
   backend:
     image: finance-manager-backend:${BACKEND_TAG:?Set BACKEND_TAG}
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: staging
-      SERVER_PORT: '8080'
+      SERVER_PORT: "8080"
       DB_HOST: postgres
-      DB_PORT: '5432'
-      DB_NAME: ${POSTGRES_DB:?}
-      DB_USERNAME: ${POSTGRES_USER:?}
-      DB_PASSWORD: ${POSTGRES_PASSWORD:?}
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:?Set POSTGRES_DB}
+      DB_USERNAME: ${POSTGRES_USER:?Set POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       REDIS_HOST: redis
-      REDIS_PORT: '6379'
-      AUTH_RATE_LIMIT_KEY_PREFIX: 'fintrack:staging:auth:rate-limit:'
-      AUTH_JWT_ISSUER: ${AUTH_JWT_ISSUER:?}
+      REDIS_PORT: "6379"
+      AUTH_RATE_LIMIT_KEY_PREFIX: "fintrack:staging:auth:rate-limit:"
+      AUTH_JWT_ISSUER: ${AUTH_JWT_ISSUER:?Set AUTH_JWT_ISSUER}
       AUTH_JWT_PRIVATE_KEY: file:/run/finance-jwt/jwt-private.pem
       AUTH_JWT_PUBLIC_KEY: file:/run/finance-jwt/jwt-public.pem
-      AUTH_REFRESH_COOKIE: 'false'
-      RESEND_API_KEY: ${RESEND_API_KEY:?}
-      MAIL_FROM: ${MAIL_FROM:?}
-      MAIL_LOGO_URL: https://api-staging-dongfinance.zaabinh.id.vn/email/logo.png
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      AUTH_REFRESH_COOKIE: "false"
+      RESEND_API_KEY: ${RESEND_API_KEY:?Set RESEND_API_KEY}
+      MAIL_FROM: ${MAIL_FROM:?Set MAIL_FROM}
+      MAIL_LOGO_URL: ${MAIL_LOGO_URL:-https://api-staging-dongfinance.zaabinh.id.vn/email/logo.png}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://admin-staging-dongfinance.zaabinh.id.vn}
       NOTIFICATION_PRODUCERS_ENABLED: ${NOTIFICATION_PRODUCERS_ENABLED:-false}
       NOTIFICATION_EMAIL_ENABLED: ${NOTIFICATION_EMAIL_ENABLED:-false}
       NOTIFICATION_ACTION_ORIGIN: ${NOTIFICATION_ACTION_ORIGIN:-}
+      NOTIFICATION_PUSH_ENABLED: ${NOTIFICATION_PUSH_ENABLED:-false}
+      NOTIFICATION_FCM_PROJECT_ID: ${NOTIFICATION_FCM_PROJECT_ID:-}
+      NOTIFICATION_PUSH_DELAY_MS: ${NOTIFICATION_PUSH_DELAY_MS:-5000}
+      APP_NOTIFICATIONS_POLL_DELAY_MS: ${APP_NOTIFICATIONS_POLL_DELAY_MS:-60000}
+      GOOGLE_APPLICATION_CREDENTIALS: /run/finance-firebase/service-account.json
       AI_ENABLED: ${AI_ENABLED:-true}
       AI_SERVICE_URL: http://ai-service:8000
       AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:?Set shared AI_INTERNAL_TOKEN}
     volumes:
-      - ./secrets:/run/finance-jwt:ro
+      - type: bind
+        source: ./secrets
+        target: /run/finance-jwt
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./firebase-secrets
+        target: /run/finance-firebase
+        read_only: true
+        bind:
+          create_host_path: false
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-  caddy:
-    image: caddy:2-alpine
-    restart: unless-stopped
-    ports:
-      - '127.0.0.1:18080:80'
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+
   ai-service:
     image: finance-manager-ai-service:${AI_SERVICE_TAG:?Set AI_SERVICE_TAG}
     restart: unless-stopped
@@ -355,17 +375,33 @@ services:
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-15}
       AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:?Set shared AI_INTERNAL_TOKEN}
-    expose: ['8000']
+    expose:
+      - "8000"
+
   web-admin:
     image: finance-manager-web-admin:${WEB_ADMIN_TAG:?Set WEB_ADMIN_TAG}
     restart: unless-stopped
     ports:
-      - '127.0.0.1:18081:80'
+      - "127.0.0.1:18081:80"
     healthcheck:
-      test: [CMD-SHELL, 'wget -q -T 3 -O- http://127.0.0.1/health || exit 1']
+      test: ["CMD-SHELL", "wget -q -T 3 -O- http://127.0.0.1/health || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 6
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:18080:80"
+    volumes:
+      - type: bind
+        source: ./Caddyfile
+        target: /etc/caddy/Caddyfile
+        read_only: true
+        bind:
+          create_host_path: false
+
 volumes:
   postgres_data:
   redis_data:
@@ -720,7 +756,9 @@ Không public `/internal/v1/*` hoặc port 8000; không thêm provider key vào 
 
 ## 14. Notification rollout
 
-Giữ `NOTIFICATION_PRODUCERS_ENABLED=false`, `NOTIFICATION_EMAIL_ENABLED=false` trong lần dựng Core. Migration V11 vẫn chạy; cờ không bỏ qua migration/OTP auth.
+Giữ `NOTIFICATION_PRODUCERS_ENABLED=false`, `NOTIFICATION_EMAIL_ENABLED=false`, `NOTIFICATION_PUSH_ENABLED=false` trong lần dựng Core. Migration V11 và V15 vẫn chạy; cờ không bỏ qua migration/OTP auth. Thư mục `/srv/dong/firebase-secrets` ở bước 6 phải tồn tại ngay cả khi chưa có credential; để trống thư mục khi push đang tắt. Không tạo file JSON giả. Khi nâng cấp bản Compose cũ, chạy lại `install -d -o root -g 10001 -m 750 /srv/dong/firebase-secrets` trước khi recreate backend.
+
+Để nhận thông báo Android khi app chạy nền, làm theo [Firebase/FCM staging từ đầu](FIREBASE_PUSH.md): tạo project Spark miễn phí, cài APK staging có cấu hình Firebase, đăng ký thiết bị và mount service-account read-only. Chỉ bật cờ backend sau khi hoàn thành các bước đó; APK cũ không nhận push chỉ bằng việc đổi `.env`. Dữ liệu tài chính và nội dung inbox vẫn ở Vultr; FCM chuyển metadata định tuyến và Android hiện nội dung chung.
 
 Chỉ bật producers bằng tài khoản test sau khi inbox/settings/ownership hoạt động. Chỉ bật email khi có sender hợp lệ, consent và HTTPS origin thật phục vụ các route authenticated `/app/transactions/new`, `/app/budgets/{id}`, `/app/settings/notifications`; đặt `NOTIFICATION_ACTION_ORIGIN` đúng origin đó. Không điền domain chưa có web routes chỉ vì API đã lên.
 

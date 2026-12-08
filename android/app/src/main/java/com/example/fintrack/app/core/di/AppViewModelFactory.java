@@ -35,7 +35,8 @@ public final class AppViewModelFactory implements ViewModelProvider.Factory {
     @SuppressWarnings("unchecked")
     public <T extends ViewModel> T create(@NonNull Class<T> modelClass) {
         if (modelClass == AuthViewModel.class)
-            return (T) new AuthViewModel(container.authRepository(), container.userRepository(), container.sessionStore());
+            return (T) new AuthViewModel(container.authRepository(), container.userRepository(), container.sessionStore(),
+                    origin -> container.pushNotifications().unbind(origin));
         if (modelClass == UserViewModel.class) return (T) new UserViewModel(container.userRepository(), container.sessionStore());
         if (modelClass == DashboardViewModel.class)
             return (T) new DashboardViewModel(container.dashboardRepository(), container.sessionStore());

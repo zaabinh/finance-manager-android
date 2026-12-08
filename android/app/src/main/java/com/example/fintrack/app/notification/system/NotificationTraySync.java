@@ -22,6 +22,11 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.TimeZone;
 import java.util.function.Predicate;
+import java.util.function.BooleanSupplier;
+import com.example.fintrack.R;
+import com.example.fintrack.app.FintrackApplication;
+import com.example.fintrack.app.core.session.SessionStore;
+import com.example.fintrack.app.notification.push.PushReceiver;
 
 /**
  * Surfaces newly arrived unread server notifications to the Android system tray once per account,
@@ -50,16 +55,44 @@ public final class NotificationTraySync {
         if (context == null || items == null || items.isEmpty()) return;
         if (!SystemNotificationHelper.canPostNotifications(context)) return;
 
-        syncUnreadWithStore(
+        SessionStore sessions = FintrackApplication.container(context).sessionStore();
+        synchronized (sessions) {
+            if (!sessions.current().loggedIn || !java.util.Objects.equals(userId, sessions.current().userId)) return;
+            syncUnreadWithStore(
                 context,
                 userId,
                 items,
                 timeZoneId,
                 preferences(context),
                 localDate -> DailyReminderScheduler.wasLocalReminderPostedForDate(context, userId, localDate));
+        }
     }
 
-    static void syncUnreadWithStore(
+    /** Shared lock and seen store make push delivery and inbox refresh one notification, in either order. */
+    public static synchronized boolean postPush(Context context, PushReceiver.Message message) {
+        boolean exceeded = "BUDGET_EXCEEDED".equals(message.type);
+        return postOnce(message.userId, message.notificationId, preferences(context),
+                () -> SystemNotificationHelper.showNotification(context, message.notificationId, message.type,
+                        context.getString(R.string.notif_push_budget_title),
+                        context.getString(exceeded ? R.string.notif_push_budget_exceeded_body : R.string.notif_push_budget_warning_body),
+                        null, true));
+    }
+
+    static synchronized boolean postOnce(String userId, String notificationId, SeenStore store, BooleanSupplier post) {
+        String key = accountKey(userId);
+        if (key == null || notificationId == null || store.seenIds(key).contains(notificationId) || !post.getAsBoolean()) return false;
+        markSeen(userId, notificationId, store);
+        return true;
+    }
+
+    private static void markSeen(String userId, String notificationId, SeenStore store) {
+        String key = accountKey(userId);
+        LinkedHashSet<String> ids = new LinkedHashSet<>(store.seenIds(key));
+        ids.add(notificationId);
+        store.saveSeenIds(key, trimToMax(ids, MAX_SEEN_IDS));
+    }
+
+    static synchronized void syncUnreadWithStore(
             Context context,
             String userId,
             List<NotificationDto> items,
@@ -68,13 +101,20 @@ public final class NotificationTraySync {
         syncUnreadWithStore(context, userId, items, timeZoneId, store, null);
     }
 
-    static void syncUnreadWithStore(
+    static synchronized void syncUnreadWithStore(
             Context context,
             String userId,
             List<NotificationDto> items,
             String timeZoneId,
             SeenStore store,
             Predicate<String> localReminderPostedForDate) {
+        syncUnreadWithStore(context, userId, items, timeZoneId, store, localReminderPostedForDate,
+                dto -> context == null || SystemNotificationHelper.showNotification(context, dto.notificationId,
+                        dto.type, dto.title, dto.body, dto.target));
+    }
+
+    static synchronized void syncUnreadWithStore(Context context, String userId, List<NotificationDto> items,
+            String timeZoneId, SeenStore store, Predicate<String> localReminderPostedForDate, Predicate<NotificationDto> post) {
         if (items == null || items.isEmpty() || store == null) return;
         String key = accountKey(userId);
         if (key == null) return;
@@ -120,18 +160,9 @@ public final class NotificationTraySync {
             }
 
             // Chỉ đánh dấu seen khi thực sự hiển thị; các thông báo vượt quá MAX_BURST giữ nguyên để hiển thị sau.
-            if (posted < MAX_BURST) {
-                if (context != null) {
-                    if (isDailyReminder && reminderLocalDate != null) {
-                        DailyReminderScheduler.markServerReminderSynced(context, userId, reminderLocalDate, true);
-                    }
-                    SystemNotificationHelper.showNotification(
-                            context,
-                            dto.notificationId,
-                            dto.type,
-                            dto.title,
-                            dto.body,
-                            dto.target);
+            if (posted < MAX_BURST && post.test(dto)) {
+                if (context != null && isDailyReminder && reminderLocalDate != null) {
+                    DailyReminderScheduler.markServerReminderSynced(context, userId, reminderLocalDate, true);
                 }
                 seen.add(dto.notificationId);
                 changed = true;

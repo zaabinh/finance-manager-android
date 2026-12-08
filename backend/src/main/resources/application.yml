@@ -66,6 +66,9 @@ app:
   notifications:
     producers-enabled: ${NOTIFICATION_PRODUCERS_ENABLED:false}
     email-enabled: ${NOTIFICATION_EMAIL_ENABLED:false}
+    push-enabled: ${NOTIFICATION_PUSH_ENABLED:false}
+    push-delay-ms: ${NOTIFICATION_PUSH_DELAY_MS:5000}
+    fcm-project-id: ${NOTIFICATION_FCM_PROJECT_ID:}
     action-origin: ${NOTIFICATION_ACTION_ORIGIN:}
   auth:
     issuer: ${AUTH_JWT_ISSUER:fintrack-api}

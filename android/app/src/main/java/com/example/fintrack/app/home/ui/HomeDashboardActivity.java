@@ -107,6 +107,11 @@ public class HomeDashboardActivity extends AppCompatActivity {
                     NotificationTraySync.syncUnread(this, origin.userId, state.items, tz);
                 }
             });
+            FintrackApplication.container(this).pushNotifications().changes().observe(this, pushedSession -> {
+                if (pushedSession != null && pushedSession.generation == origin.generation && sessionStore.isCurrent(origin)) {
+                    notificationModel.fetchUnreadCount();
+                }
+            });
         }
 
         setupObservers();

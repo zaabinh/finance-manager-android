@@ -1,24 +1,9 @@
-# Audit và prompt Postman — dong-finance
+# Đồng bộ Postman — dong-finance
 
-Audit source ngày 04/12/2026; chưa gọi localhost hoặc staging để kiểm chứng deployment.
-
-Lưu ý sau cập nhật contract: `CONTRACT.md` đã sửa trạng thái Finance và bổ sung môi trường;
-`AI_CONTRACT.md` đã bổ sung các đề xuất làm rõ §2–§3 và danh sách điều kiện frozen §7.
-Các phát hiện bên dưới phản ánh lần audit trước cập nhật. Prompt này vẫn giữ AI ở trạng thái DRAFT;
-chưa dùng các đề xuất mới chưa duyệt làm assertion cứng.
-
-## Kết quả audit
-
-- `CONTRACT.md` là tài liệu tổng quan, phải đọc cùng `AUTHENTICATION_IMPLEMENTATION.md`, `FINANCE_CRUD_CONTRACT.md` và `../development/user_profile_settings_backend_guide.md` mới có đủ route/payload.
-- Phần Availability/current finance của `CONTRACT.md` đã lỗi thời: source có Wallet/Category/Budget/MonthlyBudget/Transaction controllers; contract finance hiện nhận TRANSFER. Có source không đồng nghĩa đã deploy hoặc đã đạt nghiệm thu.
-- `AI_CONTRACT.md` vẫn là DRAFT, chưa frozen; không tìm thấy mapping public `/api/v1/ai` trong backend Java hiện tại. Chỉ tạo request theo đề xuất, không khẳng định chúng đang chạy.
-- Draft AI dùng `type`, Transaction API dùng `transactionType`; không POST nguyên draft vào transactions. Phải bỏ hints/missingFields/uncertainFields/source/currency và tạo clientRequestId sau bước xác nhận.
-- AI còn thiếu quy tắc required fields theo type; schema đầy đủ của OPEN_SCREEN; giới hạn/validation pendingDraft và hints; chính sách receipt UNPAID/UNKNOWN có được tạo draft; UUID conversationId không hợp lệ trả mã nào; 6 MB là decimal hay binary và 25 MP tính chính xác thế nào. Không tự biến các điểm này thành assertion cứng.
-- `TransactionDraft` nói mọi trường không chắc chắn để null nhưng lại định nghĩa uncertainFields là trường có giá trị độ tin thấp: cần thống nhất khi frozen.
-- Receipt có ngày YYYY-MM-DD, draft cần Instant: chưa chốt giờ khi chỉ có ngày. Không tự gán 00:00 hoặc thời điểm hiện tại.
-- Internal API chỉ mô tả body khái quát, không phải schema public hoàn chỉnh; không đưa shared secret hoặc route nội bộ vào flow mobile/public.
-- Gradle dev/mock: `http://10.0.2.2:8080/` là host alias của Android Emulator. Postman desktop gọi cùng backend trên máy qua `http://localhost:8080`. Staging: `https://api-staging-dongfinance.zaabinh.id.vn`.
-- Source còn có Dashboard, Notifications, Notification Settings v2 và First Setup ngoài phạm vi hai contract được yêu cầu; prompt này không suy diễn payload của chúng.
+Cập nhật 07/12/2026 theo develop `965032cd293d6e431f08a8cb6ce336efda439eff`.
+AI v1 đã chốt và có public gateway/runtime. Các ghi chú AI chưa triển khai/DRAFT của bản 04/12 đã được thay thế.
+Nguồn: CONTRACT.md, AI_CONTRACT.md, FINANCE_CRUD_CONTRACT.md, NOTIFICATIONS.md và controller/DTO hiện tại.
+Cấu hình collection không đồng nghĩa đã kiểm chứng provider, email hoặc deployment thật.
 
 ## Prompt để copy vào Postman AI Agent
 
@@ -47,6 +32,13 @@ WALLET_ID, DESTINATION_WALLET_ID, CATEGORY_ID, INCOME_CATEGORY_ID,
 MONTHLY_BUDGET_ID, BUDGET_ID, TRANSACTION_ID,
 MONTH = 2026-12, CONVERSATION_ID, CLIENT_REQUEST_ID, OCCURRED_AT,
 PENDING_DRAFT_JSON = null.
+Bổ sung riêng từng environment: NOTIFICATION_ID, NOTIFICATION_SNAPSHOT_AT, ADMIN_NOTIFICATION_ID,
+NOTIFICATION_RECIPIENT_USER_ID, ADMIN_USERNAME_OR_EMAIL, ADMIN_PASSWORD, ADMIN_ACCESS_TOKEN, ADMIN_REFRESH_TOKEN.
+Nếu cập nhật transport push của nhánh này, thêm riêng PUSH_INSTALLATION_ID, PUSH_BINDING_ID, FCM_DEVICE_TOKEN
+ban đầu trống; FCM_DEVICE_TOKEN là secret. Không thay token/binding do APK đang dùng để thử thủ công.
+Các biến mới để trống; password/token đánh dấu secret. Chỉ thêm biến thiếu, không ghi đè giá trị hiện có.
+Collection Bearer ACCESS_TOKEN là phiên USER; request Admin override ADMIN_ACCESS_TOKEN.
+Admin Login/Refresh/Logout chỉ ghi/xóa ADMIN_* token, không ghi đè ACCESS_TOKEN/REFRESH_TOKEN/USER_ID.
 Credential, OTP, token và ID ban đầu để trống; USERNAME/EMAIL cũng để trống để tôi điền tài khoản test. Đánh dấu biến nhạy cảm nếu hỗ trợ. Không nhúng secret thật vào examples/scripts hoặc console.
 
 Collection auth = Bearer {{ACCESS_TOKEN}}; business requests inherit auth.
@@ -171,54 +163,60 @@ Chỉ ở request Create mới: pre-request tạo UUID mới cho CLIENT_REQUEST_
 EXPENSE/INCOME bắt buộc category đúng loại và destinationWalletId absent/null; TRANSFER bắt buộc 2 ví khác nhau, categoryId null. note <=2000, payee <=160.
 Không mutation nào được làm âm ví -> 409 WALLET_INSUFFICIENT_FUNDS. Không tự retry mutation.
 
-12. Folder 08 - AI (DRAFT - Not Verified)
-Toàn bộ endpoint AI dưới đây là đề xuất chưa frozen, chưa có public controller được tìm thấy trong source; không báo đã triển khai. Bearer; success DTO trực tiếp. Tạo request cấu hình sẵn, không gọi thử.
-Thêm header tùy chọn X-Request-Id là UUID; không assert server echo response header vì contract chỉ nói echo trong log.
+12. Folder 08 - AI
+AI v1 đã chốt, ba endpoint public đã triển khai. Bỏ nhãn DRAFT/Not Implemented và metadata cũ;
+không gắn nhãn đã kiểm chứng live nếu chưa gửi request. Bearer USER, success DTO trực tiếp.
+Header X-Request-Id tùy chọn, không assert response echo. Không gửi context/userId/timeZone/referenceTime.
 
 A. POST {{BASE-URL}}/api/v1/ai/voice/extract
-Content-Type application/json:
-{"transcript":"hôm qua uống cà phê 45 nghìn bằng tiền mặt","alternatives":["hôm qua uống cà phê bốn mươi lăm nghìn bằng tiền mặt"]}
-transcript 1–500 ký tự sau trim; alternatives optional <=3 phần tử, mỗi phần tử <=500.
-200: {"draft":<TransactionDraft hoặc null>,"warnings":[],"model":"provider/model-id","promptVersion":"voice-v1"}
-Thêm request Non Transaction: {"transcript":"Xin chào","alternatives":[]}; theo draft contract 200, draft null, warnings chứa NOT_A_TRANSACTION.
+JSON {"transcript":"hôm qua uống cà phê 45 nghìn bằng tiền mặt","alternatives":[]}
+transcript 1..500 code points sau trim, alternatives <=3, chuỗi không blank <=500.
+200 {"draft":<TransactionDraft|null>,"warnings":[],"model":"provider/model-id","promptVersion":"voice-v2"}.
+Voice Non Transaction dùng {"transcript":"thời tiết hôm nay thế nào?","alternatives":[]}:
+expected 200, draft=null, warnings chứa NOT_A_TRANSACTION. Fixture này dùng được với mock hiện tại.
 
 B. POST {{BASE-URL}}/api/v1/ai/receipts/extract
-form-data duy nhất key image, type File; để người dùng chọn ảnh local, không giả đường dẫn hoặc gửi base64. File JPEG/PNG/WebP kiểm tra magic bytes, <=6 MB, <=25 MP. Không tự đặt multipart Content-Type.
-200 DTO:
-{"receipt":{"documentType":"RECEIPT","paymentStatus":"PAID","merchant":"Bách Hóa Xanh","subtotalMinor":210000,"discountMinor":10000,"taxMinor":null,"totalMinor":200000,"paidMinor":200000,"currency":"VND","transactionDate":"2026-12-01","paymentMethod":"CASH","evidence":{"totalMinor":"TỔNG CỘNG 200.000"}},"draft":<TransactionDraft hoặc null>,"warnings":[],"model":"provider/model-id","promptVersion":"receipt-v1"}
-documentType RECEIPT|INVOICE|TRANSFER_SLIP|OTHER|UNREADABLE.
-paymentStatus PAID|UNPAID|UNKNOWN, không mặc định PAID.
-paymentMethod CASH|CARD|TRANSFER|EWALLET|UNKNOWN.
-evidence optional, mỗi chuỗi <=120 ký tự.
-draft chỉ có khi documentType RECEIPT/TRANSFER_SLIP và totalMinor hợp lệ; điều kiện này không cam kết mọi trường hợp đều có draft.
-Warnings có thể NOT_A_RECEIPT,UNREADABLE,UNPAID_DOCUMENT,UNSUPPORTED_CURRENCY,AMOUNT_INCONSISTENT,MULTIPLE_TOTALS.
-Không suy diễn chính sách draft cho UNPAID/UNKNOWN hoặc giờ UTC từ receipt chỉ có ngày.
+Multipart duy nhất image kiểu File; chọn local JPEG/PNG/WebP. Không đặt Content-Type multipart bằng tay.
+Giới hạn image <=6291456 byte và width*height<=25000000; tổng multipart <=7340032 byte.
+200 {"receipt":{documentType,paymentStatus,merchant,subtotalMinor,discountMinor,taxMinor,totalMinor,
+paidMinor,currency,transactionDate,paymentMethod,evidence},"draft":<TransactionDraft|null>,"warnings":[],
+"model":"provider/model-id","promptVersion":"receipt-v2"}.
+documentType=RECEIPT|INVOICE|TRANSFER_SLIP|OTHER|UNREADABLE, paymentStatus=PAID|UNPAID|UNKNOWN.
+INVOICE/UNPAID không tạo draft. UNKNOWN có thể tạo draft để review. Draft amountMinor=totalMinor.
+Không tự suy TRANSFER_SLIP thành chuyển giữa hai ví của user. Thêm manual fixture Receipt Unpaid.
 
 C. POST {{BASE-URL}}/api/v1/ai/chat/messages
-JSON {"message":"Tháng này tôi chi bao nhiêu?","conversationId":null,"pendingDraft":null}
-message 1–1000 ký tự; conversationId UUID optional. Server stateless, không lưu history.
-200 example:
-{"conversationId":"338c58d4-f834-4b5e-8b8d-cd24f706e407","answer":"Câu trả lời minh họa","facts":[{"tool":"get_monthly_summary","month":"2026-12"}],"action":null,"draft":null,"model":"provider/model-id","promptVersion":"chat-v1"}
-Lưu conversationId khi response hợp lệ. Thêm Follow-up request:
-{"message":"Đổi số tiền thành 50000 đồng","conversationId":"{{CONVERSATION_ID}}","pendingDraft":{{PENDING_DRAFT_JSON}}}
-Nếu response.draft là object, lưu JSON.stringify(draft) vào PENDING_DRAFT_JSON; nếu không có draft thì đặt lại null để không giữ draft cũ. Không chèn draft trong dấu ngoặc kép.
-action null|REVIEW_DRAFT|OPEN_SCREEN; REVIEW_DRAFT yêu cầu draft khác null. OPEN_SCREEN chưa có schema đích điều hướng: ghi TODO, không bịa screenId/route.
-facts chỉ mô tả tool đã gọi, không assert số liệu tài chính hoặc câu trả lời cố định. Hỏi ngoài phạm vi/dữ liệu người khác -> 200 với câu từ chối.
+JSON {"message":"Tháng này tôi chi bao nhiêu?","conversationId":null,"pendingDraft":null}.
+message 1..1000 code points sau trim. UUID conversationId optional; sai định dạng ->400 VALIDATION_ERROR.
+200 {"conversationId":"11111111-1111-4111-8111-111111111111","answer":"Minh họa","facts":[],
+"action":null,"draft":null,"model":"provider/model-id","promptVersion":"chat-v2"}.
+action chỉ null hoặc REVIEW_DRAFT; OPEN_SCREEN chưa phát. REVIEW_DRAFT phải có draft, action=null thì draft=null.
+Core stateless, không lưu history. Lưu CONVERSATION_ID khi response hợp lệ; PENDING_DRAFT_JSON là JSON nháp
+hoặc chuỗi null. Không assert tiền/answer cố định từ model. facts chỉ mô tả các tool đã dùng.
+Thêm Chat Propose Transaction với message="Hôm qua ăn trưa 45k", Chat Wallet Balance, Chat Budget Status,
+Chat Refuse Prompt Disclosure (action=null, draft=null, facts=[]).
+Chat Follow-up - Review Guidance giữ conversationId từ lượt trước, gửi message="Đổi số tiền thành 50000 đồng"
+và pendingDraft={{PENDING_DRAFT_JSON}}. Core hiện bỏ qua pendingDraft; kỳ vọng hướng dẫn Xem & sửa,
+không kỳ vọng sửa số tiền qua chat. Không assert câu hướng dẫn nguyên văn.
 
-TransactionDraft example (dùng cho response examples, không dùng nguyên làm Transaction POST):
-{"type":"EXPENSE","amountMinor":45000,"currency":"VND","note":"Cà phê","payee":"Highlands","occurredAt":"2026-12-02T03:00:00Z","walletId":null,"destinationWalletId":null,"categoryId":null,"hints":{"wallet":"tiền mặt","destinationWallet":null,"category":"đồ uống"},"missingFields":["walletId","categoryId"],"uncertainFields":["occurredAt"],"source":"VOICE"}
-type EXPENSE|INCOME|TRANSFER|null; amountMinor integer 1..999999999999 hoặc null; currency VND|null; IDs UUID|null; source VOICE|RECEIPT|CHAT. Wallet/category ID do Core resolve từ active resources của user. Client không gửi timezone/referenceTime/userId/context cho AI public APIs.
-AI không ghi giao dịch. Không tự động chain AI draft -> POST transactions. User phải review; mapping type -> transactionType, chỉ giữ field Transaction cho phép và tạo clientRequestId mới sau xác nhận.
+TransactionDraft có type,amountMinor,currency,note,payee,occurredAt,walletId,destinationWalletId,categoryId,
+hints={wallet,destinationWallet,category,date},missingFields,uncertainFields,source.
+amountMinor là integer VND 1..999999999999 hoặc null. Mọi draft public có occurredAt do Core ghép ngày
+được nói hoặc hôm nay với giờ/phút hiện tại theo timezone user; không để ví/danh mục mặc định ngầm.
+Ví/danh mục chưa resolve ->null và missingFields. source=VOICE|RECEIPT|CHAT. Arrays không lặp phần tử.
+Prompt hiện tại voice-v2/receipt-v2/chat-v2; model mock/... chỉ là fixture. Provider thật cần runtime
+LLM_PROVIDER=openai_compat cùng key/base URL/model hợp lệ; không đặt các secret đó vào Postman.
+Không chain AI->transactions. Chỉ sau khi user review mới map type->transactionType và tạo clientRequestId.
 
 13. Folder 09 - Negative and Manual Cases
 Tạo negative requests riêng, không đổi happy-path requests. Mỗi case ghi expected status/errorCode theo contract:
 - Finance UUID sai định dạng -> 400 BAD_REQUEST; money âm/zero sai quy tắc -> 422; foreign/missing resource UUID -> 404 NOT_FOUND; insufficient funds -> 409 WALLET_INSUFFICIENT_FUNDS.
 - AI transcript rỗng/quá 500, alternatives >3, message rỗng/quá 1000, receipt thiếu image -> 400 VALIDATION_ERROR.
-- Receipt >6MB hoặc >25MP -> 413 AI_IMAGE_TOO_LARGE; sai magic bytes/ảnh hỏng -> 415 AI_IMAGE_UNSUPPORTED. File cases để Manual, người dùng tự chọn fixture thật; không giả file đã upload.
+- Receipt >6MB hoặc >25MP -> 413 AI_IMAGE_TOO_LARGE; sai magic bytes/header không đọc được kích thước -> 415 AI_IMAGE_UNSUPPORTED. File cases để Manual, người dùng tự chọn fixture thật; không giả file đã upload.
 - Missing Bearer -> 401. Không gán errorCode AI riêng cho auth nếu chưa được contract quy định.
 - 429 AI_RATE_LIMITED phải có Retry-After; 503 AI_UNAVAILABLE; 504 AI_TIMEOUT; 502 AI_BAD_OUTPUT: tạo response examples và mô tả điều kiện cần fixture/fault injection. Không spam request để ép quota hoặc giả vờ deterministic request có thể gây provider lỗi.
-AI quota đề xuất: voice 30/10 phút; receipt 10/10 phút,50/ngày; chat 30/10 phút,200/ngày; bulkhead provider 8 toàn hệ thống. Đây là DRAFT, không tạo load loop.
-Không assert các điểm AI chưa chốt (required fields từng type, OPEN_SCREEN schema, pendingDraft constraints, receipt unpaid policy, MB boundary).
+AI quota đã triển khai: voice 30/10 phút; receipt 10/10 phút,50/ngày; chat 30/10 phút,200/ngày; bulkhead provider 8 toàn hệ thống. Không tạo load loop. Quota kiểm tra trước validation; negative cases vẫn tiêu lượt.
+Assert hành vi hiện tại: không OPEN_SCREEN, follow-up edit tắt, UNPAID không draft, ranh giới byte/pixel chính xác. Provider errors chỉ test khi có fixture tương ứng.
 
 14. Scripts, examples và bàn giao
 - Mỗi request có mô tả mục đích, auth, prerequisite, expected HTTP, response convention, trạng thái contract.
@@ -230,7 +228,69 @@ Không assert các điểm AI chưa chốt (required fields từng type, OPEN_SC
 - Giữ exception shortfallMinor trên budget error. Không bọc lỗi trong ApiResponse.
 - Không lưu token/password/OTP thật vào saved examples; không console.log secret, transcript hay ảnh.
 - Không đưa POST /internal/v1/voice/extract, /internal/v1/receipts/extract, /internal/v1/chat/turn hoặc FastAPI GET /health vào collection public. Chúng cần host và secret riêng, chưa nằm trong yêu cầu này.
-- Không suy diễn thêm Dashboard/Notifications/v2/First Setup khi chưa có contract payload trong prompt.
-- Ghi collection description: CONTRACT overview có trạng thái finance cũ; Finance CRUD contract là nguồn route/shape ưu tiên. AI vẫn DRAFT. Chưa kiểm chứng URL live.
+- Giữ Dashboard/First Setup ngoài phạm vi nếu chưa có đặc tả; Notifications/V2/Admin theo mục 15–17 dưới đây.
+- Ghi collection description: source develop 965032c, AI v1 đã triển khai/chốt, notification đã tích hợp; nêu giới hạn runtime/provider/email, không giả kết quả live.
 - Kết thúc bằng danh sách folders/requests đã tạo, environments, biến cần điền/chọn file, phần chưa thực hiện được và các TODO contract.
+
+15. Folder 10 - Notifications
+Bearer ACCESS_TOKEN USER, inbox trả DTO trực tiếp:
+GET /api/v1/notifications?page=0&size=20&readStatus=ALL ->200 {items,page,totalPages,unreadCount,snapshotAt}.
+readStatus=ALL|READ|UNREAD, size 1..100. Lưu NOTIFICATION_SNAPSHOT_AT; lưu notificationId item đầu vào
+NOTIFICATION_ID hoặc xóa biến nếu inbox trống. Không ghi đè cutoff từ count/detail.
+GET /api/v1/notifications/unread-count ->200 {unreadCount,snapshotAt}.
+GET /api/v1/notifications/{{NOTIFICATION_ID}} ->200 item.
+PATCH /api/v1/notifications/{{NOTIFICATION_ID}}/read với {"read":true} ->200 item; không hỗ trợ false.
+POST /api/v1/notifications/read-all với {"through":"{{NOTIFICATION_SNAPSHOT_AT}}"} ->200
+{affectedCount,unreadCount,snapshotAt}; phải lấy cutoff từ List trước, UTC Z không ở tương lai.
+DELETE /api/v1/notifications/{{NOTIFICATION_ID}} ->204 soft delete.
+Item {notificationId,type,title,body,createdAt,readAt,amountMinor,target}; type gồm DAILY_REMINDER,
+BUDGET_WARNING,BUDGET_EXCEEDED,SYSTEM. SYSTEM hiện target=null.
+GET /api/v2/users/me/notification-settings ->200 ApiResponse data có các field V1 +emailFinanceEnabled.
+PATCH cùng URL partial với các preference V1, không gửi emailFinanceEnabled nếu chỉ đổi preference.
+Thêm riêng Enable Finance Email {"emailFinanceEnabled":true} và Disable {"emailFinanceEnabled":false}.
+Enable chỉ dùng khi test account đã verify và đồng ý; chưa verify ->409 NOTIFICATION_EMAIL_UNVERIFIED.
+Giữ Settings V1 trong folder 02, ghi rõ Legacy và trỏ tới V2, không xóa request cũ.
+
+16. Folder 11 - Admin Notifications
+Admin Login POST /api/v1/auth/login No Auth với
+{"usernameOrEmail":"{{ADMIN_USERNAME_OR_EMAIL}}","password":"{{ADMIN_PASSWORD}}","rememberMe":true}.
+200 data.token -> ADMIN_ACCESS_TOKEN/ADMIN_REFRESH_TOKEN. Admin Refresh No Auth POST /api/v1/auth/refresh
+với {"refreshToken":"{{ADMIN_REFRESH_TOKEN}}"}: 200 data là token pair, thay cả hai ADMIN_*.
+Admin Logout cùng refresh token POST /api/v1/auth/logout ->204, chỉ xóa hai ADMIN_*.
+Verify Admin Profile GET /api/v1/users/me dùng ADMIN_ACCESS_TOKEN, assert data.role=ADMIN/status=ACTIVE;
+không ghi đè USER_ID. Mọi route dưới đây dùng Bearer ADMIN_ACCESS_TOKEN.
+GET /api/v1/admin/notifications?page=0&size=10&keyword=&targetType=ANY&period=ALL ->200 envelope
+{items,page,size,totalElements,totalPages}; targetType ANY|ALL|SPECIFIC, period ALL|TODAY|7D|30D|3M.
+GET /api/v1/admin/notifications/{{ADMIN_NOTIFICATION_ID}} ->200 envelope.
+Send To One User POST /api/v1/admin/notifications với
+{"title":"Thông báo test Postman","body":"Thông báo minh họa để kiểm tra Android.",
+"targetType":"SPECIFIC","recipientIds":["{{NOTIFICATION_RECIPIENT_USER_ID}}"]} ->201 envelope.
+Title 1..300, body 1..500. SPECIFIC 1..1000 UUID, chỉ USER ACTIVE hợp lệ.
+Send To All Users (Manual Broadcast) cùng URL/body nhưng targetType=ALL, recipientIds=[].
+Không chạy cả folder/collection trên dữ liệu thật. ADMIN không thuộc người nhận.
+Response data {id,senderId,title,body,targetType,recipientCount,sentAt,status:"SENT"}; lưu id vào
+ADMIN_NOTIFICATION_ID, không gán vào NOTIFICATION_ID vì hai loại ID khác nhau.
+DELETE /api/v1/admin/notifications/{{ADMIN_NOTIFICATION_ID}} ->204, chỉ xóa lịch sử Admin, không thu hồi inbox.
+SYSTEM không tạo email; FCM background push cần APK/backend đã cấu hình riêng theo FIREBASE_PUSH.md.
+SENT của Admin chỉ nói đã ghi inbox, không phải FCM acceptance/display. Chưa có idempotency, không tự retry Send.
+Recipient query hiện chưa áp notificationsEnabled/otherNotificationsEnabled; ghi rõ hạn chế này.
+
+17. Negative cases và test thủ công
+Thêm inbox Missing Bearer ->401; read=false ->400 BAD_REQUEST; non-UTC through ->400 BAD_REQUEST;
+USER gọi GET /api/v1/admin/notifications ->403; AI conversation UUID sai ->400 VALIDATION_ERROR;
+AI Missing Bearer ->401. Không tự gửi request khi tạo cấu hình.
+Flow: USER Login -> Get My Profile -> điền NOTIFICATION_RECIPIENT_USER_ID=data.id -> Admin Login ->
+Verify Admin Profile -> Send To One User -> List Notifications bằng USER. Android mở/quay lại Home để sync.
+Email tài chính phụ thuộc flags/consent/sender/action routes; không tạo public test-mail endpoint giả.
+
+18. Device registration (source mới, chỉ thêm thủ công khi cần kiểm thử transport)
+Bearer ACCESS_TOKEN USER. PUT /api/v1/notifications/devices/{{PUSH_INSTALLATION_ID}} với
+{"token":"{{FCM_DEVICE_TOKEN}}","refreshToken":"{{REFRESH_TOKEN}}","bindingId":"{{PUSH_BINDING_ID}}"}
+->204 empty; installation/binding là UUID, không tự đổi mỗi lần replay. USER phải ACTIVE/verified,
+refresh token thuộc chính USER và session còn sống. Token/refreshToken 1..4096 ký tự.
+DELETE cùng URL?bindingId={{PUSH_BINDING_ID}} ->204 empty; không xóa binding của APK thật ngoài ý muốn.
+Missing Bearer ->401; invalid refresh ->401 AUTH_REFRESH_TOKEN_INVALID; replaced binding/device cap ->409 BAD_REQUEST.
+Không gọi FCM trực tiếp, không đưa Google service-account private key hoặc OAuth token vào collection.
+Các request này không tự cấp FCM token và không chứng minh Android nhận push; dùng FIREBASE_PUSH.md để test thiết bị.
+Đây là prompt cập nhật theo source, không phải bằng chứng collection online đã được bổ sung device endpoints.
 ```

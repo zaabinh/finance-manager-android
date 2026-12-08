@@ -63,6 +63,7 @@ public class NotificationViewModel extends ViewModel {
     private final MutableLiveData<Resource<NotificationUnreadCountResponse>> unreadCount = new MutableLiveData<>();
     private final MutableLiveData<Event<Resource<NotificationReadAllResponse>>> readAllEvent = new MutableLiveData<>();
     private final MutableLiveData<Event<Resource<String>>> deleteEvent = new MutableLiveData<>();
+    private final MutableLiveData<Event<Resource<NotificationDto>>> detailEvent = new MutableLiveData<>();
     private final MutableLiveData<Event<AppError>> actionError = new MutableLiveData<>();
 
     private final List<NotificationDto> items = new ArrayList<>();
@@ -88,6 +89,7 @@ public class NotificationViewModel extends ViewModel {
     public LiveData<Resource<NotificationUnreadCountResponse>> unreadCount() { return unreadCount; }
     public LiveData<Event<Resource<NotificationReadAllResponse>>> readAllEvent() { return readAllEvent; }
     public LiveData<Event<Resource<String>>> deleteEvent() { return deleteEvent; }
+    public LiveData<Event<Resource<NotificationDto>>> detailEvent() { return detailEvent; }
     public LiveData<Event<AppError>> actionError() { return actionError; }
     public String getLastReadAllThrough() { return lastReadAllThrough; }
 
@@ -207,6 +209,23 @@ public class NotificationViewModel extends ViewModel {
             } else if (result.getError() != null) {
                 actionError.setValue(new Event<>(result.getError()));
             }
+        });
+        actionHandles.add(holder[0]);
+    }
+
+    /** Authenticated lookup used by a push tap; 404/errors are reported and the caller stays in the inbox. */
+    public void openDetail(String notificationId) {
+        if (notificationId == null) return;
+        SessionSnapshot origin = sessionStore.current();
+        if (!sessionStore.isCurrent(origin)) {
+            detailEvent.setValue(new Event<>(Resource.error(AppError.sessionExpired(), null)));
+            return;
+        }
+        RequestHandle[] holder = new RequestHandle[1];
+        holder[0] = repository.detail(notificationId, result -> {
+            actionHandles.remove(holder[0]);
+            detailEvent.setValue(new Event<>(sessionStore.isCurrent(origin) ? result
+                    : Resource.error(AppError.sessionExpired(), null)));
         });
         actionHandles.add(holder[0]);
     }

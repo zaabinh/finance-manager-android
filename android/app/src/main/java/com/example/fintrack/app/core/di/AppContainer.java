@@ -67,6 +67,7 @@ public class AppContainer {
     private FinanceRepository financeRepository;
     private NotificationProvider notificationProvider;
     private AiRepository aiRepository;
+    private com.example.fintrack.app.notification.push.PushNotifications pushNotifications;
 
     public AppContainer(Context appContext) {
         this(appContext, AppExecutors.create());
@@ -85,8 +86,23 @@ public class AppContainer {
     /** Encrypted session storage is opened on the first read or write, not at process start. */
     public synchronized SessionStore sessionStore() {
         if (sessionStore == null) sessionStore = new SessionStore(new EncryptedSessionStorage(appContext),
-                userId -> new com.example.fintrack.app.chatbot.data.ChatbotRepository(appContext, userId).deleteHistory());
+                userId -> {
+                    new com.example.fintrack.app.chatbot.data.ChatbotRepository(appContext, userId).deleteHistory();
+                    com.example.fintrack.app.notification.system.SystemNotificationHelper.cancelAll(appContext);
+                    com.example.fintrack.app.notification.system.DailyReminderScheduler.cancelAlarm(appContext);
+                });
         return sessionStore;
+    }
+
+    public synchronized com.example.fintrack.app.notification.push.PushNotifications pushNotifications() {
+        if (pushNotifications == null) pushNotifications = new com.example.fintrack.app.notification.push.PushNotifications(this);
+        return pushNotifications;
+    }
+
+    /** Device registration is always authorized as the login that supplied its refresh family. */
+    public synchronized com.example.fintrack.app.notification.push.PushDeviceApi pushDeviceApi(SessionSnapshot origin) {
+        return newRetrofit(new SessionCallFactory(this::newCall, () -> origin))
+                .create(com.example.fintrack.app.notification.push.PushDeviceApi.class);
     }
 
     public synchronized AuthRepository authRepository() {

@@ -39,6 +39,8 @@ import java.util.List;
 import java.util.TimeZone;
 
 public class NotificationActivity extends AppCompatActivity {
+    /** Only the id travels in the push tap intent; the target is fetched with the authenticated API. */
+    public static final String EXTRA_PUSH_NOTIFICATION_ID = "push_notification_id";
 
     private ActivityNotificationBinding binding;
     private NotificationAdapter todayAdapter;
@@ -75,6 +77,15 @@ public class NotificationActivity extends AppCompatActivity {
             viewModel = new ViewModelProvider(this, factory).get(NotificationViewModel.class);
             userViewModel = new ViewModelProvider(this, factory).get(UserViewModel.class);
             observeRemote();
+            FintrackApplication.container(this).pushNotifications().changes().observe(this, pushedSession -> {
+                if (pushedSession != null && pushedSession.generation == origin.generation && sessionStore.isCurrent(origin)) {
+                    viewModel.refresh();
+                }
+            });
+            observePushOpen();
+            String pushId = getIntent().getStringExtra(EXTRA_PUSH_NOTIFICATION_ID);
+            getIntent().removeExtra(EXTRA_PUSH_NOTIFICATION_ID); // consume once
+            if (savedInstanceState == null && pushId != null) viewModel.openDetail(pushId);
             userViewModel.fetchProfile();
             viewModel.refresh();
         }
@@ -145,6 +156,22 @@ public class NotificationActivity extends AppCompatActivity {
         viewModel.actionError().observe(this, event -> {
             AppError error = event == null ? null : event.getContentIfNotHandled();
             if (error != null) handleRemoteError(error);
+        });
+    }
+
+    private void observePushOpen() {
+        viewModel.detailEvent().observe(this, event -> {
+            Resource<NotificationDto> res = event == null ? null : event.getContentIfNotHandled();
+            if (res == null) return;
+            if (res.getStatus() == Resource.Status.ERROR) { handleRemoteError(res.getError()); return; }
+            NotificationDto dto = res.getData();
+            if (res.getStatus() != Resource.Status.SUCCESS || dto == null || !sessionStore.isCurrent(origin)) return;
+            if (dto.readAt == null) {
+                viewModel.markRead(dto.notificationId);
+                SystemNotificationHelper.cancelNotification(this, dto.notificationId);
+            }
+            Intent targetIntent = NotificationTargetNavigator.intentFor(this, dto.target);
+            if (targetIntent != null) startActivity(targetIntent);
         });
     }
 
