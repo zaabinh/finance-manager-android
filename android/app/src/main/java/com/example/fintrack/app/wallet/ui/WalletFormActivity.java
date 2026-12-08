@@ -22,7 +22,6 @@ import com.example.fintrack.app.wallet.model.WalletDraft;
 import com.example.fintrack.databinding.ActivityWalletAddBinding;
 import com.example.fintrack.databinding.ActivityWalletEditBinding;
 import com.example.fintrack.databinding.FormWalletFieldsBinding;
-import com.google.android.material.chip.ChipGroup;
 
 /** Forms use the authenticated finance repository and command lifecycle. */
 public abstract class WalletFormActivity extends FinanceActivity {

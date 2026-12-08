@@ -59,14 +59,6 @@
 
     <!-- Story & Hero Brand Card Surfaces (Fixed dark-green card surface in Day/Night) -->
     <color name="story_surface">#1A5C38</color>
-    <color name="story_surface_alt">#266D46</color>
-    <color name="story_bar_active">@color/white</color>
-    <color name="story_bar_inactive">#59A67C</color>
-    <color name="story_pill_selected_bg">@color/white</color>
-    <color name="story_pill_unselected_bg">@color/green_brand_800</color>
-    <color name="story_pill_unselected_stroke">@color/green_light_100</color>
-    <color name="story_pill_on_selected">@color/neutral_text_900</color>
-    <color name="story_pill_on_unselected">@color/white</color>
 
     <!-- Text Colors -->
     <color name="text_primary">@color/neutral_text_900</color>
