@@ -4,7 +4,6 @@ import com.example.fintrack.app.auth.remote.TokenResponse;
 import com.example.fintrack.app.core.network.ErrorMapper;
 import com.example.fintrack.app.core.ui.SessionExpiry;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -18,7 +17,6 @@ import androidx.lifecycle.ViewModelProvider;
 import com.example.fintrack.R;
 import com.example.fintrack.databinding.ActivitySettingSecurityBinding;
 import com.example.fintrack.app.FintrackApplication;
-import com.example.fintrack.app.auth.ui.LoginActivity;
 import com.example.fintrack.app.auth.util.PasswordToggleHelper;
 import com.example.fintrack.app.auth.util.PasswordValidator;
 import com.example.fintrack.app.auth.viewmodel.AuthViewModel;

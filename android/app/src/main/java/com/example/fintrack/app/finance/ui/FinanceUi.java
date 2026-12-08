@@ -19,12 +19,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.example.fintrack.R;
-import com.example.fintrack.app.budget.ui.BudgetListActivity;
 import com.example.fintrack.app.finance.data.FinanceAction;
-import com.example.fintrack.app.home.ui.HomeDashboardActivity;
-import com.example.fintrack.app.settings.ui.SettingActivity;
 import com.example.fintrack.app.transaction.ui.TransactionFormActivity;
-import com.example.fintrack.app.transaction.ui.TransactionListActivity;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
@@ -112,6 +108,15 @@ public final class FinanceUi {
         }
     }
     public static void insets(View content) {
+        applyInsets(content, false);
+    }
+
+    /** Edge-to-edge insets for screens without fitsSystemWindows="true", adding top and bottom system bar padding. */
+    public static void edgeToEdgeInsets(View content) {
+        applyInsets(content, true);
+    }
+
+    private static void applyInsets(View content, boolean includeSystemBarsVertical) {
         final int baseLeft = content.getPaddingLeft();
         final int baseTop = content.getPaddingTop();
         final int baseRight = content.getPaddingRight();
@@ -121,13 +126,20 @@ public final class FinanceUi {
             androidx.core.graphics.Insets cutout = windowInsets.getInsets(androidx.core.view.WindowInsetsCompat.Type.displayCutout());
             int extraLeft = Math.max(0, cutout.left - bars.left);
             int extraRight = Math.max(0, cutout.right - bars.right);
+            int topInset = includeSystemBarsVertical ? Math.max(bars.top, cutout.top) : 0;
+            int bottomInset = includeSystemBarsVertical ? bars.bottom : 0;
             int screenWidthDp = view.getResources().getConfiguration().screenWidthDp;
             boolean fullBleed = view.getContext() instanceof com.example.fintrack.app.ocr.ui.OcrCameraActivity;
             int tabletMargin = (!fullBleed && screenWidthDp >= 600)
                     ? Math.round(((screenWidthDp - 560) / 2f) * view.getResources().getDisplayMetrics().density)
                     : 0;
-            // Child root layouts already use fitsSystemWindows="true" (+ adjustResize); do not add ime.bottom here or keyboard padding is applied twice.
-            view.setPadding(baseLeft + extraLeft + tabletMargin, baseTop, baseRight + extraRight + tabletMargin, baseBottom);
+            // Child root layouts using fitsSystemWindows="true" (+ adjustResize) already consume systemBars/IME; do not add ime.bottom here.
+            view.setPadding(
+                    baseLeft + extraLeft + tabletMargin,
+                    baseTop + topInset,
+                    baseRight + extraRight + tabletMargin,
+                    baseBottom + bottomInset
+            );
             return windowInsets;
         });
         androidx.core.view.ViewCompat.requestApplyInsets(content);
