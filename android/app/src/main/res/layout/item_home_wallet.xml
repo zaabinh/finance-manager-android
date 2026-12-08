@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Compact wallet card for the horizontal strip on Home Dashboard -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="156dp"
+    android:layout_height="wrap_content"
+    android:layout_marginEnd="@dimen/spacing_12"
+    android:background="@drawable/bg_card_white"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
+    android:minHeight="104dp"
+    android:orientation="vertical"
+    android:padding="@dimen/spacing_12">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <FrameLayout
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="@drawable/bg_chip"
+            android:padding="6dp">
+
+            <ImageView
+                android:id="@+id/ivHomeWalletIcon"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_banknote"
+                app:tint="@color/color_brand_fg" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/tvHomeWalletType"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/spacing_8"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.App.Label"
+            android:textColor="@color/text_secondary"
+            tools:text="Tiền mặt" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvHomeWalletName"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_12"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textAppearance="@style/TextAppearance.App.BodySecondary"
+        android:textColor="@color/text_primary"
+        android:textStyle="bold"
+        tools:text="Tiền mặt" />
+
+    <TextView
+        android:id="@+id/tvHomeWalletBalance"
+        style="@style/Widget.App.TextView.Amount"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_4"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textAppearance="@style/TextAppearance.App.BodyPrimary"
+        android:textColor="@color/text_primary"
+        android:textStyle="bold"
+        tools:text="2.000.000 đ" />
+</LinearLayout>

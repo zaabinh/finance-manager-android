@@ -1,5 +1,9 @@
 package com.example.fintrack.app.auth.ui;
 
+import com.example.fintrack.app.core.network.ErrorMapper;
+import com.example.fintrack.app.core.network.Resource;
+import com.example.fintrack.app.core.util.Event;
+
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.CountDownTimer;
@@ -12,11 +16,15 @@ import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.example.fintrack.R;
+import com.example.fintrack.databinding.ActivityAuthVerifyEmailBinding;
+import com.example.fintrack.app.FintrackApplication;
 import com.example.fintrack.app.auth.viewmodel.AuthViewModel;
 
 import java.util.Locale;
@@ -29,10 +37,15 @@ import java.util.Locale;
  */
 public class VerifyEmailActivity extends AppCompatActivity {
 
+    public static final String EXTRA_EMAIL = "email";
+    /** True for the forgot-password flow: the OTP goes on to ChangePasswordActivity instead of verifying the email. */
+    public static final String EXTRA_IS_RESET_PASSWORD = "is_reset_password";
     private static final String KEY_END_TIME_STAMP = "key_end_time_stamp";
     private static final String KEY_USER_EMAIL = "key_user_email";
     private static final String KEY_IS_RESET_PASSWORD = "key_is_reset_password";
     private static final long TIMER_DURATION_MS = 60000;
+
+    private ActivityAuthVerifyEmailBinding binding;
 
     // Các thành phần giao diện (4 ô nhập OTP, nút xác thực, chữ gửi lại mã)
     private EditText etOtp1, etOtp2, etOtp3, etOtp4;
@@ -48,12 +61,20 @@ public class VerifyEmailActivity extends AppCompatActivity {
     private AuthViewModel authViewModel;
     private String userEmail;
 
+    private final ActivityResultLauncher<Intent> resetPasswordLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                if (result.getResultCode() == RESULT_OK) finish();
+            });
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_auth_verify_email);
+        binding = ActivityAuthVerifyEmailBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
+        com.example.fintrack.app.finance.ui.FinanceUi.insets(findViewById(android.R.id.content));
 
-        authViewModel = new ViewModelProvider(this).get(AuthViewModel.class);
+        authViewModel = new ViewModelProvider(this, FintrackApplication.container(this).viewModelFactory()).get(AuthViewModel.class);
 
         initViews();
         setupOtpInputs();
@@ -62,7 +83,7 @@ public class VerifyEmailActivity extends AppCompatActivity {
 
         if (savedInstanceState != null) {
             isResetPassword = savedInstanceState.getBoolean(KEY_IS_RESET_PASSWORD, false);
-            userEmail = savedInstanceState.getString(KEY_USER_EMAIL, getIntent().getStringExtra("email"));
+            userEmail = savedInstanceState.getString(KEY_USER_EMAIL, getIntent().getStringExtra(EXTRA_EMAIL));
             endTimeStamp = savedInstanceState.getLong(KEY_END_TIME_STAMP, 0);
             long remaining = endTimeStamp - System.currentTimeMillis();
             if (remaining > 0) {
@@ -71,8 +92,8 @@ public class VerifyEmailActivity extends AppCompatActivity {
                 resetResendUi();
             }
         } else {
-            isResetPassword = getIntent().getBooleanExtra("is_reset_password", false);
-            userEmail = getIntent().getStringExtra("email");
+            isResetPassword = getIntent().getBooleanExtra(EXTRA_IS_RESET_PASSWORD, false);
+            userEmail = getIntent().getStringExtra(EXTRA_EMAIL);
             startResendTimer(TIMER_DURATION_MS);
         }
 
@@ -82,12 +103,12 @@ public class VerifyEmailActivity extends AppCompatActivity {
     }
 
     private void initViews() {
-        etOtp1 = findViewById(R.id.etOtp1);
-        etOtp2 = findViewById(R.id.etOtp2);
-        etOtp3 = findViewById(R.id.etOtp3);
-        etOtp4 = findViewById(R.id.etOtp4);
-        btnVerify = findViewById(R.id.btnVerify);
-        tvResendOtp = findViewById(R.id.tvResendOtp);
+        etOtp1 = binding.etOtp1;
+        etOtp2 = binding.etOtp2;
+        etOtp3 = binding.etOtp3;
+        etOtp4 = binding.etOtp4;
+        btnVerify = binding.btnVerify;
+        tvResendOtp = binding.tvResendOtp;
     }
 
     /** Liên kết 4 ô nhập OTP để tự động chuyển focus qua lại khi nhập hoặc xóa */
@@ -178,7 +199,7 @@ public class VerifyEmailActivity extends AppCompatActivity {
                 case ERROR:
                     btnVerify.setEnabled(true);
                     btnVerify.setText(R.string.btn_verify);
-                    String errorMsg = resource.getMessage() != null ? resource.getMessage() : getString(R.string.verify_email_failed);
+                    String errorMsg = ErrorMapper.text(this, resource.getError()) != null ? ErrorMapper.text(this, resource.getError()) : getString(R.string.verify_email_failed);
                     Toast.makeText(this, errorMsg, Toast.LENGTH_LONG).show();
                     break;
 
@@ -189,68 +210,28 @@ public class VerifyEmailActivity extends AppCompatActivity {
             }
         });
 
-        authViewModel.getResendVerificationResult().observe(this, resource -> {
-            if (resource == null) return;
-            switch (resource.getStatus()) {
-                case SUCCESS:
-                    Toast.makeText(this, R.string.resend_otp_success, Toast.LENGTH_SHORT).show();
-                    startResendTimer(TIMER_DURATION_MS);
-                    break;
+        authViewModel.getResendVerificationResult().observe(this, this::renderResend);
+        authViewModel.getForgotPasswordResult().observe(this, this::renderResend);
+    }
 
-                case ERROR:
-                    resetResendUi();
-                    String errorMsg = resource.getMessage() != null ? resource.getMessage() : getString(R.string.resend_otp_failed);
-                    Toast.makeText(this, errorMsg, Toast.LENGTH_LONG).show();
-                    break;
-
-                case LOADING:
-                    tvResendOtp.setEnabled(false);
-                    tvResendOtp.setText(R.string.loading_send_code);
-                    break;
-            }
-        });
-
-        authViewModel.getResendOtpResult().observe(this, resource -> {
-            if (resource == null) return;
-            switch (resource.getStatus()) {
-                case SUCCESS:
-                    Toast.makeText(this, R.string.resend_otp_success, Toast.LENGTH_SHORT).show();
-                    startResendTimer(TIMER_DURATION_MS);
-                    break;
-
-                case ERROR:
-                    resetResendUi();
-                    String errorMsg = resource.getMessage() != null ? resource.getMessage() : getString(R.string.resend_otp_failed);
-                    Toast.makeText(this, errorMsg, Toast.LENGTH_LONG).show();
-                    break;
-
-                case LOADING:
-                    tvResendOtp.setEnabled(false);
-                    tvResendOtp.setText(R.string.loading_send_code);
-                    break;
-            }
-        });
-
-        authViewModel.getForgotPasswordResult().observe(this, resource -> {
-            if (resource == null) return;
-            switch (resource.getStatus()) {
-                case SUCCESS:
-                    Toast.makeText(this, R.string.resend_otp_success, Toast.LENGTH_SHORT).show();
-                    startResendTimer(TIMER_DURATION_MS);
-                    break;
-
-                case ERROR:
-                    resetResendUi();
-                    String errorMsg = resource.getMessage() != null ? resource.getMessage() : getString(R.string.resend_otp_failed);
-                    Toast.makeText(this, errorMsg, Toast.LENGTH_LONG).show();
-                    break;
-
-                case LOADING:
-                    tvResendOtp.setEnabled(false);
-                    tvResendOtp.setText(R.string.loading_send_code);
-                    break;
-            }
-        });
+    /** LOADING is state and is rendered again after recreation; SUCCESS and ERROR are handled once. */
+    private void renderResend(Event<Resource<Void>> event) {
+        if (event == null) return;
+        if (event.peekContent().getStatus() == Resource.Status.LOADING) {
+            tvResendOtp.setEnabled(false);
+            tvResendOtp.setText(R.string.loading_send_code);
+            return;
+        }
+        Resource<Void> resource = event.getContentIfNotHandled();
+        if (resource == null) return;
+        if (resource.getStatus() == Resource.Status.SUCCESS) {
+            Toast.makeText(this, R.string.resend_otp_success, Toast.LENGTH_SHORT).show();
+            startResendTimer(TIMER_DURATION_MS);
+        } else {
+            resetResendUi();
+            String errorMsg = ErrorMapper.text(this, resource.getError()) != null ? ErrorMapper.text(this, resource.getError()) : getString(R.string.resend_otp_failed);
+            Toast.makeText(this, errorMsg, Toast.LENGTH_LONG).show();
+        }
     }
 
     private void handleResendOtp() {
@@ -314,10 +295,9 @@ public class VerifyEmailActivity extends AppCompatActivity {
         if (isResetPassword) {
             authViewModel.setResetOtp(otp);
             Intent intent = new Intent(VerifyEmailActivity.this, ChangePasswordActivity.class);
-            intent.putExtra("email", userEmail);
-            intent.putExtra("otp", otp);
-            startActivity(intent);
-            finish();
+            intent.putExtra(EXTRA_EMAIL, userEmail);
+            intent.putExtra(ChangePasswordActivity.EXTRA_OTP, otp);
+            resetPasswordLauncher.launch(intent);
         } else {
             authViewModel.verifyEmail(userEmail, otp);
         }

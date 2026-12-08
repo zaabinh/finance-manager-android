@@ -1,18 +1,20 @@
 # Finance Manager API Contract
 
-## Current finance contract (2026-11-07)
+## Current finance contract (reviewed 2026-12-04)
 
-[FINANCE_CRUD_CONTRACT.md](FINANCE_CRUD_CONTRACT.md) is the agreed implementation target for
-Wallet, Category, Budget and income/expense Transaction APIs. It takes precedence over older
-requirements, use cases, roadmap text and the historical Android handoff. These finance endpoints
-are planned, not evidence of completed implementation.
+[FINANCE_CRUD_CONTRACT.md](FINANCE_CRUD_CONTRACT.md) is the agreed contract for the Wallet, Category,
+Budget and Transaction APIs. It takes precedence over older requirements, use cases, roadmap text and
+the historical Android handoff. The current source contains implementations under `/api/v1` for
+`/wallets`, `/categories`, `/budgets`, `/monthly-budgets` and `/transactions`.
+Dashboard is implemented separately at `/api/v1/dashboard`; its payload is defined by its controller/DTOs,
+not by the Finance CRUD contract. Source availability does not confirm deployment or acceptance testing.
 
 - Integer VND only; UTC persistence and user-preference IANA timezone for dates/months.
 - Every category belongs to one user, including initial seeded categories; no global ownerless categories.
 - Wallet balances must never become negative after a financial mutation. Soft-deleting an expense
   restores its contribution once; removing income must be rejected if it would make a wallet negative.
 - Archive preserves history. Derived balances use the existing ledger/view; no balance cache yet.
-- Transfers are deferred until income/expense CRUD is complete.
+- Transactions support `EXPENSE`, `INCOME` and `TRANSFER` (`destinationWalletId` only for `TRANSFER`).
 
 Implementation plans: [Wallet](../development/wallet-crud-plan.md),
 [Category](../development/category-crud-plan.md), [Budget](../development/budget-crud-plan.md),
@@ -29,8 +31,7 @@ Authentication identities remain User or tài khoản đăng nhập; they are se
 | API collection | `/api/v1/wallets` |
 | API item | `/api/v1/wallets/{walletId}` |
 | JSON identifiers/types | `walletId`, `walletType` |
-| Future Java types | `Wallet`, `WalletType`, `WalletController`, `WalletService`, `WalletRepository` |
-| Future request/response types | `CreateWalletRequest`, `UpdateWalletRequest`, `WalletResponse` |
+| Current wallet HTTP types | `WalletController`, `WalletRequest` (POST/PUT), `WalletStatusRequest`, `WalletResponse` |
 | PostgreSQL table | `fintrack.wallets` |
 | PostgreSQL columns | `wallets.id`, `wallets.wallet_type`; references use `wallet_id` |
 | Derived balance view | `fintrack.wallet_balances` |
@@ -44,9 +45,14 @@ not bypass the ledger. Archive wallets while preserving their transaction histor
 
 ## Availability
 
-Infrastructure endpoints, Authentication and User/Profile/Preferences/Notification Settings have implementation
-in the current source. Health returns its native Actuator payload, such as `{"status":"UP"}`.
-Wallet, Category, Budget and Transaction backend APIs remain planned.
+Infrastructure endpoints, Authentication, User/Profile/Preferences/Notification Settings, Notifications and the
+Wallet, Category, Budget, Monthly Budget, Transaction and Dashboard APIs are implemented in the current source.
+Health returns its native Actuator payload, such as `{"status":"UP"}`.
+AI voice, receipt and chat endpoints (`/api/v1/ai/**`) are implemented; see the agreed [AI API contract v1](AI_CONTRACT.md).
+AI returns drafts for review and never writes transactions. Runtime may use `mock` or a real configured provider.
+Admin notifications (`/api/v1/admin/notifications`) and notification settings V2
+(`/api/v2/users/me/notification-settings`) are implemented; see [Notifications](NOTIFICATIONS.md).
+Admin SYSTEM messages currently reach the user inbox, without email or real-time background push.
 Do not add compatibility routes using the previous financial-domain name.
 
 The Authentication contract and implemented token lifecycle are documented
@@ -56,11 +62,28 @@ must follow that contract.
 User/Profile response conventions are documented in
 [the User Profile & Settings contract](../development/user_profile_settings_backend_guide.md).
 
+## Environments and base URL
+
+Android flavor URLs are configured in [app/build.gradle.kts](../../android/app/build.gradle.kts).
+Use the same backend origins for API clients, with the local host adapted to the client runtime:
+
+| Client/environment | Base URL |
+| --- | --- |
+| Postman desktop / backend on this machine | `http://localhost:8080` |
+| Android Emulator (`dev`, `mock`) | `http://10.0.2.2:8080` |
+| Staging | `https://api-staging-dongfinance.zaabinh.id.vn` |
+
+For Postman, use environment variable `BASE-URL` without a trailing slash or `/api/v1`,
+for example `{{BASE-URL}}/api/v1/wallets`. The local port is the default; override it if
+`SERVER_PORT` or host port mapping differs. The `mock` Android flavor does not establish API availability.
+Environment credentials, tokens and resource IDs must remain separate. These URLs are configuration
+values, not evidence of a successful live request.
+
 ## Response conventions
 
-Future Wallet and other business APIs return their DTO directly; an empty success uses HTTP 204.
+Wallet and other business APIs return their DTO directly; an empty success uses HTTP 204.
 Authentication and User/Profile/Settings are explicit exceptions: successful login uses `ApiResponse<LoginResponse>`
-and User endpoints use `ApiResponse<T>`. Successful register
+and User/Settings and Admin endpoints use `ApiResponse<T>`. Successful register
 returns HTTP 201 with an empty body. Use appropriate HTTP statuses and ISO 8601 UTC timestamps.
 Request/response DTOs remain separate from persistence entities. `UserResponse` is reserved for
 `GET /api/v1/users/me` and must not be embedded in login or register responses.

@@ -1,7 +1,16 @@
-
+import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
 }
+
+// Public Firebase app settings only. Server service-account credentials never belong in an APK.
+val firebaseLocal = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+fun firebaseSetting(flavor: String, key: String): String =
+    providers.gradleProperty("firebase.$flavor.$key").orNull
+        ?: firebaseLocal.getProperty("firebase.$flavor.$key", "")
+fun quoted(value: String) = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
 android {
     namespace = "com.example.fintrack"
@@ -68,7 +77,7 @@ android {
             buildConfigField(
                 "String",
                 "BASE_URL",
-                "\"https://api-staging.example.com/\""
+                "\"https://api-staging-dongfinance.zaabinh.id.vn/\""
             )
         }
 
@@ -82,13 +91,29 @@ android {
             buildConfigField(
                 "String",
                 "BASE_URL",
-                "\"https://api.example.com/\""
+                "\"https://api-dongfinance.zaabinh.id.vn/\""
             )
         }
     }
 
+    productFlavors.configureEach {
+        val appId = firebaseSetting(name, "applicationId")
+        val apiKey = firebaseSetting(name, "apiKey")
+        val senderId = firebaseSetting(name, "senderId")
+        val projectId = firebaseSetting(name, "projectId")
+        val enabled = name != "mock" && firebaseSetting(name, "enabled").equals("true", true)
+            && listOf(appId, apiKey, senderId, projectId).all { it.isNotBlank() }
+        buildConfigField("boolean", "PUSH_ENABLED", enabled.toString())
+        buildConfigField("String", "FIREBASE_APP_ID", quoted(appId))
+        buildConfigField("String", "FIREBASE_API_KEY", quoted(apiKey))
+        buildConfigField("String", "FIREBASE_SENDER_ID", quoted(senderId))
+        buildConfigField("String", "FIREBASE_PROJECT_ID", quoted(projectId))
+        manifestPlaceholders["pushEnabled"] = enabled.toString()
+    }
+
     buildFeatures {
         buildConfig = true
+        viewBinding = true
     }
 
     compileOptions {
@@ -120,13 +145,20 @@ android {
 }
 
 dependencies {
+    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
+    implementation("com.google.firebase:firebase-messaging")
     // Android UI
     implementation(libs.activity.ktx)
     implementation(libs.appcompat)
     implementation(libs.constraintlayout)
     implementation(libs.core.splashscreen)
     implementation(libs.material)
-    implementation(libs.mlkit.text.recognition)
+
+    // CameraX
+    implementation(libs.camera.core)
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.camera.view)
 
     // Networking
     implementation(libs.gson)
@@ -144,6 +176,4 @@ dependencies {
     // Android instrumentation testing
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
-
-    implementation("com.google.android.flexbox:flexbox:3.0.0")
 }

@@ -68,6 +68,15 @@ services:
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       MAIL_FROM: ${MAIL_FROM:-}
       MAIL_LOGO_URL: ${MAIL_LOGO_URL:-}
+      NOTIFICATION_PRODUCERS_ENABLED: ${NOTIFICATION_PRODUCERS_ENABLED:-false}
+      NOTIFICATION_PUSH_ENABLED: ${NOTIFICATION_PUSH_ENABLED:-false}
+      NOTIFICATION_FCM_PROJECT_ID: ${NOTIFICATION_FCM_PROJECT_ID:-}
+      NOTIFICATION_PUSH_DELAY_MS: ${NOTIFICATION_PUSH_DELAY_MS:-5000}
+      APP_NOTIFICATIONS_POLL_DELAY_MS: ${APP_NOTIFICATIONS_POLL_DELAY_MS:-60000}
+      GOOGLE_APPLICATION_CREDENTIALS: ${GOOGLE_APPLICATION_CREDENTIALS:-/run/finance-firebase/service-account.json}
+      AI_ENABLED: ${AI_ENABLED:-true}
+      AI_SERVICE_URL: http://ai-service:8000
+      AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:?Set AI_INTERNAL_TOKEN (>= 32 bytes) in the root .env}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
@@ -75,6 +84,24 @@ services:
         condition: service_healthy
       postgres:
         condition: service_healthy
+      ai-service:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Internal only: no host port; reachable from backend as http://ai-service:8000.
+  ai-service:
+    build:
+      context: ./ai-service
+    image: finance-manager-ai-service:local
+    environment:
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-30}
+      AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:?Set AI_INTERNAL_TOKEN (>= 32 bytes) in the root .env}
+    expose:
+      - "8000"
     restart: unless-stopped
 
 volumes:

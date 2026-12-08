@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -49,6 +50,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             }
         }
         return handleExceptionInternal(exception, null, headers, HttpStatus.BAD_REQUEST, request);
+    }
+
+    /** Multipart is only accepted for AI receipt images (AI_CONTRACT §4: 413 AI_IMAGE_TOO_LARGE). */
+    @Override
+    protected ResponseEntity<Object> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException exception,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        return new ResponseEntity<>(ApiErrorResponse.of(413, ErrorCode.AI_IMAGE_TOO_LARGE,
+                "Uploaded file is too large", path(request)), headers, HttpStatus.PAYLOAD_TOO_LARGE);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
@@ -110,7 +119,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(AppException.class)
     ResponseEntity<ApiErrorResponse> handleAppException(AppException exception, WebRequest request) {
-        return ResponseEntity.status(exception.getStatus()).body(ApiErrorResponse.of(
+        var response = ResponseEntity.status(exception.getStatus());
+        if (exception instanceof RetryAfterException retry)
+            response.header(HttpHeaders.RETRY_AFTER, Long.toString(retry.getRetryAfterSeconds()));
+        return response.body(ApiErrorResponse.of(
                 exception.getStatus().value(), exception.getErrorCode(), exception.getMessage(), path(request)));
     }
 

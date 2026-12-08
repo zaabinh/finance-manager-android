@@ -5,6 +5,8 @@ Financial-domain terminology is **Wallet / Ví**. Start with [the API contract](
 Login identities remain User/Auth. Flyway migrations in `backend/src/main/resources/db/migration/`
 are the only deployable database schema source.
 
+Deploy lại staging trên Vultr từ đầu: [hướng dẫn thống nhất cho server 139.180.156.175](deployment/VULTR_STAGING_GUIDE.md).
+
 Current finance scope and API decisions: [Finance CRUD contract](api/FINANCE_CRUD_CONTRACT.md).
 Implementation plans: [Wallet CRUD](development/wallet-crud-plan.md),
 [Category CRUD](development/category-crud-plan.md), [Budget CRUD](development/budget-crud-plan.md),

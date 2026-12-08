@@ -30,10 +30,16 @@ public interface UserApiService {
     @GET("api/v1/users/me/settings")
     Call<ApiResponse<UserSettingsResponse>> getSettings();
 
-    @GET("api/v1/users/me/notification-settings")
+    @GET("api/v1/users/me/preferences")
+    Call<ApiResponse<UserPreferencesResponse>> getPreferences();
+
+    @PATCH("api/v1/users/me/preferences")
+    Call<ApiResponse<UserPreferencesResponse>> updatePreferences(@Body UpdatePreferencesRequest request);
+
+    @GET("api/v2/users/me/notification-settings")
     Call<ApiResponse<NotificationSettingsResponse>> getNotificationSettings();
 
-    @PATCH("api/v1/users/me/notification-settings")
+    @PATCH("api/v2/users/me/notification-settings")
     Call<ApiResponse<NotificationSettingsResponse>> updateNotificationSettings(@Body UpdateNotificationSettingsRequest request);
 
     @POST("api/v1/users/me/first-setup")

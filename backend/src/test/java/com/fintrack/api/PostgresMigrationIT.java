@@ -27,6 +27,28 @@ class PostgresMigrationIT {
     private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.7");
 
     @Test
+    void upgradesAdminV15ToPushV16WithoutRewritingHistory() {
+        try (var upgradeDatabase = new PostgreSQLContainer<>("postgres:17.7")) {
+            upgradeDatabase.start();
+            var admin = Flyway.configure().dataSource(upgradeDatabase.getJdbcUrl(), upgradeDatabase.getUsername(),
+                    upgradeDatabase.getPassword()).defaultSchema("fintrack").target("15").load();
+            admin.migrate();
+            var adminMigration = admin.info().current();
+            assertThat(adminMigration.getDescription()).isEqualTo("admin notification idempotency");
+
+            var push = Flyway.configure().dataSource(upgradeDatabase.getJdbcUrl(), upgradeDatabase.getUsername(),
+                    upgradeDatabase.getPassword()).defaultSchema("fintrack").target("16").load();
+            assertThat(push.migrate().migrationsExecuted).isEqualTo(1);
+            assertThat(push.info().current().getDescription()).isEqualTo("notification push");
+            var preserved = java.util.Arrays.stream(push.info().applied())
+                    .filter(info -> info.getVersion() != null && info.getVersion().getVersion().equals("15"))
+                    .findFirst().orElseThrow();
+            assertThat(preserved.getChecksum()).isEqualTo(adminMigration.getChecksum());
+            assertThat(push.migrate().migrationsExecuted).isZero();
+        }
+    }
+
+    @Test
     void walletRenamePreservesExistingPostingsAndBalances() throws Exception {
         try (var upgradeDatabase = new PostgreSQLContainer<>("postgres:17.7")) {
             upgradeDatabase.start();
@@ -139,9 +161,10 @@ class PostgresMigrationIT {
                         }
                     }
                     assertThat(tables).containsExactlyInAnyOrder("users", "user_preferences", "refresh_sessions",
-                            "wallets", "categories", "transactions", "transaction_entries", "budgets", "monthly_budgets",
-                            "verification_challenges", "notification_settings", "notifications", "notification_outbox",
-                            "budget_notification_state", "notification_finance_events", "daily_notification_schedule");
+                    "wallets", "categories", "transactions", "transaction_entries", "budgets", "monthly_budgets",
+                    "verification_challenges", "notification_settings", "notifications", "notification_outbox",
+                    "budget_notification_state", "notification_finance_events", "daily_notification_schedule",
+                    "default_categories", "admin_notifications", "notification_devices", "notification_push_outbox");
                     try (var script = getClass().getResourceAsStream("/db/core-schema-smoke.sql")) {
                         assertThat(script).isNotNull();
                         statement.execute(new String(script.readAllBytes(), StandardCharsets.UTF_8));

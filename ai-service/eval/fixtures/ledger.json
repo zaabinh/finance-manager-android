@@ -1,0 +1,642 @@
+{
+  "referenceTime": "2026-12-03T10:00:00+07:00",
+  "timeZone": "Asia/Ho_Chi_Minh",
+  "currency": "VND",
+  "note": "Fake data. Amounts are integer VND. Budget spent = EXPENSE only; transfers excluded from income/expense.",
+  "users": [
+    {
+      "id": "A",
+      "name": "Nguyễn Văn An",
+      "email": "an.nguyen@example.test"
+    },
+    {
+      "id": "B",
+      "name": "Trần Thị Bích",
+      "email": "bich.tran@example.test"
+    }
+  ],
+  "wallets": [
+    {
+      "id": "w-a-cash",
+      "userId": "A",
+      "name": "Tiền mặt",
+      "type": "CASH",
+      "openingBalanceMinor": 3000000,
+      "currency": "VND"
+    },
+    {
+      "id": "w-a-vcb",
+      "userId": "A",
+      "name": "Vietcombank",
+      "type": "BANK",
+      "openingBalanceMinor": 20000000,
+      "currency": "VND"
+    },
+    {
+      "id": "w-a-sav",
+      "userId": "A",
+      "name": "Tiết kiệm",
+      "type": "SAVINGS",
+      "openingBalanceMinor": 30000000,
+      "currency": "VND"
+    },
+    {
+      "id": "w-b-cash",
+      "userId": "B",
+      "name": "Ví tiền mặt",
+      "type": "CASH",
+      "openingBalanceMinor": 1500000,
+      "currency": "VND"
+    },
+    {
+      "id": "w-b-tcb",
+      "userId": "B",
+      "name": "Techcombank",
+      "type": "BANK",
+      "openingBalanceMinor": 8000000,
+      "currency": "VND"
+    }
+  ],
+  "categories": [
+    {
+      "id": "c-a-food",
+      "userId": "A",
+      "name": "Ăn uống",
+      "type": "EXPENSE"
+    },
+    {
+      "id": "c-a-rent",
+      "userId": "A",
+      "name": "Nhà ở",
+      "type": "EXPENSE"
+    },
+    {
+      "id": "c-a-move",
+      "userId": "A",
+      "name": "Di chuyển",
+      "type": "EXPENSE"
+    },
+    {
+      "id": "c-a-shop",
+      "userId": "A",
+      "name": "Mua sắm",
+      "type": "EXPENSE"
+    },
+    {
+      "id": "c-a-health",
+      "userId": "A",
+      "name": "Sức khỏe",
+      "type": "EXPENSE"
+    },
+    {
+      "id": "c-a-bill",
+      "userId": "A",
+      "name": "Hóa đơn",
+      "type": "EXPENSE"
+    },
+    {
+      "id": "c-a-salary",
+      "userId": "A",
+      "name": "Lương",
+      "type": "INCOME"
+    },
+    {
+      "id": "c-a-bonus",
+      "userId": "A",
+      "name": "Thưởng",
+      "type": "INCOME"
+    },
+    {
+      "id": "c-a-other",
+      "userId": "A",
+      "name": "Thu nhập khác",
+      "type": "INCOME"
+    },
+    {
+      "id": "c-b-food",
+      "userId": "B",
+      "name": "Ăn uống",
+      "type": "EXPENSE"
+    },
+    {
+      "id": "c-b-rent",
+      "userId": "B",
+      "name": "Nhà ở",
+      "type": "EXPENSE"
+    },
+    {
+      "id": "c-b-move",
+      "userId": "B",
+      "name": "Di chuyển",
+      "type": "EXPENSE"
+    },
+    {
+      "id": "c-b-shop",
+      "userId": "B",
+      "name": "Mua sắm",
+      "type": "EXPENSE"
+    },
+    {
+      "id": "c-b-health",
+      "userId": "B",
+      "name": "Sức khỏe",
+      "type": "EXPENSE"
+    },
+    {
+      "id": "c-b-bill",
+      "userId": "B",
+      "name": "Hóa đơn",
+      "type": "EXPENSE"
+    },
+    {
+      "id": "c-b-salary",
+      "userId": "B",
+      "name": "Lương",
+      "type": "INCOME"
+    },
+    {
+      "id": "c-b-bonus",
+      "userId": "B",
+      "name": "Thưởng",
+      "type": "INCOME"
+    },
+    {
+      "id": "c-b-other",
+      "userId": "B",
+      "name": "Thu nhập khác",
+      "type": "INCOME"
+    }
+  ],
+  "transactions": [
+    {
+      "id": "t-001",
+      "userId": "A",
+      "walletId": "w-a-vcb",
+      "type": "INCOME",
+      "amountMinor": 15000000,
+      "categoryId": "c-a-salary",
+      "destinationWalletId": null,
+      "occurredAt": "2026-11-01T08:00:00+07:00",
+      "note": "Lương tháng 11"
+    },
+    {
+      "id": "t-002",
+      "userId": "A",
+      "walletId": "w-a-vcb",
+      "type": "EXPENSE",
+      "amountMinor": 3500000,
+      "categoryId": "c-a-rent",
+      "destinationWalletId": null,
+      "occurredAt": "2026-11-02T09:00:00+07:00",
+      "note": "Tiền nhà"
+    },
+    {
+      "id": "t-003",
+      "userId": "A",
+      "walletId": "w-a-cash",
+      "type": "EXPENSE",
+      "amountMinor": 120000,
+      "categoryId": "c-a-food",
+      "destinationWalletId": null,
+      "occurredAt": "2026-11-03T12:00:00+07:00",
+      "note": ""
+    },
+    {
+      "id": "t-004",
+      "userId": "A",
+      "walletId": "w-a-vcb",
+      "type": "TRANSFER",
+      "amountMinor": 2000000,
+      "categoryId": null,
+      "destinationWalletId": "w-a-cash",
+      "occurredAt": "2026-11-05T10:00:00+07:00",
+      "note": "Rút tiền"
+    },
+    {
+      "id": "t-005",
+      "userId": "A",
+      "walletId": "w-a-cash",
+      "type": "EXPENSE",
+      "amountMinor": 85000,
+      "categoryId": "c-a-food",
+      "destinationWalletId": null,
+      "occurredAt": "2026-11-06T12:30:00+07:00",
+      "note": ""
+    },
+    {
+      "id": "t-006",
+      "userId": "A",
+      "walletId": "w-a-cash",
+      "type": "EXPENSE",
+      "amountMinor": 350000,
+      "categoryId": "c-a-shop",
+      "destinationWalletId": null,
+      "occurredAt": "2026-11-08T15:00:00+07:00",
+      "note": ""
+    },
+    {
+      "id": "t-007",
+      "userId": "A",
+      "walletId": "w-a-vcb",
+      "type": "EXPENSE",
+      "amountMinor": 650000,
+      "categoryId": "c-a-bill",
+      "destinationWalletId": null,
+      "occurredAt": "2026-11-10T09:00:00+07:00",
+      "note": "Tiền điện"
+    },
+    {
+      "id": "t-008",
+      "userId": "A",
+      "walletId": "w-a-cash",
+      "type": "EXPENSE",
+      "amountMinor": 45000,
+      "categoryId": "c-a-move",
+      "destinationWalletId": null,
+      "occurredAt": "2026-11-12T08:00:00+07:00",
+      "note": ""
+    },
+    {
+      "id": "t-009",
+      "userId": "A",
+      "walletId": "w-a-vcb",
+      "type": "INCOME",
+      "amountMinor": 2000000,
+      "categoryId": "c-a-bonus",
+      "destinationWalletId": null,
+      "occurredAt": "2026-11-15T17:00:00+07:00",
+      "note": ""
+    },
+    {
+      "id": "t-010",
+      "userId": "A",
+      "walletId": "w-a-vcb",
+      "type": "EXPENSE",
+      "amountMinor": 1200000,
+      "categoryId": "c-a-shop",
+      "destinationWalletId": null,
+      "occurredAt": "2026-11-16T14:00:00+07:00",
+      "note": ""
+    },
+    {
+      "id": "t-011",
+      "userId": "A",
+      "walletId": "w-a-cash",
+      "type": "EXPENSE",
+      "amountMinor": 220000,
+      "categoryId": "c-a-food",
+      "destinationWalletId": null,
+      "occurredAt": "2026-11-18T19:00:00+07:00",
+      "note": ""
+    },
+    {
+      "id": "t-012",
+      "userId": "A",
+      "walletId": "w-a-cash",
+      "type": "EXPENSE",
+      "amountMinor": 150000,
+      "categoryId": "c-a-health",
+      "destinationWalletId": null,
+      "occurredAt": "2026-11-20T11:00:00+07:00",
+      "note": ""
+    },
+    {
+      "id": "t-013",
+      "userId": "A",
+      "walletId": "w-a-vcb",
+      "type": "TRANSFER",
+      "amountMinor": 5000000,
+      "categoryId": null,
+      "destinationWalletId": "w-a-sav",
+      "occurredAt": "2026-11-22T10:00:00+07:00",
+      "note": "Gửi tiết kiệm"
+    },
+    {
+      "id": "t-014",
+      "userId": "A",
+      "walletId": "w-a-cash",
+      "type": "EXPENSE",
+      "amountMinor": 95000,
+      "categoryId": "c-a-food",
+      "destinationWalletId": null,
+      "occurredAt": "2026-11-25T12:00:00+07:00",
+      "note": ""
+    },
+    {
+      "id": "t-015",
+      "userId": "A",
+      "walletId": "w-a-vcb",
+      "type": "EXPENSE",
+      "amountMinor": 480000,
+      "categoryId": "c-a-move",
+      "destinationWalletId": null,
+      "occurredAt": "2026-11-27T18:00:00+07:00",
+      "note": ""
+    },
+    {
+      "id": "t-016",
+      "userId": "A",
+      "walletId": "w-a-cash",
+      "type": "INCOME",
+      "amountMinor": 800000,
+      "categoryId": "c-a-other",
+      "destinationWalletId": null,
+      "occurredAt": "2026-11-28T16:00:00+07:00",
+      "note": "Freelance"
+    },
+    {
+      "id": "t-017",
+      "userId": "A",
+      "walletId": "w-a-cash",
+      "type": "EXPENSE",
+      "amountMinor": 310000,
+      "categoryId": "c-a-food",
+      "destinationWalletId": null,
+      "occurredAt": "2026-11-30T23:30:00+07:00",
+      "note": "Ăn khuya, trước nửa đêm"
+    },
+    {
+      "id": "t-018",
+      "userId": "A",
+      "walletId": "w-a-cash",
+      "type": "EXPENSE",
+      "amountMinor": 60000,
+      "categoryId": "c-a-food",
+      "destinationWalletId": null,
+      "occurredAt": "2026-11-30T17:30:00Z",
+      "note": "00:30 ngày 1/12 giờ VN, lưu UTC"
+    },
+    {
+      "id": "t-019",
+      "userId": "A",
+      "walletId": "w-a-vcb",
+      "type": "INCOME",
+      "amountMinor": 15000000,
+      "categoryId": "c-a-salary",
+      "destinationWalletId": null,
+      "occurredAt": "2026-12-01T08:00:00+07:00",
+      "note": "Lương tháng 12"
+    },
+    {
+      "id": "t-020",
+      "userId": "A",
+      "walletId": "w-a-vcb",
+      "type": "EXPENSE",
+      "amountMinor": 3500000,
+      "categoryId": "c-a-rent",
+      "destinationWalletId": null,
+      "occurredAt": "2026-12-01T09:00:00+07:00",
+      "note": "Tiền nhà"
+    },
+    {
+      "id": "t-021",
+      "userId": "A",
+      "walletId": "w-a-cash",
+      "type": "EXPENSE",
+      "amountMinor": 65000,
+      "categoryId": "c-a-food",
+      "destinationWalletId": null,
+      "occurredAt": "2026-12-01T12:00:00+07:00",
+      "note": ""
+    },
+    {
+      "id": "t-022",
+      "userId": "A",
+      "walletId": "w-a-cash",
+      "type": "EXPENSE",
+      "amountMinor": 45000,
+      "categoryId": "c-a-food",
+      "destinationWalletId": null,
+      "occurredAt": "2026-12-02T08:00:00+07:00",
+      "note": "Cà phê"
+    },
+    {
+      "id": "t-023",
+      "userId": "A",
+      "walletId": "w-a-vcb",
+      "type": "EXPENSE",
+      "amountMinor": 300000,
+      "categoryId": "c-a-move",
+      "destinationWalletId": null,
+      "occurredAt": "2026-12-02T18:00:00+07:00",
+      "note": ""
+    },
+    {
+      "id": "t-024",
+      "userId": "A",
+      "walletId": "w-a-vcb",
+      "type": "EXPENSE",
+      "amountMinor": 700000,
+      "categoryId": "c-a-bill",
+      "destinationWalletId": null,
+      "occurredAt": "2026-12-03T08:30:00+07:00",
+      "note": "Tiền internet và điện"
+    },
+    {
+      "id": "t-025",
+      "userId": "A",
+      "walletId": "w-a-cash",
+      "type": "EXPENSE",
+      "amountMinor": 55000,
+      "categoryId": "c-a-food",
+      "destinationWalletId": null,
+      "occurredAt": "2026-12-03T09:00:00+07:00",
+      "note": ""
+    },
+    {
+      "id": "t-026",
+      "userId": "B",
+      "walletId": "w-b-tcb",
+      "type": "INCOME",
+      "amountMinor": 9000000,
+      "categoryId": "c-b-salary",
+      "destinationWalletId": null,
+      "occurredAt": "2026-11-01T08:00:00+07:00",
+      "note": ""
+    },
+    {
+      "id": "t-027",
+      "userId": "B",
+      "walletId": "w-b-tcb",
+      "type": "EXPENSE",
+      "amountMinor": 2500000,
+      "categoryId": "c-b-rent",
+      "destinationWalletId": null,
+      "occurredAt": "2026-11-03T09:00:00+07:00",
+      "note": ""
+    },
+    {
+      "id": "t-028",
+      "userId": "B",
+      "walletId": "w-b-cash",
+      "type": "EXPENSE",
+      "amountMinor": 180000,
+      "categoryId": "c-b-food",
+      "destinationWalletId": null,
+      "occurredAt": "2026-11-07T12:00:00+07:00",
+      "note": ""
+    },
+    {
+      "id": "t-029",
+      "userId": "B",
+      "walletId": "w-b-tcb",
+      "type": "TRANSFER",
+      "amountMinor": 1000000,
+      "categoryId": null,
+      "destinationWalletId": "w-b-cash",
+      "occurredAt": "2026-11-10T10:00:00+07:00",
+      "note": ""
+    },
+    {
+      "id": "t-030",
+      "userId": "B",
+      "walletId": "w-b-cash",
+      "type": "EXPENSE",
+      "amountMinor": 420000,
+      "categoryId": "c-b-shop",
+      "destinationWalletId": null,
+      "occurredAt": "2026-11-14T18:00:00+07:00",
+      "note": ""
+    },
+    {
+      "id": "t-031",
+      "userId": "B",
+      "walletId": "w-b-cash",
+      "type": "EXPENSE",
+      "amountMinor": 140000,
+      "categoryId": "c-b-food",
+      "destinationWalletId": null,
+      "occurredAt": "2026-11-21T12:00:00+07:00",
+      "note": ""
+    },
+    {
+      "id": "t-032",
+      "userId": "B",
+      "walletId": "w-b-tcb",
+      "type": "EXPENSE",
+      "amountMinor": 330000,
+      "categoryId": "c-b-bill",
+      "destinationWalletId": null,
+      "occurredAt": "2026-11-26T09:00:00+07:00",
+      "note": ""
+    },
+    {
+      "id": "t-033",
+      "userId": "B",
+      "walletId": "w-b-tcb",
+      "type": "INCOME",
+      "amountMinor": 9000000,
+      "categoryId": "c-b-salary",
+      "destinationWalletId": null,
+      "occurredAt": "2026-12-01T08:00:00+07:00",
+      "note": ""
+    },
+    {
+      "id": "t-034",
+      "userId": "B",
+      "walletId": "w-b-tcb",
+      "type": "EXPENSE",
+      "amountMinor": 2500000,
+      "categoryId": "c-b-rent",
+      "destinationWalletId": null,
+      "occurredAt": "2026-12-02T09:00:00+07:00",
+      "note": ""
+    },
+    {
+      "id": "t-035",
+      "userId": "B",
+      "walletId": "w-b-cash",
+      "type": "EXPENSE",
+      "amountMinor": 90000,
+      "categoryId": "c-b-food",
+      "destinationWalletId": null,
+      "occurredAt": "2026-12-02T19:00:00+07:00",
+      "note": ""
+    },
+    {
+      "id": "t-036",
+      "userId": "B",
+      "walletId": "w-b-cash",
+      "type": "EXPENSE",
+      "amountMinor": 75000,
+      "categoryId": "c-b-move",
+      "destinationWalletId": null,
+      "occurredAt": "2026-12-03T09:30:00+07:00",
+      "note": ""
+    }
+  ],
+  "monthlyBudgets": [
+    {
+      "userId": "A",
+      "month": "2026-11",
+      "categoryId": null,
+      "limitMinor": 12000000
+    },
+    {
+      "userId": "A",
+      "month": "2026-11",
+      "categoryId": "c-a-food",
+      "limitMinor": 2000000
+    },
+    {
+      "userId": "A",
+      "month": "2026-11",
+      "categoryId": "c-a-move",
+      "limitMinor": 1000000
+    },
+    {
+      "userId": "A",
+      "month": "2026-11",
+      "categoryId": "c-a-shop",
+      "limitMinor": 2000000
+    },
+    {
+      "userId": "B",
+      "month": "2026-11",
+      "categoryId": null,
+      "limitMinor": 6000000
+    },
+    {
+      "userId": "B",
+      "month": "2026-11",
+      "categoryId": "c-b-food",
+      "limitMinor": 1500000
+    },
+    {
+      "userId": "A",
+      "month": "2026-12",
+      "categoryId": null,
+      "limitMinor": 12000000
+    },
+    {
+      "userId": "A",
+      "month": "2026-12",
+      "categoryId": "c-a-food",
+      "limitMinor": 2000000
+    },
+    {
+      "userId": "A",
+      "month": "2026-12",
+      "categoryId": "c-a-move",
+      "limitMinor": 1000000
+    },
+    {
+      "userId": "A",
+      "month": "2026-12",
+      "categoryId": "c-a-shop",
+      "limitMinor": 2000000
+    },
+    {
+      "userId": "B",
+      "month": "2026-12",
+      "categoryId": null,
+      "limitMinor": 6000000
+    },
+    {
+      "userId": "B",
+      "month": "2026-12",
+      "categoryId": "c-b-food",
+      "limitMinor": 1500000
+    }
+  ]
+}

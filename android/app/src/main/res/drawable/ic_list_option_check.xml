@@ -2,5 +2,5 @@
 <!-- List/Option check: circle-check only while the row is selected -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@drawable/ic_circle_check_brand" android:state_selected="true" />
-    <item android:drawable="@android:color/transparent" />
+    <item android:drawable="@color/transparent_color" />
 </selector>

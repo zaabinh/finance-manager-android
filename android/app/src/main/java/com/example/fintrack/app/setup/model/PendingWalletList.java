@@ -23,6 +23,14 @@ public final class PendingWalletList implements Serializable {
 
     public void add(PendingWallet wallet) { items.add(wallet); }
 
+    /** Removes a non-cash wallet at its index within {@link #others()}. */
+    public void removeOtherAt(int otherIndex) {
+        int actualIndex = hasCash() ? otherIndex + 1 : otherIndex;
+        if (actualIndex >= 0 && actualIndex < items.size() && (!hasCash() || actualIndex > 0)) {
+            items.remove(actualIndex);
+        }
+    }
+
     /** Wallets added besides the default cash wallet. */
     public List<PendingWallet> others() {
         return Collections.unmodifiableList(hasCash() ? items.subList(1, items.size()) : items);

@@ -1,10 +1,14 @@
 package com.example.fintrack.app.settings.ui;
 
+import com.example.fintrack.app.core.network.ErrorMapper;
+
 import android.Manifest;
 import android.app.TimePickerDialog;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -15,7 +19,10 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import com.example.fintrack.R;
+import com.example.fintrack.databinding.ActivitySettingNotificationBinding;
+import com.example.fintrack.app.FintrackApplication;
 import com.example.fintrack.app.core.network.Resource;
+import com.example.fintrack.app.notification.system.DailyReminderScheduler;
 import com.example.fintrack.app.user.remote.NotificationSettingsResponse;
 import com.example.fintrack.app.user.remote.UpdateNotificationSettingsRequest;
 import com.example.fintrack.app.user.viewmodel.UserViewModel;
@@ -26,11 +33,14 @@ public class SettingNotificationActivity extends AppCompatActivity {
     private static final int NOTIF_PERMISSION_CODE = 102;
     public static final int[] THRESHOLDS = {50, 60, 70, 80, 90, 100};
 
+    private ActivitySettingNotificationBinding binding;
+
     private SwitchMaterial switchNotifications;
     private SwitchMaterial switchDailyReminder;
     private SwitchMaterial switchLimitWarning;
     private SwitchMaterial switchBudgetWarning;
     private SwitchMaterial switchOtherNotifications;
+    private SwitchMaterial switchEmailFinance;
     private View layoutTimePickerRow;
     private View rowBudgetThreshold;
     private View btnSave;
@@ -42,112 +52,197 @@ public class SettingNotificationActivity extends AppCompatActivity {
     private int selectedThreshold = 80;
     private boolean settingsLoaded = false;
     private boolean saving = false;
+    private boolean applying = false;
+    private boolean pendingSave = false;
+    private boolean dirty = false;
+    private static final long SAVE_DEBOUNCE_MS = 1000L;
+    private final Handler debounceHandler = new Handler(Looper.getMainLooper());
+    private final Runnable debouncedSave = this::flushSave;
+    private static final String STATE_LOADED = "state_loaded";
+    private static final String STATE_HOUR = "state_hour";
+    private static final String STATE_MINUTE = "state_minute";
+    private static final String STATE_THRESHOLD = "state_threshold";
+    // Set after rotation once the server values were shown: the replayed fetch result must not wipe the user's edits.
+    private boolean keepDraft = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_setting_notification);
-        viewModel = new ViewModelProvider(this).get(UserViewModel.class);
+        binding = ActivitySettingNotificationBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
+        com.example.fintrack.app.finance.ui.FinanceUi.insets(findViewById(android.R.id.content));
+        if (savedInstanceState != null && savedInstanceState.getBoolean(STATE_LOADED)) {
+            keepDraft = true;
+            selectedHour = savedInstanceState.getInt(STATE_HOUR, selectedHour);
+            selectedMinute = savedInstanceState.getInt(STATE_MINUTE, selectedMinute);
+            selectedThreshold = savedInstanceState.getInt(STATE_THRESHOLD, selectedThreshold);
+        }
+        viewModel = new ViewModelProvider(this, FintrackApplication.container(this).viewModelFactory()).get(UserViewModel.class);
         initViews();
         btnSave.setEnabled(false);
         setupListeners();
         setupObservers();
+        viewModel.fetchProfile();
         viewModel.fetchNotificationSettings();
     }
 
     private void initViews() {
-        switchNotifications = findViewById(R.id.switchNotifications);
-        switchDailyReminder = findViewById(R.id.switchDailyReminder);
-        switchLimitWarning = findViewById(R.id.switchLimitWarning);
-        switchBudgetWarning = findViewById(R.id.switchBudgetWarning);
-        switchOtherNotifications = findViewById(R.id.switchOtherNotifications);
-        layoutTimePickerRow = findViewById(R.id.layoutTimePickerRow);
-        rowBudgetThreshold = findViewById(R.id.rowBudgetThreshold);
-        btnSave = findViewById(R.id.btnSaveNotificationSettings);
-        tvReminderTime = findViewById(R.id.tvReminderTime);
-        tvBudgetThreshold = findViewById(R.id.tvBudgetThreshold);
+        switchNotifications = binding.switchNotifications;
+        switchDailyReminder = binding.switchDailyReminder;
+        switchLimitWarning = binding.switchLimitWarning;
+        switchBudgetWarning = binding.switchBudgetWarning;
+        switchOtherNotifications = binding.switchOtherNotifications;
+        switchEmailFinance = binding.switchEmailFinance;
+        layoutTimePickerRow = binding.layoutTimePickerRow;
+        rowBudgetThreshold = binding.rowBudgetThreshold;
+        btnSave = binding.btnSaveNotificationSettings;
+        tvReminderTime = binding.tvReminderTime;
+        tvBudgetThreshold = binding.tvBudgetThreshold;
     }
 
     private void setupListeners() {
-        findViewById(R.id.btnBack).setOnClickListener(v -> finish());
+        binding.btnBack.setOnClickListener(v -> finish());
         switchNotifications.setOnCheckedChangeListener((button, checked) -> {
             updateEnabledState();
-            if (button.isPressed() && checked) checkAndRequestNotificationPermission();
+            if (!applying) {
+                if (checked) checkAndRequestNotificationPermission();
+                scheduleSave();
+            }
         });
         switchDailyReminder.setOnCheckedChangeListener((button, checked) -> {
             updateEnabledState();
-            if (button.isPressed() && checked) checkAndRequestNotificationPermission();
+            if (!applying) {
+                if (checked) checkAndRequestNotificationPermission();
+                scheduleSave();
+            }
         });
         switchLimitWarning.setOnCheckedChangeListener((button, checked) -> {
             updateEnabledState();
-            if (button.isPressed() && checked) checkAndRequestNotificationPermission();
+            if (!applying) {
+                if (checked) checkAndRequestNotificationPermission();
+                scheduleSave();
+            }
         });
         switchBudgetWarning.setOnCheckedChangeListener((button, checked) -> {
-            if (button.isPressed() && checked) checkAndRequestNotificationPermission();
+            if (!applying) {
+                if (checked) checkAndRequestNotificationPermission();
+                scheduleSave();
+            }
         });
         switchOtherNotifications.setOnCheckedChangeListener((button, checked) -> {
-            if (button.isPressed() && checked) checkAndRequestNotificationPermission();
+            if (!applying) {
+                if (checked) checkAndRequestNotificationPermission();
+                scheduleSave();
+            }
+        });
+        switchEmailFinance.setOnCheckedChangeListener((button, checked) -> {
+            if (!applying) scheduleSave();
         });
         layoutTimePickerRow.setOnClickListener(v -> showTimePicker());
         rowBudgetThreshold.setOnClickListener(v -> showThresholdPicker());
-        btnSave.setOnClickListener(v -> save());
     }
 
     private void setupObservers() {
+        viewModel.getProfileResult().observe(this, resource -> {
+            if (resource != null && resource.getStatus() == Resource.Status.SUCCESS && resource.getData() != null) {
+                String tz = resource.getData().getTimeZone();
+                if (tz != null && !tz.trim().isEmpty()) {
+                    String userId = FintrackApplication.container(this).sessionStore().current().userId;
+                    DailyReminderScheduler.updateTimeZone(this, userId, tz.trim());
+                }
+            }
+        });
         viewModel.getNotificationSettingsResult().observe(this, resource -> {
             if (resource == null) return;
             if (resource.getStatus() == Resource.Status.LOADING) {
                 settingsLoaded = false;
                 btnSave.setEnabled(false);
             } else if (resource.getStatus() == Resource.Status.SUCCESS && resource.getData() != null) {
-                apply(resource.getData());
+                if (keepDraft) {
+                    keepDraft = false;
+                    updateValues();
+                    updateEnabledState();
+                } else {
+                    apply(resource.getData());
+                }
                 settingsLoaded = true;
                 btnSave.setEnabled(!saving);
             } else {
                 settingsLoaded = false;
                 btnSave.setEnabled(false);
-                if (resource.getStatus() == Resource.Status.ERROR) showError(resource.getMessage());
+                if (resource.getStatus() == Resource.Status.ERROR) showError(ErrorMapper.text(this, resource.getError()));
             }
         });
         viewModel.getUpdateNotificationSettingsResult().observe(this, resource -> {
             if (resource == null) return;
             saving = resource.getStatus() == Resource.Status.LOADING;
             btnSave.setEnabled(settingsLoaded && !saving);
+            if (saving) return;
+            if (pendingSave) {
+                pendingSave = false;
+                dirty = true;
+                flushSave();
+                return;
+            }
             if (resource.getStatus() == Resource.Status.SUCCESS && resource.getData() != null) {
-                apply(resource.getData());
-                Toast.makeText(this, R.string.notification_settings_saved, Toast.LENGTH_SHORT).show();
+                if (!dirty) apply(resource.getData());
             } else if (resource.getStatus() == Resource.Status.ERROR) {
-                showError(resource.getMessage());
+                dirty = true;
+                showError(ErrorMapper.text(this, resource.getError()));
             }
         });
     }
 
     private void apply(NotificationSettingsResponse settings) {
-        switchNotifications.setChecked(settings.isNotificationsEnabled());
-        switchDailyReminder.setChecked(settings.isDailyReminderEnabled());
-        switchLimitWarning.setChecked(settings.isBudgetAlertEnabled());
-        switchBudgetWarning.setChecked(settings.isBudgetExceedAlertEnabled());
-        switchOtherNotifications.setChecked(settings.isOtherNotificationsEnabled());
-        selectedThreshold = settings.getBudgetAlertThresholdPercent();
-        String time = settings.getDailyReminderTime();
-        if (time != null && time.length() >= 5) {
-            selectedHour = Integer.parseInt(time.substring(0, 2));
-            selectedMinute = Integer.parseInt(time.substring(3, 5));
+        applying = true;
+        try {
+            switchNotifications.setChecked(settings.isNotificationsEnabled());
+            switchDailyReminder.setChecked(settings.isDailyReminderEnabled());
+            switchLimitWarning.setChecked(settings.isBudgetAlertEnabled());
+            switchBudgetWarning.setChecked(settings.isBudgetExceedAlertEnabled());
+            switchOtherNotifications.setChecked(settings.isOtherNotificationsEnabled());
+            switchEmailFinance.setChecked(settings.isEmailFinanceEnabled());
+            selectedThreshold = settings.getBudgetAlertThresholdPercent();
+            String time = settings.getDailyReminderTime();
+            if (time != null && !time.trim().isEmpty()) {
+                int[] hm = DailyReminderScheduler.parseHourMinute(time);
+                selectedHour = hm[0];
+                selectedMinute = hm[1];
+            }
+            updateValues();
+            updateEnabledState();
+        } finally {
+            applying = false;
         }
-        updateValues();
-        updateEnabledState();
+        DailyReminderScheduler.schedule(
+                this,
+                settings.isNotificationsEnabled() && settings.isDailyReminderEnabled(),
+                selectedHour,
+                selectedMinute);
     }
 
-    private void save() {
-        if (!settingsLoaded || saving) return;
+    private void scheduleSave() {
+        if (!settingsLoaded) return;
+        dirty = true;
+        debounceHandler.removeCallbacks(debouncedSave);
+        debounceHandler.postDelayed(debouncedSave, SAVE_DEBOUNCE_MS);
+    }
+
+    private void flushSave() {
+        debounceHandler.removeCallbacks(debouncedSave);
+        if (!settingsLoaded || !dirty) return;
+        if (saving) {
+            pendingSave = true;
+            return;
+        }
+        dirty = false;
         saving = true;
         btnSave.setEnabled(false);
-        if (switchNotifications.isChecked()) checkAndRequestNotificationPermission();
         viewModel.updateNotificationSettings(new UpdateNotificationSettingsRequest(
                 switchNotifications.isChecked(), switchDailyReminder.isChecked(),
                 String.format(Locale.ROOT, "%02d:%02d:00", selectedHour, selectedMinute),
                 switchLimitWarning.isChecked(), selectedThreshold, switchBudgetWarning.isChecked(),
-                switchOtherNotifications.isChecked()));
+                switchOtherNotifications.isChecked(), switchEmailFinance.isChecked()));
     }
 
     private void showTimePicker() {
@@ -155,6 +250,7 @@ public class SettingNotificationActivity extends AppCompatActivity {
             selectedHour = hour;
             selectedMinute = minute;
             updateValues();
+            scheduleSave();
         }, selectedHour, selectedMinute, true).show();
     }
 
@@ -171,6 +267,7 @@ public class SettingNotificationActivity extends AppCompatActivity {
                     selectedThreshold = THRESHOLDS[which];
                     updateValues();
                     dialog.dismiss();
+                    scheduleSave();
                 })
                 .setNegativeButton(R.string.btn_cancel, null)
                 .show();
@@ -187,6 +284,7 @@ public class SettingNotificationActivity extends AppCompatActivity {
         switchLimitWarning.setEnabled(enabled);
         switchBudgetWarning.setEnabled(enabled);
         switchOtherNotifications.setEnabled(enabled);
+        switchEmailFinance.setEnabled(enabled);
         setEnabled(layoutTimePickerRow, enabled && switchDailyReminder.isChecked());
         setEnabled(rowBudgetThreshold, enabled && switchLimitWarning.isChecked());
     }
@@ -194,6 +292,27 @@ public class SettingNotificationActivity extends AppCompatActivity {
     private static void setEnabled(View view, boolean enabled) {
         view.setEnabled(enabled);
         view.setAlpha(enabled ? 1f : 0.4f);
+    }
+
+    @Override
+    protected void onPause() {
+        flushSave();
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        debounceHandler.removeCallbacks(debouncedSave);
+        super.onDestroy();
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(STATE_LOADED, settingsLoaded);
+        outState.putInt(STATE_HOUR, selectedHour);
+        outState.putInt(STATE_MINUTE, selectedMinute);
+        outState.putInt(STATE_THRESHOLD, selectedThreshold);
     }
 
     private void showError(String message) {
@@ -214,9 +333,9 @@ public class SettingNotificationActivity extends AppCompatActivity {
                                            @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == NOTIF_PERMISSION_CODE) {
-            String message = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED
-                    ? "Đã cấp quyền Thông báo"
-                    : "Thông báo bị tắt. Bạn có thể bật lại trong Cài đặt hệ thống.";
+            int message = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED
+                    ? R.string.notif_permission_granted
+                    : R.string.notif_permission_denied;
             Toast.makeText(this, message, Toast.LENGTH_LONG).show();
         }
     }

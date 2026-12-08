@@ -13,6 +13,9 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.fintrack.R;
+import com.example.fintrack.app.FintrackApplication;
+import com.example.fintrack.app.core.session.SessionSnapshot;
+import com.example.fintrack.databinding.ActivitySetupBasicInfoBinding;
 import com.example.fintrack.app.settings.ui.SettingUserActivity;
 
 import java.util.Arrays;
@@ -24,6 +27,9 @@ public class SetupBasicInfoActivity extends AppCompatActivity {
     // Khóa (Key) để đóng gói và gửi tên người dùng sang màn hình tiếp theo
     public static final String EXTRA_DISPLAY_NAME = "extra_display_name";
     public static final String EXTRA_TIME_ZONE = "extra_time_zone";
+    private static final String STATE_TIME_ZONE = "state_time_zone";
+
+    private ActivitySetupBasicInfoBinding binding;
 
     // Khai báo các thành phần giao diện (UI)
     private ImageView ivBack;       // Nút quay lại (mũi tên back)
@@ -35,18 +41,43 @@ public class SetupBasicInfoActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_setup_basic_info); // Gắn giao diện XML vào Activity
+        binding = ActivitySetupBasicInfoBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot()); // Gắn giao diện XML vào Activity
+        com.example.fintrack.app.finance.ui.FinanceUi.insets(findViewById(android.R.id.content));
+
+        if (savedInstanceState != null)
+            selectedTimeZone = savedInstanceState.getString(STATE_TIME_ZONE, selectedTimeZone);
 
         initViews();       // Ánh xạ các thành phần giao diện
+        if (savedInstanceState == null) prefillSessionName();
         setupListeners();  // Gán sự kiện bấm nút
+    }
+
+    private void prefillSessionName() {
+        SessionSnapshot session = FintrackApplication.container(this).sessionStore().current();
+        String candidate = session.name != null ? session.name.trim() : "";
+        if (candidate.isEmpty() && session.email != null) {
+            int at = session.email.indexOf('@');
+            if (at > 0) candidate = session.email.substring(0, at).trim();
+        }
+        if (!candidate.isEmpty()) {
+            etDisplayName.setText(candidate.length() > 50 ? candidate.substring(0, 50) : candidate);
+            etDisplayName.setSelection(etDisplayName.getText().length());
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(@androidx.annotation.NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(STATE_TIME_ZONE, selectedTimeZone);
     }
 
     // Ánh xạ ID từ file XML sang biến trong Java
     private void initViews() {
-        ivBack = findViewById(R.id.ivBack);
-        etDisplayName = findViewById(R.id.etDisplayName);
-        btnContinue = findViewById(R.id.btnContinue);
-        tvTimezoneValue = findViewById(R.id.tvTimezoneValue);
+        ivBack = binding.ivBack;
+        etDisplayName = binding.etDisplayName;
+        btnContinue = binding.btnContinue;
+        tvTimezoneValue = binding.tvTimezoneValue;
         showTimezone();
     }
 
@@ -55,6 +86,11 @@ public class SetupBasicInfoActivity extends AppCompatActivity {
         // Nút Back: Bấm vào thì đóng màn hình hiện tại (trở về màn hình trước)
         ivBack.setOnClickListener(v -> finish());
         tvTimezoneValue.setOnClickListener(v -> showTimezonePicker());
+        binding.btnSkipBasicInfo.setOnClickListener(v -> {
+            String current = etDisplayName.getText().toString().trim();
+            String name = current.isEmpty() ? getString(R.string.setup_default_display_name) : current;
+            navigateToNotification(name);
+        });
 
         // Nút Tiếp tục: Xử lý thông tin tên và chuyển sang bước tiếp theo
         btnContinue.setOnClickListener(v -> {
@@ -68,16 +104,15 @@ public class SetupBasicInfoActivity extends AppCompatActivity {
                 return;
             }
 
-            // Tạo Intent chuyển hướng sang màn hình thiết lập thông báo (SetupNotificationActivity)
-            Intent intent = new Intent(SetupBasicInfoActivity.this, SetupNotificationActivity.class);
-
-            // Đính kèm dữ liệu tên người dùng vừa lấy được vào Intent
-            intent.putExtra(EXTRA_DISPLAY_NAME, name);
-            intent.putExtra(EXTRA_TIME_ZONE, selectedTimeZone);
-
-            // Mở màn hình tiếp theo
-            startActivity(intent);
+            navigateToNotification(name);
         });
+    }
+
+    private void navigateToNotification(String name) {
+        Intent intent = new Intent(SetupBasicInfoActivity.this, SetupNotificationActivity.class);
+        intent.putExtra(EXTRA_DISPLAY_NAME, name);
+        intent.putExtra(EXTRA_TIME_ZONE, selectedTimeZone);
+        startActivity(intent);
     }
 
     private int selectedTimezoneIndex() {
@@ -87,13 +122,13 @@ public class SetupBasicInfoActivity extends AppCompatActivity {
     // Múi giờ máy không nằm trong danh sách thì hiển thị nguyên ID
     private void showTimezone() {
         int index = selectedTimezoneIndex();
-        tvTimezoneValue.setText(index >= 0 ? SettingUserActivity.TIMEZONE_LABELS[index] : selectedTimeZone);
+        tvTimezoneValue.setText(index >= 0 ? getResources().getStringArray(R.array.timezone_labels)[index] : selectedTimeZone);
     }
 
     private void showTimezonePicker() {
         new AlertDialog.Builder(this)
                 .setTitle(R.string.timezone_picker_title)
-                .setSingleChoiceItems(SettingUserActivity.TIMEZONE_LABELS, selectedTimezoneIndex(), (dialog, which) -> {
+                .setSingleChoiceItems(R.array.timezone_labels, selectedTimezoneIndex(), (dialog, which) -> {
                     selectedTimeZone = SettingUserActivity.TIMEZONE_IDS[which];
                     showTimezone();
                     dialog.dismiss();

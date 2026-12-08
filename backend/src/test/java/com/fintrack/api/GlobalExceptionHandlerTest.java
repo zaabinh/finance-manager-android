@@ -81,6 +81,14 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.fieldErrors").isArray());
     }
 
+    @Test
+    void oversizedUploadReturnsAiImageTooLarge() throws Exception {
+        mockMvc.perform(get("/too-large"))
+                .andExpect(status().isPayloadTooLarge())
+                .andExpect(jsonPath("$.errorCode").value("AI_IMAGE_TOO_LARGE"))
+                .andExpect(jsonPath("$.path").value("/too-large"));
+    }
+
     @RestController
     @TestComponent
     static class ErrorProbeController {
@@ -96,6 +104,11 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/shortfall")
         void shortfall() {
             throw new com.fintrack.api.exception.BudgetShortfallException(30_000);
+        }
+
+        @GetMapping("/too-large")
+        void tooLarge() {
+            throw new org.springframework.web.multipart.MaxUploadSizeExceededException(6L * 1024 * 1024);
         }
 
         @GetMapping("/failure")

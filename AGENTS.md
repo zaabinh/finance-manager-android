@@ -1,0 +1,4 @@
+# Repository Agent Instructions
+
+## Đồng Android UX
+For UI/UX tasks within `android/`, select relevant `dong-*` skills and read `docs/dong-ux/STANDARDS.md` from the Git root. Audit-only requests are read-only. For UI changes inspect XML, related Activity/ViewModel/adapter and resources; keep Java/XML Views and existing contracts. Prefer existing components and semantic tokens, prevent financial data errors, preserve accessibility and lifecycle behavior. Do not introduce Compose, design-system dependencies, backend contract changes, demo data in production, or auto-saving AI transactions without explicit approval. Run only relevant checks, disclose blocked checks and report evidence. Do not create temporary utility scripts in the repository unless the task specifically requires them. If skill discovery is unavailable, explicitly read the appropriate `.agents/skills/dong-*/SKILL.md` from the Git root.

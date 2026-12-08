@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Review form: fields flagged by an AI draft -->
+    <string name="ai_field_missing">%1$s · Cần nhập</string>
+    <string name="ai_field_uncertain">%1$s · Kiểm tra lại</string>
+    <string name="ai_form_check">Cần kiểm tra: %1$s</string>
+    <string name="ai_hint_said">Bạn nói: “%1$s”</string>
+
+    <!-- AI errors (AI_CONTRACT §4) -->
+    <string name="ai_error_busy">Trợ lý AI đang bận. Bạn có thể nhập thủ công.</string>
+    <string name="ai_error_rate_limited">Bạn đã dùng hết lượt, thử lại sau %1$d phút.</string>
+    <string name="ai_error_rate_limited_soon">Bạn đã dùng hết lượt, thử lại sau ít phút.</string>
+    <string name="ai_error_image">Ảnh quá lớn hoặc không hợp lệ. Hãy chụp lại.</string>
+    <string name="ai_error_input">Nội dung trống hoặc quá dài.</string>
+    <string name="ai_manual_entry">Nhập thủ công</string>
+    <string name="ai_review_edit">Xem &amp; sửa</string>
+
+    <!-- Voice -->
+    <string name="ai_voice_not_transaction">Không nhận ra giao dịch trong câu nói.</string>
+    <string name="ai_voice_analyzing">Đang phân tích câu nói…</string>
+
+    <!-- Receipt -->
+    <string name="ai_receipt_analyzing">Đang phân tích hoá đơn… có thể mất tới 15 giây.</string>
+    <string name="ai_receipt_cancel">Huỷ</string>
+    <string name="ai_receipt_summary_merchant">Cửa hàng: %1$s</string>
+    <string name="ai_receipt_summary_total">Tổng tiền: %1$s</string>
+    <string name="ai_receipt_summary_date">Ngày: %1$s</string>
+    <string name="ai_receipt_summary_method">Thanh toán: %1$s</string>
+    <string name="ai_receipt_status_paid">Đã thanh toán</string>
+    <string name="ai_receipt_status_unknown">Chưa rõ đã thanh toán</string>
+    <string name="ai_receipt_status_unpaid">Chưa thanh toán</string>
+    <string name="ai_receipt_method_cash">Tiền mặt</string>
+    <string name="ai_receipt_method_card">Thẻ</string>
+    <string name="ai_receipt_method_transfer">Chuyển khoản</string>
+    <string name="ai_receipt_method_ewallet">Ví điện tử</string>
+    <string name="ai_receipt_no_draft">Không tạo được bản nháp từ ảnh này.</string>
+    <string name="ai_warning_unpaid">Đây là hoá đơn chưa thanh toán (tạm tính / chờ trả), chưa tạo giao dịch.</string>
+    <string name="ai_warning_not_receipt">Ảnh không phải hoá đơn hay biên lai.</string>
+    <string name="ai_warning_unreadable">Không đọc được ảnh, hãy chụp lại rõ hơn.</string>
+    <string name="ai_warning_currency">Hiện chỉ hỗ trợ VND.</string>
+    <string name="ai_warning_inconsistent">Các số tiền trên hoá đơn không khớp nhau, hãy kiểm tra lại số tiền.</string>
+    <string name="ai_warning_multiple_totals">Hoá đơn có nhiều tổng tiền, hãy kiểm tra lại số tiền.</string>
+
+    <!-- Chat -->
+    <string name="ai_chat_draft_title">Bản nháp giao dịch</string>
+    <string name="ai_chat_draft_saved">Đã lưu</string>
+    <string name="ai_chat_draft_needs">Cần kiểm tra: %1$s</string>
+</resources>

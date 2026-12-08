@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/spacing_16"
+    android:paddingEnd="@dimen/spacing_48"
+    android:paddingTop="6dp"
+    android:paddingBottom="6dp">
+
+    <!-- Bot Avatar -->
+    <FrameLayout
+        android:layout_width="@dimen/icon_container_size"
+        android:layout_height="@dimen/icon_container_size"
+        android:layout_marginEnd="@dimen/spacing_8"
+        android:layout_marginTop="@dimen/spacing_2"
+        android:background="@drawable/bg_avatar">
+
+        <ImageView
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_gravity="center"
+            android:contentDescription="@string/chatbot_title"
+            android:src="@drawable/ic_chatbot"
+            app:tint="@color/color_brand_fg" />
+    </FrameLayout>
+
+    <!-- Message Content & Actions Container -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <!-- Bubble Text -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_chat_bot_bubble"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/spacing_16"
+            android:paddingTop="@dimen/spacing_12"
+            android:paddingEnd="@dimen/spacing_16"
+            android:paddingBottom="@dimen/spacing_12">
+
+            <TextView
+                android:id="@+id/tvBotContent"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:lineSpacingExtra="3dp"
+                tools:text="Chào bạn! Tôi là Đồng Bot."
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_size_chat_body" />
+
+            <!-- Interactive Action Card inside Bubble -->
+            <LinearLayout
+                android:id="@+id/cardAction"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/touch_target_min"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_action_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/spacing_12"
+                android:paddingTop="10dp"
+                android:paddingEnd="@dimen/spacing_12"
+                android:paddingBottom="10dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/ivActionIcon"
+                    android:layout_width="@dimen/icon_small_size"
+                    android:layout_height="@dimen/icon_small_size"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_plus"
+                    app:tint="@color/color_brand_fg" />
+
+                <TextView
+                    android:id="@+id/tvActionTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/spacing_8"
+                    android:layout_weight="1"
+                    tools:text="Tạo giao dịch ngay: 45.000 đ"
+                    android:textColor="@color/color_brand_fg"
+                    android:textSize="@dimen/text_size_body_secondary"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_chevron_right"
+                    app:tint="@color/color_brand_fg" />
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <!-- Timestamp -->
+        <TextView
+            android:id="@+id/tvBotTimestamp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:layout_marginStart="@dimen/spacing_4"
+            tools:text="14:31"
+            android:textColor="@color/text_secondary"
+            android:textSize="@dimen/text_size_caption" />
+
+    </LinearLayout>
+
+</LinearLayout>

@@ -7,7 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
-import com.example.fintrack.R;
+import com.example.fintrack.databinding.ItemColorSwatchBinding;
 import java.util.List;
 
 /** Round colour swatches; the selected one shows a check and ring. Users never see hex codes. */
@@ -23,10 +23,23 @@ public class ColorSwatchAdapter extends RecyclerView.Adapter<ColorSwatchAdapter.
         this.colors = colors; this.names = names; this.selected = selected; this.listener = listener;
     }
 
-    public void setSelected(String hex) { selected = hex; notifyDataSetChanged(); }
+    public void setSelected(String hex) {
+        String previous = this.selected;
+        this.selected = hex;
+        notifySelectionChanged(previous, hex);
+    }
+
+    private void notifySelectionChanged(String prevHex, String nextHex) {
+        for (int i = 0; i < colors.size(); i++) {
+            String c = colors.get(i);
+            if ((prevHex != null && c.equalsIgnoreCase(prevHex)) || (nextHex != null && c.equalsIgnoreCase(nextHex))) {
+                notifyItemChanged(i);
+            }
+        }
+    }
 
     @NonNull @Override public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new Holder(LayoutInflater.from(parent.getContext()).inflate(R.layout.item_color_swatch, parent, false));
+        return new Holder(ItemColorSwatchBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
     }
 
     @Override public void onBindViewHolder(@NonNull Holder h, int position) {
@@ -37,17 +50,21 @@ public class ColorSwatchAdapter extends RecyclerView.Adapter<ColorSwatchAdapter.
         h.ring.setVisibility(on ? View.VISIBLE : View.GONE);
         h.touch.setContentDescription(position < names.length ? names[position] : hex);
         h.touch.setSelected(on);
-        h.touch.setOnClickListener(v -> { selected = hex; notifyDataSetChanged(); listener.onPick(hex); });
+        h.touch.setOnClickListener(v -> {
+            String prev = selected;
+            selected = hex;
+            notifySelectionChanged(prev, hex);
+            listener.onPick(hex);
+        });
     }
 
     @Override public int getItemCount() { return colors.size(); }
 
     static final class Holder extends RecyclerView.ViewHolder {
         final View touch, color, ring, check;
-        Holder(View v) {
-            super(v);
-            touch = v.findViewById(R.id.flSwatch); color = v.findViewById(R.id.viewSwatchColor);
-            ring = v.findViewById(R.id.viewSwatchRing); check = v.findViewById(R.id.ivSwatchCheck);
+        Holder(ItemColorSwatchBinding b) {
+            super(b.getRoot());
+            touch = b.flSwatch; color = b.viewSwatchColor; ring = b.viewSwatchRing; check = b.ivSwatchCheck;
         }
     }
 }

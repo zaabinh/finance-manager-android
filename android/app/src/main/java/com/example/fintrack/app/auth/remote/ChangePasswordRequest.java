@@ -1,13 +1,8 @@
 package com.example.fintrack.app.auth.remote;
 
-import com.google.gson.annotations.SerializedName;
-
 public class ChangePasswordRequest {
-    @SerializedName("currentPassword")
-    private final String currentPassword;
-
-    @SerializedName("newPassword")
-    private final String newPassword;
+    private String currentPassword;
+    private String newPassword;
 
     public ChangePasswordRequest(String currentPassword, String newPassword) {
         this.currentPassword = currentPassword;
@@ -18,7 +13,15 @@ public class ChangePasswordRequest {
         return currentPassword;
     }
 
+    public void setCurrentPassword(String currentPassword) {
+        this.currentPassword = currentPassword;
+    }
+
     public String getNewPassword() {
         return newPassword;
+    }
+
+    public void setNewPassword(String newPassword) {
+        this.newPassword = newPassword;
     }
 }

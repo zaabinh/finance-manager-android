@@ -108,7 +108,7 @@
                             android:maxLines="2"
                             android:ellipsize="end"
                             android:text="@string/setup_display_name_default"
-                            android:textColor="@color/color_primary"
+                            android:textColor="@color/color_brand_fg"
                             android:textSize="@dimen/text_size_body_primary"
                             android:textStyle="bold" />
 
@@ -148,7 +148,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/currency_vnd"
-                            android:textColor="@color/color_primary"
+                            android:textColor="@color/color_brand_fg"
                             android:textSize="@dimen/text_size_body_primary"
                             android:textStyle="bold" />
 
@@ -188,7 +188,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/wallet_cash"
-                            android:textColor="@color/color_primary"
+                            android:textColor="@color/color_brand_fg"
                             android:textSize="@dimen/text_size_body_primary"
                             android:textStyle="bold" />
 
@@ -228,8 +228,8 @@
                             android:id="@+id/tvSummaryReminderTime"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="20:00"
-                            android:textColor="@color/color_primary"
+                            android:text="@string/notif_time_default"
+                            android:textColor="@color/color_brand_fg"
                             android:textSize="@dimen/text_size_body_primary"
                             android:textStyle="bold" />
 

@@ -60,6 +60,7 @@ public class SecurityConfig {
                         authorize.requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs",
                                 "/v3/api-docs/**", "/v3/api-docs.yaml").permitAll();
                     }
+                    authorize.requestMatchers("/api/v1/admin/**").hasRole("ADMIN");
                     authorize.anyRequest().authenticated();
                 });
         jwtFilter.ifAvailable(filter -> http.addFilterBefore(filter, UsernamePasswordAuthenticationFilter.class));
@@ -82,7 +83,7 @@ public class SecurityConfig {
         var configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(allowedOrigins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
+        configuration.setAllowedHeaders(List.of( "Authorization", "Content-Type", "Accept", "Idempotency-Key"));
         // Credentials only for the refresh cookie; safe because origins above are explicit (never "*").
         configuration.setAllowCredentials(refreshCookie);
         configuration.setMaxAge(3600L);

@@ -2,13 +2,24 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Quyen truy cap internet, thong bao, camera -->
+    <!-- Quyen truy cap internet, thong bao, camera, rung -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
+    <!-- Truy van dich vu Nhan dien giong noi tren Android 11+ -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
+
     <application
+        android:name=".app.FintrackApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -19,17 +30,36 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Fintrack">
 
-        <!-- Authentication Screens -->
+        <!-- Explicit, flavor-specific initialization; no token collection for unconfigured/mock builds. -->
+        <provider android:name="com.google.firebase.provider.FirebaseInitProvider"
+            android:authorities="${applicationId}.firebaseinitprovider" tools:node="remove" />
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
+        <service android:name=".app.notification.push.FintrackMessagingService"
+            android:exported="false" android:enabled="${pushEnabled}">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <!-- Splash & Authentication Screens -->
         <activity
-            android:name=".app.auth.ui.LoginActivity"
+            android:name=".app.auth.ui.SplashActivity"
             android:exported="true"
-            android:theme="@style/Theme.Fintrack.Starting"
-            android:windowSoftInputMode="adjustResize">
+            android:theme="@style/Theme.Fintrack.Starting">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
+
+        <activity
+            android:name=".app.auth.ui.LoginActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".app.auth.ui.RegisterActivity"
@@ -52,6 +82,10 @@
             android:windowSoftInputMode="adjustResize" />
 
         <!-- Home Screens -->
+        <activity
+            android:name=".app.main.ui.MainActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
         <activity android:name=".app.transaction.ui.TransactionListActivity" android:exported="false" />
         <activity android:name=".app.transaction.ui.TransactionDetailActivity" android:exported="false" />
         <activity android:name=".app.transaction.ui.TransactionFormActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
@@ -76,7 +110,8 @@
 
         <activity
             android:name=".app.settings.ui.SettingUserActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".app.settings.ui.SettingNotificationActivity"
@@ -84,7 +119,8 @@
 
         <activity
             android:name=".app.settings.ui.SettingSecurityActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- Setup Screens -->
         <activity
@@ -119,11 +155,13 @@
 
         <activity
             android:name=".app.wallet.ui.WalletAddActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".app.wallet.ui.WalletEditActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- Category Screens -->
         <activity
@@ -132,15 +170,21 @@
 
         <activity
             android:name=".app.category.ui.CategoryAddActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".app.category.ui.CategoryEditActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- Analytics Screens -->
         <activity
-            android:name=".app.analytics.ui.AnalyticsActivity"
+            android:name=".app.analytics.ui.FinancialReportActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".app.analytics.ui.FinancialStoryActivity"
             android:exported="false" />
 
         <!-- OCR Screens -->
@@ -152,6 +196,27 @@
         <activity
             android:name=".app.notification.ui.NotificationActivity"
             android:exported="false" />
+
+        <!-- Voice Transaction Input Screen -->
+        <activity
+            android:name=".app.voice.ui.VoiceTransactionActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- AI Financial Chatbot Screen -->
+        <activity
+            android:name=".app.chatbot.ui.ChatbotActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <receiver
+            android:name=".app.notification.system.DailyReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.example.fintrack.action.DAILY_REMINDER" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

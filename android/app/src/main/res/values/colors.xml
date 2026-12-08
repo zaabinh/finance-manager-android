@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- ============================================================ -->
-    <!-- 03 · PALETTE — ĐỒNG · PRIMITIVE (Exact brief values with measured WCAG contrast) -->
+    <!-- 01 · PALETTE — ĐỒNG · PRIMITIVE (WCAG AA checked)            -->
     <!-- ============================================================ -->
 
     <!-- Green Brand -->
@@ -12,7 +12,6 @@
 
     <!-- Neutrals (Nền & Chữ) -->
     <color name="white">#FFFFFF</color>
-    <color name="black">#000000</color>
     <color name="neutral_canvas">#F6F8F5</color> <!-- text-900 on it 14.12 ✓ -->
     <color name="neutral_surface">#FFFFFF</color> <!-- cards, overlays -->
     <color name="neutral_surface_alt">#F0F4F0</color> <!-- text-600 on it 4.99 ✓ -->
@@ -27,17 +26,18 @@
     <color name="semantic_warning">#9B5A0B</color> <!-- white 5.44 · on warning-bg 4.95 ✓ -->
     <color name="semantic_warning_bg">#FFF3DE</color> <!-- due-soon surfaces -->
     <color name="semantic_error">#B73E36</color> <!-- white 5.59 · on error-bg 5.05 ✓ -->
+    <color name="semantic_error_800">#8F2F29</color> <!-- pressed destructive -->
     <color name="semantic_error_bg">#FFF0EE</color> <!-- error surfaces -->
     <color name="semantic_info">#2E68B5</color> <!-- on white 5.58 ✓ -->
 
-
     <!-- ============================================================ -->
-    <!-- 2. SEMANTIC COLOR TOKENS (Sử dụng trực tiếp trong UI/Layout) -->
+    <!-- 02 · SEMANTIC COLOR TOKENS (Sử dụng trực tiếp trong UI)      -->
     <!-- ============================================================ -->
 
     <!-- Theme Core Colors -->
     <color name="color_primary">@color/green_brand_700</color>
     <color name="color_primary_pressed">@color/green_brand_800</color>
+    <color name="color_brand_fg">@color/green_brand_700</color>
     <color name="color_accent">@color/green_accent_500</color>
 
     <!-- Backgrounds & Surfaces -->
@@ -45,15 +45,36 @@
     <color name="bg_card_surface">@color/neutral_surface</color>
     <color name="bg_surface_secondary">@color/neutral_surface_alt</color>
     <color name="bg_brand_subtle">@color/green_light_100</color>
-    <color name="bg_inverse">@color/neutral_text_900</color>
-    <color name="bg_scrim">#661D2922</color> <!-- text-900 @ 40 % -->
+    <color name="bg_inverse" tools:ignore="UnusedResources">@color/neutral_text_900</color>
+    <color name="bg_scrim" tools:ignore="UnusedResources">#661D2922</color> <!-- text-900 @ 40% -->
+
+    <!-- Camera, Scrim & Voice Motion Overlays -->
+    <color name="scrim_modal">#99000000</color>
+    <color name="camera_canvas">#121212</color>
+    <color name="camera_scrim">#4D000000</color>
+    <color name="ocr_viewfinder_fill">#1A000000</color>
+    <color name="focus_indicator_fill">#204CAF50</color>
+    <color name="voice_pulse_stroke">#4D22C55E</color>
+    <color name="voice_pulse_fill">#1A22C55E</color>
+
+    <!-- Story & Hero Brand Card Surfaces (Fixed dark-green card surface in Day/Night) -->
+    <color name="story_surface">#1A5C38</color>
+    <color name="story_surface_alt">#266D46</color>
+    <color name="story_bar_active">@color/white</color>
+    <color name="story_bar_inactive">#59A67C</color>
+    <color name="story_pill_selected_bg">@color/white</color>
+    <color name="story_pill_unselected_bg">@color/green_brand_800</color>
+    <color name="story_pill_unselected_stroke">@color/green_light_100</color>
+    <color name="story_pill_on_selected">@color/neutral_text_900</color>
+    <color name="story_pill_on_unselected">@color/white</color>
 
     <!-- Text Colors -->
     <color name="text_primary">@color/neutral_text_900</color>
     <color name="text_secondary">@color/neutral_text_600</color>
-    <color name="text_hint">@color/neutral_text_600</color> <!-- Accessible hint color with sufficient contrast ratio -->
+    <color name="text_hint">@color/neutral_text_600</color>
     <color name="text_disabled">@color/neutral_text_400</color>
-    <color name="text_on_primary">@color/neutral_surface</color> <!-- Trắng -->
+    <color name="text_on_primary">@color/neutral_surface</color>
+    <color name="text_on_primary_subtle">@color/green_light_100</color>
 
     <!-- Borders & Dividers -->
     <color name="divider_light">@color/neutral_border</color>
@@ -66,7 +87,6 @@
     <color name="status_warning_bg">@color/semantic_warning_bg</color>
     <color name="status_error">@color/semantic_error</color>
     <color name="status_error_bg">@color/semantic_error_bg</color>
-    <color name="semantic_error_800">#8F2F29</color>
     <color name="status_info">@color/semantic_info</color>
 
     <!-- Amounts & Financial Intent Colors -->
