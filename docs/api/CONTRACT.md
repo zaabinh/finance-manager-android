@@ -48,8 +48,11 @@ not bypass the ledger. Archive wallets while preserving their transaction histor
 Infrastructure endpoints, Authentication, User/Profile/Preferences/Notification Settings, Notifications and the
 Wallet, Category, Budget, Monthly Budget, Transaction and Dashboard APIs are implemented in the current source.
 Health returns its native Actuator payload, such as `{"status":"UP"}`.
-AI endpoints (`/api/v1/ai/**`) are not implemented; see the **draft** [AI API contract](AI_CONTRACT.md).
-AI error codes and multipart configuration in Core are preparatory infrastructure, not public AI endpoints.
+AI voice, receipt and chat endpoints (`/api/v1/ai/**`) are implemented; see the agreed [AI API contract v1](AI_CONTRACT.md).
+AI returns drafts for review and never writes transactions. Runtime may use `mock` or a real configured provider.
+Admin notifications (`/api/v1/admin/notifications`) and notification settings V2
+(`/api/v2/users/me/notification-settings`) are implemented; see [Notifications](NOTIFICATIONS.md).
+Admin SYSTEM messages currently reach the user inbox, without email or real-time background push.
 Do not add compatibility routes using the previous financial-domain name.
 
 The Authentication contract and implemented token lifecycle are documented
@@ -80,7 +83,7 @@ values, not evidence of a successful live request.
 
 Wallet and other business APIs return their DTO directly; an empty success uses HTTP 204.
 Authentication and User/Profile/Settings are explicit exceptions: successful login uses `ApiResponse<LoginResponse>`
-and User endpoints use `ApiResponse<T>`. Successful register
+and User/Settings and Admin endpoints use `ApiResponse<T>`. Successful register
 returns HTTP 201 with an empty body. Use appropriate HTTP statuses and ISO 8601 UTC timestamps.
 Request/response DTOs remain separate from persistence entities. `UserResponse` is reserved for
 `GET /api/v1/users/me` and must not be embedded in login or register responses.
