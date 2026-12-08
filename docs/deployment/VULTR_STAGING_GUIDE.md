@@ -756,7 +756,7 @@ Không public `/internal/v1/*` hoặc port 8000; không thêm provider key vào 
 
 ## 14. Notification rollout
 
-Giữ `NOTIFICATION_PRODUCERS_ENABLED=false`, `NOTIFICATION_EMAIL_ENABLED=false`, `NOTIFICATION_PUSH_ENABLED=false` trong lần dựng Core. Migration V11 và V15 vẫn chạy; cờ không bỏ qua migration/OTP auth. Thư mục `/srv/dong/firebase-secrets` ở bước 6 phải tồn tại ngay cả khi chưa có credential; để trống thư mục khi push đang tắt. Không tạo file JSON giả. Khi nâng cấp bản Compose cũ, chạy lại `install -d -o root -g 10001 -m 750 /srv/dong/firebase-secrets` trước khi recreate backend.
+Giữ `NOTIFICATION_PRODUCERS_ENABLED=false`, `NOTIFICATION_EMAIL_ENABLED=false`, `NOTIFICATION_PUSH_ENABLED=false` trong lần dựng Core. Migration V11, V15 admin và V16 push vẫn chạy; cờ không bỏ qua migration/OTP auth. Thư mục `/srv/dong/firebase-secrets` ở bước 6 phải tồn tại ngay cả khi chưa có credential; để trống thư mục khi push đang tắt. Không tạo file JSON giả. Khi nâng cấp bản Compose cũ, chạy lại `install -d -o root -g 10001 -m 750 /srv/dong/firebase-secrets` trước khi recreate backend.
 
 Để nhận thông báo Android khi app chạy nền, làm theo [Firebase/FCM staging từ đầu](FIREBASE_PUSH.md): tạo project Spark miễn phí, cài APK staging có cấu hình Firebase, đăng ký thiết bị và mount service-account read-only. Chỉ bật cờ backend sau khi hoàn thành các bước đó; APK cũ không nhận push chỉ bằng việc đổi `.env`. Dữ liệu tài chính và nội dung inbox vẫn ở Vultr; FCM chuyển metadata định tuyến và Android hiện nội dung chung.
 

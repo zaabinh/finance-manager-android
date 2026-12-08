@@ -73,6 +73,7 @@ public class SetupNotificationActivity extends AppCompatActivity {
         setupListeners();
         tvReminderTime.setText(String.format(Locale.getDefault(), "%02d:%02d", selectedHour, selectedMinute));
         tvBudgetThreshold.setText(selectedThreshold + "%");
+        updateEnabledState();
     }
 
     @Override
@@ -124,6 +125,7 @@ public class SetupNotificationActivity extends AppCompatActivity {
         // Kiểm tra xin quyền khi người dùng gạt bật công tắc thông báo
         if (switchEnableNotif != null) {
             switchEnableNotif.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                updateEnabledState();
                 if (isChecked) {
                     checkAndRequestNotificationPermission();
                 }
@@ -132,6 +134,7 @@ public class SetupNotificationActivity extends AppCompatActivity {
 
         if (switchDailyReminder != null) {
             switchDailyReminder.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                updateEnabledState();
                 if (isChecked) {
                     checkAndRequestNotificationPermission();
                 }
@@ -140,10 +143,22 @@ public class SetupNotificationActivity extends AppCompatActivity {
 
         llTimePickerRow.setOnClickListener(v -> showTimePickerDialog());
         rowBudgetThreshold.setOnClickListener(v -> showThresholdPicker());
-        switchBudgetAlert.setOnCheckedChangeListener((b0, checked) -> rowBudgetThreshold.setEnabled(checked));
-        rowBudgetThreshold.setEnabled(switchBudgetAlert.isChecked());
+        switchBudgetAlert.setOnCheckedChangeListener((b0, checked) -> updateEnabledState());
         btnContinue.setOnClickListener(v -> navigateNext());
-        tvSkip.setOnClickListener(v -> navigateNext());
+        tvSkip.setOnClickListener(v -> navigateWithDefaults());
+    }
+
+    private void updateEnabledState() {
+        boolean master = switchEnableNotif == null || switchEnableNotif.isChecked();
+        if (switchDailyReminder != null) switchDailyReminder.setEnabled(master);
+        if (switchBudgetAlert != null) switchBudgetAlert.setEnabled(master);
+        setEnabled(llTimePickerRow, master && (switchDailyReminder == null || switchDailyReminder.isChecked()));
+        setEnabled(rowBudgetThreshold, master && switchBudgetAlert.isChecked());
+    }
+
+    private static void setEnabled(android.view.View view, boolean enabled) {
+        view.setEnabled(enabled);
+        view.setAlpha(enabled ? 1f : 0.4f);
     }
 
     private void showTimePickerDialog() {
@@ -165,15 +180,23 @@ public class SetupNotificationActivity extends AppCompatActivity {
     private void navigateNext() {
         String formattedTime = tvReminderTime.getText().toString().trim();
         boolean notifEnabled = switchEnableNotif != null && switchEnableNotif.isChecked();
+        startWalletStep(formattedTime, notifEnabled, switchDailyReminder.isChecked(),
+                switchBudgetAlert.isChecked(), selectedThreshold);
+    }
 
+    private void navigateWithDefaults() {
+        startWalletStep("20:00", true, true, true, 80);
+    }
+
+    private void startWalletStep(String reminderTime, boolean notifEnabled, boolean dailyReminder,
+                                 boolean budgetAlert, int threshold) {
         Intent intent = new Intent(SetupNotificationActivity.this, SetupWalletActivity.class);
         intent.putExtras(getIntent());
-        intent.putExtra(EXTRA_REMINDER_TIME, formattedTime);
+        intent.putExtra(EXTRA_REMINDER_TIME, reminderTime);
         intent.putExtra(EXTRA_NOTIF_ENABLED, notifEnabled);
-        intent.putExtra(EXTRA_DAILY_REMINDER, switchDailyReminder.isChecked());
-        intent.putExtra(EXTRA_BUDGET_ALERT, switchBudgetAlert.isChecked());
-        intent.putExtra(EXTRA_BUDGET_THRESHOLD, selectedThreshold);
-
+        intent.putExtra(EXTRA_DAILY_REMINDER, dailyReminder);
+        intent.putExtra(EXTRA_BUDGET_ALERT, budgetAlert);
+        intent.putExtra(EXTRA_BUDGET_THRESHOLD, threshold);
         startActivity(intent);
     }
 

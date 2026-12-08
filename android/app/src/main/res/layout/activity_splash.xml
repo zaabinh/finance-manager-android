@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_app_canvas"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:id="@+id/llSplashCenter"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/spacing_24"
+        android:paddingEnd="@dimen/spacing_24"
+        app:layout_constraintBottom_toTopOf="@id/tvSplashVersion"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.46">
+
+        <ImageView
+            android:id="@+id/ivSplashLogo"
+            android:layout_width="@dimen/setup_success_graphic_size"
+            android:layout_height="@dimen/setup_success_graphic_size"
+            android:contentDescription="@string/app_name"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_micro_logo" />
+
+        <TextView
+            android:id="@+id/tvSplashBrand"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_16"
+            android:letterSpacing="0.06"
+            android:text="@string/splash_brand_title"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/text_size_amount_hero"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvSplashSlogan"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_4"
+            android:gravity="center"
+            android:text="@string/app_slogan"
+            android:textAppearance="@style/TextAppearance.App.BodySecondary" />
+
+        <LinearLayout
+            android:id="@+id/llSplashDots"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_16"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:gravity="center"
+            android:importantForAccessibility="no"
+            android:orientation="horizontal"
+            android:paddingHorizontal="@dimen/spacing_8"
+            android:paddingVertical="@dimen/spacing_8">
+
+            <View
+                android:id="@+id/viewSplashDot1"
+                android:layout_width="@dimen/badge_dot_size"
+                android:layout_height="@dimen/badge_dot_size"
+                android:background="@drawable/bg_splash_dot_active" />
+
+            <View
+                android:id="@+id/viewSplashDot2"
+                android:layout_width="@dimen/badge_dot_size"
+                android:layout_height="@dimen/badge_dot_size"
+                android:layout_marginStart="@dimen/spacing_8"
+                android:background="@drawable/bg_splash_dot_inactive" />
+
+            <View
+                android:id="@+id/viewSplashDot3"
+                android:layout_width="@dimen/badge_dot_size"
+                android:layout_height="@dimen/badge_dot_size"
+                android:layout_marginStart="@dimen/spacing_8"
+                android:background="@drawable/bg_splash_dot_inactive" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvSplashVersion"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/spacing_24"
+        android:textAppearance="@style/TextAppearance.App.Caption"
+        android:textColor="@color/text_secondary"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        tools:text="v1.0" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

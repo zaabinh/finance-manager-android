@@ -53,7 +53,7 @@ the current binding updates the device; token ownership transfers atomically, so
 installation owns a token. Devices inactive for 30 days or without a live refresh-session family
 are not eligible; at most 20 active devices per user. Do not log either token or put secrets into saved examples.
 
-V15 adds device bindings and a transactional push outbox. **Push scope is budget alerts only**
+V16 (after the admin V15 migration) adds device bindings and a transactional push outbox. **Push scope is budget alerts only**
 (`BUDGET_WARNING`, `BUDGET_EXCEEDED`): an AFTER INSERT trigger on `notifications` (restricted by `WHEN` to those two
 types) queues eligible registered devices once per notification/installation in the same transaction as the inbox
 insert; registering later does not replay historical items. Admin SYSTEM broadcasts and DAILY_REMINDER create no

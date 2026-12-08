@@ -29,7 +29,7 @@ NOTIFICATION_PRODUCERS_ENABLED=true      # bắt buộc cho E2E
 # Tùy chọn để giảm độ trễ producer: APP_NOTIFICATIONS_POLL_DELAY_MS=5000 (đã truyền qua compose, mặc định 60000)
 ```
 
-Triển khai backend (Flyway chạy V15) khi cờ push còn `false`; kiểm tra health, API Inbox/email hiện có và không lộ credential trong log. Backend vẫn khởi động bình thường khi push tắt và thiếu key.
+Triển khai backend (Flyway chạy V16 sau V15 admin) khi cờ push còn `false`; kiểm tra health, API Inbox/email hiện có và không lộ credential trong log. Backend vẫn khởi động bình thường khi push tắt và thiếu key.
 
 ## c) Cấu hình build Android (không có google-services.json)
 
@@ -56,4 +56,4 @@ Build: `cd android && ./gradlew assembleStagingDebug` (Windows: `gradlew.bat ass
 
 ## e) Rollback
 
-Đặt `NOTIFICATION_PUSH_ENABLED=false` rồi recreate backend. Inbox, email và nhắc nhở cục bộ không bị ảnh hưởng. Các dòng outbox còn chờ hết hạn trong 1 giờ (không bị phát lại mù khi bật lại: worker kiểm tra lại binding/freshness/expiry). Không có down migration; V15 và dữ liệu được giữ nguyên. Nếu một database local dùng riêng cho thử nghiệm đã áp dụng bản V15 chưa phát hành trước đó, chạy lại trên database thử nghiệm mới. Không dùng `flyway repair` để bỏ qua checksum và không reset database staging/production.
+Đặt `NOTIFICATION_PUSH_ENABLED=false` rồi recreate backend. Inbox, email và nhắc nhở cục bộ không bị ảnh hưởng. Các dòng outbox còn chờ hết hạn trong 1 giờ (không bị phát lại mù khi bật lại: worker kiểm tra lại binding/freshness/expiry). Không có down migration; V16 và dữ liệu được giữ nguyên. Nếu một database local dùng riêng cho thử nghiệm đã áp dụng bản V15 FCM chưa phát hành trước đó, chạy lại trên database thử nghiệm mới. Không dùng `flyway repair` để bỏ qua checksum và không reset database staging/production.

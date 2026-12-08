@@ -9,6 +9,7 @@ import com.fintrack.api.service.admin.AdminNotificationService;
 import com.fintrack.api.security.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.Parameter;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
@@ -46,11 +47,13 @@ public class AdminNotificationController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<AdminNotificationResponse> sendNotification(
-            @AuthenticationPrincipal AuthenticatedUser user,
-            @RequestBody AdminNotificationRequest request) {
-        var data = service.sendNotification(user.id(), request);
-        return new ApiResponse<>(true, "Notification sent successfully", data, 201);
-    }
+        @AuthenticationPrincipal AuthenticatedUser user,
+        @Parameter(description = "Unique UUID for each notification request", required = true)
+        @RequestHeader("Idempotency-Key") UUID idempotencyKey,
+        @RequestBody AdminNotificationRequest request) {
+    var data = service.sendNotification(user.id(), idempotencyKey, request);
+    return new ApiResponse<>(true, "Notification sent successfully", data, 201);
+}
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

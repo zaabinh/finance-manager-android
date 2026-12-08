@@ -19,10 +19,22 @@ export const notificationApi = {
     return response.data.data
   },
 
-  async sendNotification(data: NotificationRequest): Promise<AdminNotification> {
-    const response = await axiosClient.post<ApiResponse<AdminNotification>>(ENDPOINT, data)
-    return response.data.data
-  },
+  async sendNotification(
+  data: NotificationRequest,
+  idempotencyKey: string
+): Promise<AdminNotification> {
+  const response = await axiosClient.post<ApiResponse<AdminNotification>>(
+    ENDPOINT,
+    data,
+    {
+      headers: {
+        'Idempotency-Key': idempotencyKey,
+      },
+    }
+  )
+
+  return response.data.data
+},
 
   async deleteNotification(id: string): Promise<void> {
     await axiosClient.delete(`${ENDPOINT}/${id}`)

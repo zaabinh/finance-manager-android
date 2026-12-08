@@ -61,7 +61,7 @@ class PushNotificationsPostgresIT {
         tx.execute(s->notifications.insert(user,"warning/1","BUDGET_WARNING","Private","45k",45000L,Map.of()));
         tx.execute(s->notifications.insert(user,"exceeded/1","BUDGET_EXCEEDED","Private","45k",45000L,Map.of()));
         var admin=new AdminNotificationRepository(new NamedParameterJdbcTemplate(jdbc),notifications);
-        tx.executeWithoutResult(s->{var notice=admin.createNotification(other,"Private admin","Secret body","SPECIFIC",1);admin.insertRecipients(notice,List.of(user));});
+        tx.executeWithoutResult(s->{var notice=admin.createNotification(other,"Private admin","Secret body","SPECIFIC",1,UUID.randomUUID(),"0".repeat(64));admin.insertRecipients(notice,List.of(user));});
         tx.execute(s->notifications.insert(user,"daily/1","DAILY_REMINDER","a","b",null,Map.of()));
         assertThat(count()).isEqualTo(2);
         tx.executeWithoutResult(s->{notifications.insert(user,"rollback","BUDGET_WARNING","a","b",null,Map.of());s.setRollbackOnly();});

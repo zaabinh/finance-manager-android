@@ -62,8 +62,15 @@ public class ChatMessage {
 
         /** REVIEW_DRAFT from the backend: only opens the review form, never saves from the chat. */
         public static ChatAction reviewDraft(String label, TransactionDraft draft) {
+            TransactionType txType = null;
+            if (draft.type != null) {
+                for (TransactionType t : TransactionType.values()) {
+                    if (t.name().equals(draft.type)) { txType = t; break; }
+                }
+            }
+            String catHint = draft.hints != null ? draft.hints.category : null;
             return new ChatAction(ActionType.CREATE_TRANSACTION, label, draft.amountMinor == null ? 0 : draft.amountMinor,
-                    null, draft.note, null, draft, false);
+                    txType, draft.note, catHint, draft, false);
         }
 
         public ChatAction asSaved(String savedLabel) {

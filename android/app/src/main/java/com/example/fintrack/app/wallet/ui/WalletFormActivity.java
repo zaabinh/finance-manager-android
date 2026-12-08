@@ -85,11 +85,11 @@ public abstract class WalletFormActivity extends FinanceActivity {
         typeIcon.setImageResource(WalletTypes.icon(type));
     }
     private void save() {
-        if (book == null) return;
+        if (book == null || model.saveLoading() || (editing() && !initialized)) return;
         WalletDraft draft = WalletDraft.parse(name.getText().toString(), opening.getText().toString(), order.getText().toString());
-        if (draft.error == WalletDraft.Error.NAME) { name.setError(getString(R.string.wallet_invalid_name)); return; }
-        if (draft.error == WalletDraft.Error.OPENING) { opening.setError(getString(R.string.wallet_invalid_opening)); return; }
-        if (draft.error == WalletDraft.Error.ORDER) { order.setError(getString(R.string.wallet_invalid_order)); return; }
+        if (draft.error == WalletDraft.Error.NAME) { name.setError(getString(R.string.wallet_invalid_name)); name.requestFocus(); return; }
+        if (draft.error == WalletDraft.Error.OPENING) { opening.setError(getString(R.string.wallet_invalid_opening)); opening.requestFocus(); return; }
+        if (draft.error == WalletDraft.Error.ORDER) { order.setError(getString(R.string.wallet_invalid_order)); order.requestFocus(); return; }
         model.change(editing() ? FinanceAction.walletUpdate(id, draft.name, draft.opening, type, assets.isChecked(), draft.sortOrder)
                 : FinanceAction.wallet(draft.name, draft.opening, type, assets.isChecked(), draft.sortOrder), true);
     }

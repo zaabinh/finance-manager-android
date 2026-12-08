@@ -34,7 +34,11 @@ public class CategoryListActivity extends FinanceActivity {
                 startActivity(new Intent(CategoryListActivity.this,CategoryEditActivity.class).putExtra(CategoryEditActivity.EXTRA_CATEGORY_ID,category.id));
             }
             @Override public void onStatusToggle(Category category,boolean active) {
-                if (!model.saveLoading()) model.change(FinanceAction.categoryStatus(category.id,active),false);
+                if (model.saveLoading()) {
+                    adapter.notifyDataSetChanged();
+                    return;
+                }
+                model.change(FinanceAction.categoryStatus(category.id, active), false);
             }
         });
         binding.rvCategories.setLayoutManager(new LinearLayoutManager(this)); binding.rvCategories.setAdapter(adapter);
@@ -68,6 +72,9 @@ public class CategoryListActivity extends FinanceActivity {
         binding.tabIncome.setTextColor(getColor(type==TransactionType.INCOME?R.color.white:R.color.text_secondary));
     }
     @Override protected void completed() { model.refresh(); }
+    @Override protected void onCommand(com.example.fintrack.app.finance.ui.FinanceViewModel.Command command) {
+        if (command.error != null && adapter != null) adapter.notifyDataSetChanged();
+    }
     @Override protected void onSaveInstanceState(Bundle state) {
         state.putString(STATE_CATEGORY_TYPE,type.name()); super.onSaveInstanceState(state);
     }

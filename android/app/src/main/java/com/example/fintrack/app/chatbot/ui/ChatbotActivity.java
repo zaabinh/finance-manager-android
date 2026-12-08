@@ -39,8 +39,13 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
     private ActivityChatbotBinding binding;
     private ChatAdapter adapter;
     private ChatbotRepository repository;
+    private AiChatBackend chatBackend;
     private ChatbotRepository.Cancelable activeReply;
+    private Snackbar activeErrorSnackbar;
     private static final String STATE_REVIEWING = "reviewingMessageId";
+    private static final String STATE_CONVERSATION_ID = "conversationId";
+    private static final String STATE_LAST_PROMPT = "lastDispatchedPrompt";
+    private static final String STATE_REPLYING = "isReplying";
     private static final int MAX_MESSAGE_CHARS = 1000;
     private String lastDispatchedPrompt;
     private boolean isReplying = false;
@@ -85,12 +90,22 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
     @Override
     protected void bind(Bundle saved) {
         String userId = FintrackApplication.container(this).sessionStore().current().userId;
-        repository = new ChatbotRepository(this, userId, new AiChatBackend(this, FintrackApplication.container(this).aiRepository()));
-        if (saved != null) reviewingMessageId = saved.getString(STATE_REVIEWING);
+        chatBackend = new AiChatBackend(this, FintrackApplication.container(this).aiRepository());
+        repository = new ChatbotRepository(this, userId, chatBackend);
+        if (saved != null) {
+            reviewingMessageId = saved.getString(STATE_REVIEWING);
+            chatBackend.setConversationId(saved.getString(STATE_CONVERSATION_ID));
+            lastDispatchedPrompt = saved.getString(STATE_LAST_PROMPT);
+        }
 
         initViews();
         setupListeners();
         loadHistory();
+
+        if (saved != null && saved.getBoolean(STATE_REPLYING) && lastDispatchedPrompt != null && !lastDispatchedPrompt.trim().isEmpty()) {
+            setReplyLoading(true);
+            dispatchReply(lastDispatchedPrompt);
+        }
     }
 
     /** The book only names wallets/categories on draft cards; replies never wait for it. */
@@ -101,6 +116,9 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         out.putString(STATE_REVIEWING, reviewingMessageId);
+        if (chatBackend != null) out.putString(STATE_CONVERSATION_ID, chatBackend.getConversationId());
+        out.putString(STATE_LAST_PROMPT, lastDispatchedPrompt);
+        out.putBoolean(STATE_REPLYING, isReplying);
     }
 
     private void initViews() {
@@ -208,6 +226,10 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
 
     private void setReplyLoading(boolean loading) {
         isReplying = loading;
+        if (loading && activeErrorSnackbar != null) {
+            activeErrorSnackbar.dismiss();
+            activeErrorSnackbar = null;
+        }
         if (binding == null) return;
         binding.layoutTypingIndicator.setVisibility(loading ? View.VISIBLE : View.GONE);
         binding.btnSend.setEnabled(!loading);
@@ -226,10 +248,13 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
     private void showReplyError(String message) {
         setReplyLoading(false);
         if (binding != null) {
-            Snackbar snackbar = Snackbar.make(binding.getRoot(), message, Snackbar.LENGTH_LONG);
-            if (lastDispatchedPrompt != null && !lastDispatchedPrompt.trim().isEmpty()) {
+            boolean canRetry = lastDispatchedPrompt != null && !lastDispatchedPrompt.trim().isEmpty();
+            Snackbar snackbar = Snackbar.make(binding.getRoot(), message,
+                    canRetry ? Snackbar.LENGTH_INDEFINITE : Snackbar.LENGTH_LONG);
+            if (canRetry) {
                 snackbar.setAction(R.string.action_retry, v -> retryLastPrompt());
             }
+            activeErrorSnackbar = snackbar;
             snackbar.show();
         }
     }
@@ -244,7 +269,7 @@ public class ChatbotActivity extends FinanceActivity implements ChatAdapter.OnCh
         try {
             voiceLauncher.launch(intent);
         } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, R.string.voice_state_error, Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.voice_error_not_available, Toast.LENGTH_SHORT).show();
         }
     }
 

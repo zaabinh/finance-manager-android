@@ -10,6 +10,7 @@ import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.view.View;
+import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.AlphaAnimation;
 import android.view.animation.Animation;
 
@@ -30,6 +31,8 @@ import com.example.fintrack.app.finance.ui.FinanceActivity;
 import com.example.fintrack.app.transaction.ui.TransactionFormActivity;
 import com.example.fintrack.databinding.ActivityVoiceTransactionBinding;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import android.widget.EditText;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -52,6 +55,7 @@ public class VoiceTransactionActivity extends FinanceActivity {
     private int consecutiveErrorCount = 0;
     private ArrayList<String> candidates = new ArrayList<>();
     private boolean analyzing;
+    private float smoothedRmsScale = 1.0f;
     private RequestHandle request = RequestHandle.NONE;
 
     // Bộ luân phiên gợi ý câu mẫu động (Rotating Hints)
@@ -156,6 +160,9 @@ public class VoiceTransactionActivity extends FinanceActivity {
         });
         binding.btnManualFromVoice.setOnClickListener(v -> openManualForm(transcript()));
         binding.btnSystemSpeechFromError.setOnClickListener(v -> launchSystemSpeechRecognizer());
+        binding.tvVoiceTranscript.setOnClickListener(v -> {
+            if (!analyzing && !isListening && transcript() != null) showEditTranscriptDialog();
+        });
     }
 
     private void setupExamplePromptChips() {
@@ -232,6 +239,7 @@ public class VoiceTransactionActivity extends FinanceActivity {
             @Override public void onReadyForSpeech(Bundle params) {
                 if (isUiDestroyed()) return;
                 isListening = true;
+                smoothedRmsScale = 1.0f;
                 binding.tvVoiceStatus.setText(R.string.voice_state_listening);
                 showIdleMic();
                 startPulseAnimation();
@@ -243,9 +251,13 @@ public class VoiceTransactionActivity extends FinanceActivity {
 
             @Override public void onRmsChanged(float rmsdB) {
                 if (isUiDestroyed()) return;
-                float scale = 1.0f + Math.max(0f, rmsdB / 12f);
-                binding.viewPulseRingInner.setScaleX(scale);
-                binding.viewPulseRingInner.setScaleY(scale);
+                float target = 1.0f + Math.min(0.18f, Math.max(0f, rmsdB) * 0.015f);
+                smoothedRmsScale = smoothedRmsScale * 0.7f + target * 0.3f;
+                binding.viewPulseRingInner.animate()
+                        .scaleX(smoothedRmsScale)
+                        .scaleY(smoothedRmsScale)
+                        .setDuration(120)
+                        .start();
             }
 
             @Override public void onBufferReceived(byte[] buffer) { }
@@ -348,8 +360,8 @@ public class VoiceTransactionActivity extends FinanceActivity {
                 startActivity(AiDrafts.reviewIntent(this, body.draft));
                 finish();
             } else {
-                // NOT_A_TRANSACTION: offer to speak again or type it in.
-                showErrorUi(getString(R.string.ai_voice_not_transaction));
+                // NOT_A_TRANSACTION: offer to speak again, edit transcript, or type it in.
+                showErrorUi(R.string.voice_state_idle, getString(R.string.ai_voice_not_transaction));
             }
             return;
         }
@@ -360,11 +372,32 @@ public class VoiceTransactionActivity extends FinanceActivity {
             openManualForm(transcript());
             return;
         }
-        showErrorUi(AiDrafts.errorText(this, error));
+        showErrorUi(R.string.voice_state_idle, AiDrafts.errorText(this, error));
     }
 
     private String transcript() {
         return candidates.isEmpty() ? null : candidates.get(0);
+    }
+
+    private void showEditTranscriptDialog() {
+        String current = transcript();
+        if (current == null) return;
+        EditText input = new EditText(this);
+        input.setText(current);
+        input.setSelection(current.length());
+        int pad = getResources().getDimensionPixelSize(R.dimen.spacing_16);
+        android.widget.FrameLayout container = new android.widget.FrameLayout(this);
+        container.setPadding(pad, pad / 2, pad, 0);
+        container.addView(input);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.voice_edit_transcript_title)
+                .setView(container)
+                .setPositiveButton(R.string.voice_edit_transcript_action, (d, w) -> {
+                    String edited = input.getText().toString().trim();
+                    if (!edited.isEmpty()) analyze(Collections.singletonList(edited));
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void showTranscript(String text) {
@@ -398,8 +431,9 @@ public class VoiceTransactionActivity extends FinanceActivity {
     private void startPulseAnimation() {
         binding.viewPulseRingOuter.setVisibility(View.VISIBLE);
         binding.viewPulseRingInner.setVisibility(View.VISIBLE);
-        AlphaAnimation pulse = new AlphaAnimation(0.2f, 0.8f);
-        pulse.setDuration(800);
+        AlphaAnimation pulse = new AlphaAnimation(0.25f, 0.55f);
+        pulse.setDuration(1400);
+        pulse.setInterpolator(new AccelerateDecelerateInterpolator());
         pulse.setRepeatMode(Animation.REVERSE);
         pulse.setRepeatCount(Animation.INFINITE);
         binding.viewPulseRingOuter.startAnimation(pulse);
@@ -408,11 +442,19 @@ public class VoiceTransactionActivity extends FinanceActivity {
     private void stopPulseAnimation() {
         binding.viewPulseRingOuter.clearAnimation();
         binding.viewPulseRingOuter.setVisibility(View.INVISIBLE);
+        binding.viewPulseRingInner.animate().cancel();
+        smoothedRmsScale = 1.0f;
+        binding.viewPulseRingInner.setScaleX(1f);
+        binding.viewPulseRingInner.setScaleY(1f);
         binding.viewPulseRingInner.setVisibility(View.INVISIBLE);
     }
 
     private void showErrorUi(String message) {
-        binding.tvVoiceStatus.setText(R.string.voice_state_error);
+        showErrorUi(R.string.voice_state_error, message);
+    }
+
+    private void showErrorUi(int statusResId, String message) {
+        binding.tvVoiceStatus.setText(statusResId);
         binding.layoutVoiceError.setVisibility(View.VISIBLE);
         binding.tvVoiceErrorMessage.setText(message);
     }

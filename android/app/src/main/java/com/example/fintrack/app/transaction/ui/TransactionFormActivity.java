@@ -116,13 +116,10 @@ public final class TransactionFormActivity extends FinanceActivity {
             ocrItem.setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS);
             ocrItem.setOnMenuItemClickListener(item -> {
                 startActivity(new Intent(this, com.example.fintrack.app.ocr.ui.OcrCameraActivity.class));
-                finish();
                 return true;
             });
-            binding.btnQuickOcrScan.setOnClickListener(v -> {
-                startActivity(new Intent(this, com.example.fintrack.app.ocr.ui.OcrCameraActivity.class));
-                finish();
-            });
+            binding.btnQuickOcrScan.setOnClickListener(v ->
+                    startActivity(new Intent(this, com.example.fintrack.app.ocr.ui.OcrCameraActivity.class)));
         } else {
             binding.btnQuickOcrScan.setVisibility(View.GONE);
         }

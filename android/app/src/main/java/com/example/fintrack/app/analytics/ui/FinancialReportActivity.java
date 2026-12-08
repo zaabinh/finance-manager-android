@@ -43,6 +43,7 @@ import java.util.Map;
 public class FinancialReportActivity extends AppCompatActivity {
     private static final String STATE_MONTH = "month";
     private static final String STATE_CATEGORY = "category";
+    private static final String STATE_FIRST_RESUME = "firstResume";
 
     private ActivityFinancialReportBinding binding;
     private AnalyticsViewModel model;
@@ -91,6 +92,7 @@ public class FinancialReportActivity extends AppCompatActivity {
 
         if (savedInstanceState != null) {
             selectedCategoryId = savedInstanceState.getString(STATE_CATEGORY);
+            firstResume = savedInstanceState.getBoolean(STATE_FIRST_RESUME, false);
         }
 
         setupListeners();
@@ -531,10 +533,12 @@ public class FinancialReportActivity extends AppCompatActivity {
     }
 
     private String monthDisplay(String month) {
+        if (month == null || month.length() < 7) return month == null ? "" : month;
         return month.substring(5, 7) + "/" + month.substring(0, 4);
     }
 
     private String dateDisplay(String date) {
+        if (date == null || date.length() < 10) return date == null ? "" : date;
         return date.substring(8, 10) + "/"
                 + date.substring(5, 7) + "/"
                 + date.substring(0, 4);
@@ -567,5 +571,6 @@ public class FinancialReportActivity extends AppCompatActivity {
             outState.putString(STATE_MONTH, model.selectedMonth());
             outState.putString(STATE_CATEGORY, selectedCategoryId);
         }
+        outState.putBoolean(STATE_FIRST_RESUME, firstResume);
     }
 }

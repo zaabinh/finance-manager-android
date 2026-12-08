@@ -419,4 +419,10 @@
         <item name="android:paddingBottom">@dimen/spacing_12</item>
         <item name="android:background">@color/bg_app_canvas</item>
     </style>
+
+    <!-- High-contrast DayNight SwitchMaterial: green track when ON, muted gray track when OFF -->
+    <style name="Widget.App.Switch" parent="Widget.MaterialComponents.CompoundButton.Switch">
+        <item name="trackTint">@color/switch_track_tint</item>
+        <item name="thumbTint">@color/switch_thumb_tint</item>
+    </style>
 </resources>
