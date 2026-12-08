@@ -30,12 +30,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Fintrack">
 
-        <!-- Authentication Screens -->
+        <!-- Splash & Authentication Screens -->
         <activity
-            android:name=".app.auth.ui.LoginActivity"
+            android:name=".app.auth.ui.SplashActivity"
             android:exported="true"
-            android:theme="@style/Theme.Fintrack.Starting"
-            android:windowSoftInputMode="adjustResize">
+            android:theme="@style/Theme.Fintrack.Starting">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -44,6 +43,11 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity>
+
+        <activity
+            android:name=".app.auth.ui.LoginActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".app.auth.ui.RegisterActivity"

@@ -3,6 +3,8 @@
     <!-- App & Common Information -->
     <string name="app_name">Đồng</string>
     <string name="app_slogan">Người bạn đồng hành tài chính cá nhân của bạn</string>
+    <string name="splash_brand_title">ĐỒNG</string>
+    <string name="splash_version_format">v%1$s</string>
     <string name="amount_suggestion_description">Gợi ý số tiền %1$s đồng</string>
 
     <!-- Common Button Actions -->
