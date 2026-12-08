@@ -4,7 +4,7 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@drawable/bg_splash_motif"
         android:left="48dp" android:top="48dp" android:right="48dp" android:bottom="48dp" />
-    <!-- ic_logo is 248×243; vertical inset keeps its aspect ratio -->
-    <item android:drawable="@drawable/ic_logo"
-        android:left="96dp" android:top="97dp" android:right="96dp" android:bottom="97dp" />
+    <!-- ic_micro_logo is 48x48 (1:1) matching Login/Register header logo -->
+    <item android:drawable="@drawable/ic_micro_logo"
+        android:left="96dp" android:top="96dp" android:right="96dp" android:bottom="96dp" />
 </layer-list>
