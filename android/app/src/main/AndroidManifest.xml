@@ -30,6 +30,18 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Fintrack">
 
+        <!-- Explicit, flavor-specific initialization; no token collection for unconfigured/mock builds. -->
+        <provider android:name="com.google.firebase.provider.FirebaseInitProvider"
+            android:authorities="${applicationId}.firebaseinitprovider" tools:node="remove" />
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
+        <service android:name=".app.notification.push.FintrackMessagingService"
+            android:exported="false" android:enabled="${pushEnabled}">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
         <!-- Splash & Authentication Screens -->
         <activity
             android:name=".app.auth.ui.SplashActivity"

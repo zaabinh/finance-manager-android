@@ -10,6 +10,10 @@ public final class SessionStore {
     private final SessionStorage storage;
     private final java.util.function.Consumer<String> onCleared; // receives the userId whose session just ended
     private SessionSnapshot state; // loaded on first use
+    private final java.util.List<java.util.function.Consumer<SessionSnapshot>> listeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** Listeners must enqueue work; they run under the store lock and must not acquire container locks. */
+    public void addListener(java.util.function.Consumer<SessionSnapshot> listener) { listeners.add(listener); }
 
     public SessionStore(SessionStorage storage) {
         this(storage, null);
@@ -82,6 +86,10 @@ public final class SessionStore {
     private SessionSnapshot write(SessionSnapshot next) {
         storage.save(next); // persisted first: a failed save leaves the in-memory state unchanged
         state = next;
+        for (java.util.function.Consumer<SessionSnapshot> listener : listeners) {
+            // A best-effort observer must not make a successfully persisted login appear to have failed.
+            try { listener.accept(next); } catch (RuntimeException ignored) { }
+        }
         return next;
     }
 }

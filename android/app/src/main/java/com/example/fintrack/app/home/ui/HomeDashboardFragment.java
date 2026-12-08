@@ -126,6 +126,13 @@ public class HomeDashboardFragment extends Fragment {
                     NotificationTraySync.syncUnread(requireContext(), origin.userId, state.items, tz);
                 }
             });
+            FintrackApplication.container(requireContext()).pushNotifications().changes()
+                    .observe(getViewLifecycleOwner(), pushedSession -> {
+                        if (pushedSession != null && pushedSession.generation == origin.generation
+                                && sessionStore.isCurrent(origin)) {
+                            notificationModel.fetchUnreadCount();
+                        }
+                    });
         }
 
         setupObservers();

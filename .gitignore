@@ -18,3 +18,10 @@ CLAUDE.md
 *.log
 secret.txt
 AGENTS.md
+/firebase-secrets/
+/secrets/
+/backend/secrets/
+**/google-services.json
+**/*firebase-adminsdk*.json
+compose.push.local.yaml
+firebase-service-account.json

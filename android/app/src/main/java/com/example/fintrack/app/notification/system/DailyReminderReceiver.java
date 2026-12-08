@@ -21,6 +21,12 @@ public class DailyReminderReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         if (context == null || intent == null) return;
+        synchronized (FintrackApplication.container(context).sessionStore()) {
+            synchronized (NotificationTraySync.class) { receiveCurrent(context, intent); }
+        }
+    }
+
+    private void receiveCurrent(Context context, Intent intent) {
         String action = intent.getAction();
 
         SessionSnapshot session = FintrackApplication.container(context).sessionStore().current();
@@ -50,14 +56,14 @@ public class DailyReminderReceiver extends BroadcastReceiver {
                 target.put("screen", "TRANSACTION_CREATE");
                 target.put("localDate", today);
 
-                SystemNotificationHelper.showNotification(
+                boolean posted = SystemNotificationHelper.showNotification(
                         context,
                         DailyReminderScheduler.localReminderNotificationId(today),
                         "DAILY_REMINDER",
                         context.getString(R.string.notif_daily_local_title),
                         context.getString(R.string.notif_daily_local_body),
                         target);
-                DailyReminderScheduler.markLocalReminderPosted(context, session.userId, today);
+                if (posted) DailyReminderScheduler.markLocalReminderPosted(context, session.userId, today);
             }
 
             DailyReminderScheduler.rescheduleIfEnabled(context);

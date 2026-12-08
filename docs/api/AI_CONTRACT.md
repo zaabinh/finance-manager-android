@@ -1,11 +1,12 @@
-# AI API Contract — DRAFT (cập nhật audit 04/12/2026, chờ Bình + Hoàng duyệt)
+# AI API Contract — v1 (chốt phạm vi 07/12/2026)
 
-Trạng thái: **đề xuất**, chưa có public AI controller hoặc FastAPI runtime trong source được audit.
-Core đã có cấu hình multipart và một số mã lỗi AI; đây chưa phải triển khai ba endpoint bên dưới.
-Các quy tắc làm rõ trong bản này là contract đích đề xuất, chưa phải hành vi đã kiểm chứng.
-Chỉ đổi tiêu đề thành "v1 frozen" sau khi Bình + Hoàng duyệt và giải quyết danh sách ở §7.
-Tài liệu đã được link từ [CONTRACT.md](CONTRACT.md); link không đồng nghĩa đã duyệt/deploy.
-Kiến trúc: [docs/ai/ARCHITECTURE.md](../ai/ARCHITECTURE.md). Audit nền: [docs/ai/AI-00_AUDIT.md](../ai/AI-00_AUDIT.md).
+Contract phản ánh public Spring Boot gateway và FastAPI runtime đã có trong `develop`
+`965032cd293d6e431f08a8cb6ce336efda439eff`. Người dùng xác nhận phạm vi AI đã chốt trong phiên này.
+Ba endpoint voice/receipt/chat đã triển khai; không còn là API đề xuất chưa có controller.
+Luôn qua review trước khi lưu; `OPEN_SCREEN` không phát trong v1; sửa `pendingDraft` qua chat đang tắt.
+Model/provider là cấu hình runtime: response `mock/...` chỉ là fixture, không chứng minh Gemini hoạt động.
+Việc chốt contract không thay thế kiểm thử deployment, tài khoản và provider thật.
+Kiến trúc: [ARCHITECTURE.md](../ai/ARCHITECTURE.md). [CONTRACT.md](CONTRACT.md) là tổng quan.
 
 ## 1. Quy ước chung
 
@@ -63,7 +64,7 @@ Kiến trúc: [docs/ai/ARCHITECTURE.md](../ai/ARCHITECTURE.md). Audit nền: [do
 
 ### 2.1 Trường bắt buộc và review
 
-Đề xuất quy tắc chuẩn hóa ở Core:
+Core chuẩn hóa theo các quy tắc sau:
 
 - Mọi loại: `type`, `amountMinor`, `currency`, `walletId`, `occurredAt` phải có trước khi draft đủ dữ liệu để review xác nhận.
 - EXPENSE/INCOME: thêm `categoryId` đúng loại; `destinationWalletId` phải null.
@@ -101,14 +102,14 @@ Request `application/json`:
 
 Response 200:
 ```json
-{ "draft": { …TransactionDraft… }, "warnings": [], "model": "provider/model-id", "promptVersion": "voice-v1" }
+{ "draft": { …TransactionDraft… }, "warnings": [], "model": "provider/model-id", "promptVersion": "voice-v2" }
 ```
 - Transcript không phải giao dịch → 200, `draft = null`, `warnings: ["NOT_A_TRANSACTION"]`.
 
 ### 3.2 `POST /api/v1/ai/receipts/extract`
 
 Request `multipart/form-data`, một part `image` (JPEG/PNG/WebP, kiểm tra magic bytes, ≤ 6 MB, ≤ 25 MP; Android nén cạnh dài 2048 px, JPEG q85).
-Đề xuất đơn vị chính xác để khớp cấu hình Spring `6MB`: tối đa `6291456` byte cho part image;
+Giới hạn chính xác theo cấu hình Spring `6MB`: tối đa `6291456` byte cho part image;
 pixel count là `width × height ≤ 25000000` sau khi đọc kích thước ảnh hợp lệ.
 Multipart request tổng tối đa `7340032` byte (`7MB`, gồm overhead); vượt giới hạn multipart cũng trả 413.
 Không gửi ảnh bằng base64/JSON. Client để HTTP library tự tạo boundary của multipart.
@@ -129,7 +130,7 @@ Response 200:
   },
   "draft": { …TransactionDraft, source=RECEIPT… },
   "warnings": [],
-  "model": "provider/model-id", "promptVersion": "receipt-v1"
+  "model": "provider/model-id", "promptVersion": "receipt-v2"
 }
 ```
 - `documentType`: `RECEIPT | INVOICE | TRANSFER_SLIP | OTHER | UNREADABLE`.
@@ -137,11 +138,11 @@ Response 200:
 - `paymentMethod`: `CASH | CARD | TRANSFER | EWALLET | UNKNOWN`.
 - `evidence`: chuỗi trích nguyên văn (≤ 120 ký tự/trường), tùy chọn.
 - `draft` chỉ có khi `documentType ∈ {RECEIPT, TRANSFER_SLIP}` và `totalMinor` hợp lệ; ngược lại `draft = null`.
-- Đề xuất bổ sung: `paymentStatus=UNPAID` → `draft=null` + `UNPAID_DOCUMENT`;
+- Quy tắc đã triển khai: `paymentStatus=UNPAID` → `draft=null` + `UNPAID_DOCUMENT`;
   `UNKNOWN` được trả draft nếu đạt điều kiện document/total nhưng UI phải hiển thị trạng thái chưa rõ thanh toán trước xác nhận.
   Không suy diễn TRANSFER_SLIP là chuyển giữa hai ví của user: chỉ tạo type TRANSFER khi có căn cứ cho cả hai ví;
   nếu chưa rõ thì để type/ID null và yêu cầu review.
-- Warnings: `NOT_A_RECEIPT`, `UNREADABLE`, `UNPAID_DOCUMENT`, `UNSUPPORTED_CURRENCY`, `AMOUNT_INCONSISTENT` (subtotal − discount + tax ≠ total quá 1.000 đ), `MULTIPLE_TOTALS`.
+- Warnings: `NOT_A_RECEIPT`, `UNREADABLE`, `UNPAID_DOCUMENT`, `UNSUPPORTED_CURRENCY`, `AMOUNT_INCONSISTENT` (cả cách thuế cộng thêm và thuế đã gồm đều lệch total quá 1.000 đ), `MULTIPLE_TOTALS`.
 - Ảnh không lưu sau request; không log ảnh/base64.
 
 ### 3.3 `POST /api/v1/ai/chat/messages`
@@ -151,9 +152,9 @@ Request:
 { "message": "Tháng này tôi chi bao nhiêu?", "conversationId": null, "pendingDraft": null }
 ```
 - `message` 1–1000 ký tự sau trim. `conversationId` UUID tùy chọn (client sinh lần đầu hoặc nhận từ server).
-  Đề xuất: absent/null → Core sinh UUID; có UUID hợp lệ → echo; sai định dạng → 400 `VALIDATION_ERROR`.
+  Absent/null → Core sinh UUID; có UUID hợp lệ → echo; sai định dạng → 400 `VALIDATION_ERROR`.
   ID này chỉ để tương quan lượt chat, không cấp quyền truy cập lịch sử hoặc dữ liệu.
-- `pendingDraft`: draft của lượt trước (client gửi lại) để chỉnh trong 1 lượt follow-up; server re-validate toàn bộ, không tin.
+- `pendingDraft`: trường tương thích để client gửi nháp trước; vẫn qua JSON parsing/Bean Validation, nhưng v1 không chuyển nháp xuống model.
   **Tạm tắt (05/12):** Core bỏ qua `pendingDraft` (không gửi xuống ai-service). Sửa nháp làm trong màn hình xác nhận
   qua "Xem & sửa"; tin nhắn kiểu "sửa lại thành 50k" nhận câu trả lời hướng dẫn đó. Bật lại: `AiGatewayService.CHAT_FOLLOW_UP_EDIT`.
 - MVP **stateless**: server không lưu lịch sử; client lưu lịch sử local theo tài khoản.
@@ -166,11 +167,11 @@ Response 200:
   "facts": [ { "tool": "get_monthly_summary", "month": "2026-12" } ],
   "action": null,
   "draft": null,
-  "model": "provider/model-id", "promptVersion": "chat-v1"
+  "model": "provider/model-id", "promptVersion": "chat-v2"
 }
 ```
-- `action`: `null | "REVIEW_DRAFT" | "OPEN_SCREEN"`; khi `REVIEW_DRAFT` thì `draft` có giá trị. Không có action ghi dữ liệu.
-- Đề xuất MVP chỉ phát `null` hoặc `REVIEW_DRAFT`; `OPEN_SCREEN` là giá trị dự trữ,
+- `action` trong v1: `null | "REVIEW_DRAFT"`; khi `REVIEW_DRAFT` thì `draft` có giá trị. Không có action ghi dữ liệu.
+- MVP chỉ phát `null` hoặc `REVIEW_DRAFT`; `OPEN_SCREEN` là giá trị dự trữ,
   chưa được phát cho tới khi duyệt schema đích điều hướng. Khi action null thì draft null;
   đề xuất giao dịch phải dùng REVIEW_DRAFT, không tự ghi sổ.
 - `facts`: danh sách tool đã gọi (không có số liệu thô), để debug/eval.
@@ -182,7 +183,7 @@ Response 200:
 | --- | --- | --- |
 | 400 | `VALIDATION_ERROR` (có sẵn) | Transcript/message rỗng/quá dài, thiếu part `image` |
 | 413 | `AI_IMAGE_TOO_LARGE` | > 6 MB hoặc > 25 MP |
-| 415 | `AI_IMAGE_UNSUPPORTED` | Magic bytes không phải JPEG/PNG/WebP hoặc ảnh hỏng |
+| 415 | `AI_IMAGE_UNSUPPORTED` | Magic bytes không phải JPEG/PNG/WebP hoặc header không đọc được kích thước |
 | 429 | `AI_RATE_LIMITED` | Vượt quota user (xem §5); kèm header `Retry-After` |
 | 503 | `AI_UNAVAILABLE` | AI service down, circuit mở, hoặc Redis lỗi **và** bộ nhớ fallback quota đầy (§5) |
 | 504 | `AI_TIMEOUT` | Provider/AI service quá hạn |
@@ -190,22 +191,22 @@ Response 200:
 
 Android: 413/415 → gợi ý chụp lại; 429/503/504/502 → thông báo + "Nhập thủ công". Không retry tự động quá 1 lần.
 
-## 5. Quota mặc định (đề xuất, chờ Bình chốt)
+## 5. Quota mặc định đã triển khai
 
-| Scope | Giới hạn đề xuất |
+| Scope | Giới hạn |
 | --- | --- |
 | `ai-voice` / user | 30 / 10 phút |
 | `ai-receipt` / user | 10 / 10 phút, 50 / ngày |
 | `ai-chat` / user | 30 / 10 phút, 200 / ngày |
 | Đồng thời toàn hệ thống tới provider | 8 request (bulkhead) |
 
-`Retry-After` của 429 theo đề xuất là số giây nguyên dương tới khi quota cho phép thử lại.
+`Retry-After` của 429 là độ dài cửa sổ quota (600 hoặc 86400 giây), một cận trên, không phải thời gian còn lại chính xác.
 Không dùng request lặp tự động để ép quota trong smoke test.
 
 **Redis lỗi (chốt 04/12): fallback**, không fail closed. Quota AI dùng cơ chế fallback in-memory theo instance của
 `RateLimitingService` (giống auth). Giới hạn đã biết: N instance cho phép tới N × limit khi Redis lỗi — chấp nhận
 cho staging 1 instance. Chỉ trả 503 `AI_UNAVAILABLE` khi bộ nhớ fallback cũng đầy (hiện code trả
-`AUTH_RATE_LIMIT_UNAVAILABLE`; AI Gateway phải map sang `AI_UNAVAILABLE`).
+`AUTH_RATE_LIMIT_UNAVAILABLE`; AI Gateway map sang `AI_UNAVAILABLE`).
 
 ## 6. Internal API (Spring Boot → FastAPI, không expose)
 
@@ -251,7 +252,7 @@ Lỗi của ai-service: body `{error, message}`; `401 UNAUTHORIZED` (thiếu/sai
 - Chat: `propose_transaction` trả về dạng `{kind:"draft", draft}` và là lệnh duy nhất của lượt đó; `toolCalls` chỉ chứa
   3 tool đọc. `propose_transaction` nằm trong `toolCalls` → `AI_BAD_OUTPUT`. Trường nhánh không dùng bị **bỏ hẳn**, không phải null.
 - Tối đa 3 lần gọi `chat/turn` cho một tin nhắn (lần thứ 4 → `AI_BAD_OUTPUT`), tối đa 5 tool call mỗi lượt.
-- `model` có dạng `"<provider>/<model>"`; `promptVersion` như `voice-v1`.
+- `model` có dạng `"<provider>/<model>"`; `promptVersion` như `voice-v2`.
 - ai-service: ảnh > 7 MB → 413 `IMAGE_TOO_LARGE`, ảnh rỗng/context sai → 422 `VALIDATION`. Core luôn kiểm 6 MB trước;
   mọi status khác 502/503/504 từ ai-service → `AI_UNAVAILABLE` + log cảnh báo.
 - Timeout: read timeout → `AI_TIMEOUT`; connect timeout/từ chối kết nối → `AI_UNAVAILABLE`. Chỉ 503/504/lỗi mạng tính vào circuit breaker.
@@ -290,14 +291,21 @@ Chat tool loop do **Core điều khiển**: FastAPI trả `toolCalls`, Core ki�
 | `get_budget_status` | `{month: YYYY-MM}` | monthly budgets |
 | `propose_transaction` | TransactionDraft thô | Core validate + resolve → `REVIEW_DRAFT` |
 
-## 7. Điều kiện trước khi frozen / triển khai
+## 7. Phạm vi chốt và kiểm chứng runtime
 
-- Đã chốt 04/12: ngày mặc định hôm nay (`hints.date`), Redis lỗi → fallback, luôn qua màn hình xác nhận, provider Google Gemini.
-- Bình + Hoàng duyệt các đề xuất làm rõ còn lại ở §2–§3 và quota ở §5.
-- Chốt giới hạn hints, pendingDraft (kích thước, field lạ, null/absent, độ dài chuỗi), cùng schema validation;
-  không tin client gửi lại ID hoặc metadata là bằng chứng xác thực.
-- Chốt schema nội bộ đầy đủ cho từng response/tool call/tool result, thay vì dùng bảng khái quát §6 làm OpenAPI.
-- Provider: Google Gemini API qua Google AI Studio. Còn phải chốt model ID cụ thể, tier (free tier có thể dùng dữ liệu
-  để cải thiện sản phẩm — không gửi dữ liệu thật của người dùng khi chưa bật billing) và ngân sách.
-- Bổ sung contract tests cho null/missing/uncertain, owner resolution, receipt chưa thanh toán, ngày mặc định hôm nay,
-  chat follow-up, multipart boundaries và lỗi quota/provider. Không coi mock response là chứng minh endpoint đã deploy.
+- V1 gồm voice extract, receipt extract và chat messages. Core tự lấy owner/timezone/referenceTime,
+  resolve active wallet/category theo tên, kiểm tra quota và không tự ghi giao dịch.
+- Ngày mặc định hôm nay; Core ghép ngày với giờ/phút hiện tại theo timezone user. Không mặc định ví/danh mục.
+- `OPEN_SCREEN` chỉ là tên dự trữ, chưa phát. `CHAT_FOLLOW_UP_EDIT=false`: Core bỏ qua pendingDraft;
+  chỉnh nháp tại màn hình review. Conversation ID chỉ tương quan lượt, không cấp quyền hay lưu history server.
+- Pending draft vẫn đi qua JSON parsing/Bean Validation: note ≤2000, payee ≤160, mỗi hint tên ≤100,
+  hints.date đúng mẫu YYYY-MM-DD, missingFields/uncertainFields tối đa 9 phần tử. Không cam kết một giới hạn
+  tổng byte riêng hoặc chính sách field lạ vượt quá DTO hiện tại.
+- Redis lỗi dùng fallback in-memory theo instance. Quota, bulkhead và Retry-After theo §5–§6.2.
+- Provider/model/key cấu hình trên server, không đặt vào APK hoặc collection public. Với Gemini dùng
+  `LLM_PROVIDER=openai_compat`; tên `LLM_MODEL` đơn thuần không bật provider thật.
+- Kiểm chứng runtime bằng cả ba luồng với fixture phù hợp; health UP và response mock không chứng minh
+  key/model hoạt động. File receipt phải chọn thủ công. Không tự chạy load loop hoặc AI→transaction.
+
+Postman: [hướng dẫn đồng bộ collection](POSTMAN_AI_AGENT_PROMPT.md),
+[kết quả cấu hình qua MCP](POSTMAN_MCP_RESULT.md). Examples là minh họa, không phải response live.

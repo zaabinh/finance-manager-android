@@ -60,21 +60,38 @@ public final class SystemNotificationHelper {
         return NotificationManagerCompat.from(context).areNotificationsEnabled();
     }
 
-    public static void showNotification(
+    public static boolean showNotification(
             Context context,
             String notificationId,
             String type,
             String title,
             String body,
             Map<String, Object> target) {
-        if (context == null || notificationId == null || !canPostNotifications(context)) return;
+        return showNotification(context, notificationId, type, title, body, target, false);
+    }
+
+    /** {@code push}: generic private alert whose tap opens the inbox with only the id (authenticated lookup there). */
+    public static boolean showNotification(
+            Context context,
+            String notificationId,
+            String type,
+            String title,
+            String body,
+            Map<String, Object> target,
+            boolean push) {
+        if (context == null || notificationId == null || !canPostNotifications(context)) return false;
         ensureChannels(context);
 
         boolean isReminder = "DAILY_REMINDER".equals(type);
         String channelId = isReminder ? CHANNEL_DAILY_REMINDER : CHANNEL_BUDGET_ALERTS;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager manager = context.getSystemService(NotificationManager.class);
+            NotificationChannel channel = manager == null ? null : manager.getNotificationChannel(channelId);
+            if (channel == null || channel.getImportance() == NotificationManager.IMPORTANCE_NONE) return false;
+        }
         int priority = isReminder ? NotificationCompat.PRIORITY_DEFAULT : NotificationCompat.PRIORITY_HIGH;
 
-        PendingIntent contentIntent = buildPendingIntent(context, notificationId, target);
+        PendingIntent contentIntent = buildPendingIntent(context, notificationId, target, push);
         String safeTitle = (title == null || title.trim().isEmpty())
                 ? context.getString(R.string.notification_title)
                 : title;
@@ -85,6 +102,11 @@ public final class SystemNotificationHelper {
                 .setPriority(priority)
                 .setAutoCancel(true)
                 .setContentIntent(contentIntent);
+        if (push) {
+            builder.setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(
+                    new NotificationCompat.Builder(context, channelId).setSmallIcon(R.drawable.ic_bell)
+                            .setContentTitle(safeTitle).setVisibility(NotificationCompat.VISIBILITY_PUBLIC).build());
+        }
 
         if (body != null && !body.trim().isEmpty()) {
             builder.setContentText(body);
@@ -93,9 +115,11 @@ public final class SystemNotificationHelper {
 
         try {
             NotificationManagerCompat.from(context).notify(stableId(notificationId), builder.build());
+            return true;
         } catch (SecurityException ignored) {
             // Permission may be revoked concurrently on Android 13+.
         }
+        return false;
     }
 
     public static void cancelNotification(Context context, String notificationId) {
@@ -108,10 +132,12 @@ public final class SystemNotificationHelper {
         NotificationManagerCompat.from(context).cancelAll();
     }
 
-    private static PendingIntent buildPendingIntent(Context context, String notificationId, Map<String, Object> target) {
+    private static PendingIntent buildPendingIntent(Context context, String notificationId, Map<String, Object> target, boolean push) {
         TaskStackBuilder stack = TaskStackBuilder.create(context);
         stack.addNextIntent(new Intent(context, HomeDashboardActivity.class));
-        stack.addNextIntent(new Intent(context, NotificationActivity.class));
+        Intent inbox = new Intent(context, NotificationActivity.class);
+        if (push) inbox.putExtra(NotificationActivity.EXTRA_PUSH_NOTIFICATION_ID, notificationId);
+        stack.addNextIntent(inbox);
 
         Intent targetIntent = NotificationTargetNavigator.intentFor(context, target);
         if (targetIntent != null) {
