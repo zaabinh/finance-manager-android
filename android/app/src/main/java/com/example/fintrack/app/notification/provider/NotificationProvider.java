@@ -15,4 +15,6 @@ public interface NotificationProvider {
     void markRead(String notificationId);
 
     void markAllRead();
+
+    default void delete(String notificationId) { }
 }

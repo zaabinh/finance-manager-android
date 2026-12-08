@@ -66,6 +66,10 @@
             android:windowSoftInputMode="adjustResize" />
 
         <!-- Home Screens -->
+        <activity
+            android:name=".app.main.ui.MainActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
         <activity android:name=".app.transaction.ui.TransactionListActivity" android:exported="false" />
         <activity android:name=".app.transaction.ui.TransactionDetailActivity" android:exported="false" />
         <activity android:name=".app.transaction.ui.TransactionFormActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />

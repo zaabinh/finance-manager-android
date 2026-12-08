@@ -141,7 +141,11 @@ abstract class CategoryFormActivity extends FinanceActivity {
         if (status != null) status.setEnabled(!busy && initialized);
     }
     @Override protected void onSaveInstanceState(Bundle state) {
-        state.putString(STATE_CATEGORY_TYPE,type.name()); state.putString(STATE_ICON_KEY,appearance.iconKey()); state.putString(STATE_MANUAL_COLOR,appearance.manualColor());
+        state.putString(STATE_CATEGORY_TYPE, type.name());
+        if (appearance != null) {
+            state.putString(STATE_ICON_KEY, appearance.iconKey());
+            state.putString(STATE_MANUAL_COLOR, appearance.manualColor());
+        }
         state.putBoolean(STATE_CATEGORY_LOADED, initialized);
         super.onSaveInstanceState(state);
     }

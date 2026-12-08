@@ -16,6 +16,8 @@ import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
@@ -58,6 +60,12 @@ public class VerifyEmailActivity extends AppCompatActivity {
 
     private AuthViewModel authViewModel;
     private String userEmail;
+
+    private final ActivityResultLauncher<Intent> resetPasswordLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                if (result.getResultCode() == RESULT_OK) finish();
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -289,8 +297,7 @@ public class VerifyEmailActivity extends AppCompatActivity {
             Intent intent = new Intent(VerifyEmailActivity.this, ChangePasswordActivity.class);
             intent.putExtra(EXTRA_EMAIL, userEmail);
             intent.putExtra(ChangePasswordActivity.EXTRA_OTP, otp);
-            startActivity(intent);
-            finish();
+            resetPasswordLauncher.launch(intent);
         } else {
             authViewModel.verifyEmail(userEmail, otp);
         }

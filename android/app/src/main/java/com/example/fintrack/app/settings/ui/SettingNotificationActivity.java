@@ -7,6 +7,8 @@ import android.app.TimePickerDialog;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -50,6 +52,12 @@ public class SettingNotificationActivity extends AppCompatActivity {
     private int selectedThreshold = 80;
     private boolean settingsLoaded = false;
     private boolean saving = false;
+    private boolean applying = false;
+    private boolean pendingSave = false;
+    private boolean dirty = false;
+    private static final long SAVE_DEBOUNCE_MS = 1000L;
+    private final Handler debounceHandler = new Handler(Looper.getMainLooper());
+    private final Runnable debouncedSave = this::flushSave;
     private static final String STATE_LOADED = "state_loaded";
     private static final String STATE_HOUR = "state_hour";
     private static final String STATE_MINUTE = "state_minute";
@@ -96,25 +104,42 @@ public class SettingNotificationActivity extends AppCompatActivity {
         binding.btnBack.setOnClickListener(v -> finish());
         switchNotifications.setOnCheckedChangeListener((button, checked) -> {
             updateEnabledState();
-            if (button.isPressed() && checked) checkAndRequestNotificationPermission();
+            if (!applying) {
+                if (checked) checkAndRequestNotificationPermission();
+                scheduleSave();
+            }
         });
         switchDailyReminder.setOnCheckedChangeListener((button, checked) -> {
             updateEnabledState();
-            if (button.isPressed() && checked) checkAndRequestNotificationPermission();
+            if (!applying) {
+                if (checked) checkAndRequestNotificationPermission();
+                scheduleSave();
+            }
         });
         switchLimitWarning.setOnCheckedChangeListener((button, checked) -> {
             updateEnabledState();
-            if (button.isPressed() && checked) checkAndRequestNotificationPermission();
+            if (!applying) {
+                if (checked) checkAndRequestNotificationPermission();
+                scheduleSave();
+            }
         });
         switchBudgetWarning.setOnCheckedChangeListener((button, checked) -> {
-            if (button.isPressed() && checked) checkAndRequestNotificationPermission();
+            if (!applying) {
+                if (checked) checkAndRequestNotificationPermission();
+                scheduleSave();
+            }
         });
         switchOtherNotifications.setOnCheckedChangeListener((button, checked) -> {
-            if (button.isPressed() && checked) checkAndRequestNotificationPermission();
+            if (!applying) {
+                if (checked) checkAndRequestNotificationPermission();
+                scheduleSave();
+            }
+        });
+        switchEmailFinance.setOnCheckedChangeListener((button, checked) -> {
+            if (!applying) scheduleSave();
         });
         layoutTimePickerRow.setOnClickListener(v -> showTimePicker());
         rowBudgetThreshold.setOnClickListener(v -> showThresholdPicker());
-        btnSave.setOnClickListener(v -> save());
     }
 
     private void setupObservers() {
@@ -152,31 +177,43 @@ public class SettingNotificationActivity extends AppCompatActivity {
             if (resource == null) return;
             saving = resource.getStatus() == Resource.Status.LOADING;
             btnSave.setEnabled(settingsLoaded && !saving);
+            if (saving) return;
+            if (pendingSave) {
+                pendingSave = false;
+                dirty = true;
+                flushSave();
+                return;
+            }
             if (resource.getStatus() == Resource.Status.SUCCESS && resource.getData() != null) {
-                apply(resource.getData());
-                Toast.makeText(this, R.string.notification_settings_saved, Toast.LENGTH_SHORT).show();
+                if (!dirty) apply(resource.getData());
             } else if (resource.getStatus() == Resource.Status.ERROR) {
+                dirty = true;
                 showError(ErrorMapper.text(this, resource.getError()));
             }
         });
     }
 
     private void apply(NotificationSettingsResponse settings) {
-        switchNotifications.setChecked(settings.isNotificationsEnabled());
-        switchDailyReminder.setChecked(settings.isDailyReminderEnabled());
-        switchLimitWarning.setChecked(settings.isBudgetAlertEnabled());
-        switchBudgetWarning.setChecked(settings.isBudgetExceedAlertEnabled());
-        switchOtherNotifications.setChecked(settings.isOtherNotificationsEnabled());
-        switchEmailFinance.setChecked(settings.isEmailFinanceEnabled());
-        selectedThreshold = settings.getBudgetAlertThresholdPercent();
-        String time = settings.getDailyReminderTime();
-        if (time != null && !time.trim().isEmpty()) {
-            int[] hm = DailyReminderScheduler.parseHourMinute(time);
-            selectedHour = hm[0];
-            selectedMinute = hm[1];
+        applying = true;
+        try {
+            switchNotifications.setChecked(settings.isNotificationsEnabled());
+            switchDailyReminder.setChecked(settings.isDailyReminderEnabled());
+            switchLimitWarning.setChecked(settings.isBudgetAlertEnabled());
+            switchBudgetWarning.setChecked(settings.isBudgetExceedAlertEnabled());
+            switchOtherNotifications.setChecked(settings.isOtherNotificationsEnabled());
+            switchEmailFinance.setChecked(settings.isEmailFinanceEnabled());
+            selectedThreshold = settings.getBudgetAlertThresholdPercent();
+            String time = settings.getDailyReminderTime();
+            if (time != null && !time.trim().isEmpty()) {
+                int[] hm = DailyReminderScheduler.parseHourMinute(time);
+                selectedHour = hm[0];
+                selectedMinute = hm[1];
+            }
+            updateValues();
+            updateEnabledState();
+        } finally {
+            applying = false;
         }
-        updateValues();
-        updateEnabledState();
         DailyReminderScheduler.schedule(
                 this,
                 settings.isNotificationsEnabled() && settings.isDailyReminderEnabled(),
@@ -184,11 +221,23 @@ public class SettingNotificationActivity extends AppCompatActivity {
                 selectedMinute);
     }
 
-    private void save() {
-        if (!settingsLoaded || saving) return;
+    private void scheduleSave() {
+        if (!settingsLoaded) return;
+        dirty = true;
+        debounceHandler.removeCallbacks(debouncedSave);
+        debounceHandler.postDelayed(debouncedSave, SAVE_DEBOUNCE_MS);
+    }
+
+    private void flushSave() {
+        debounceHandler.removeCallbacks(debouncedSave);
+        if (!settingsLoaded || !dirty) return;
+        if (saving) {
+            pendingSave = true;
+            return;
+        }
+        dirty = false;
         saving = true;
         btnSave.setEnabled(false);
-        if (switchNotifications.isChecked()) checkAndRequestNotificationPermission();
         viewModel.updateNotificationSettings(new UpdateNotificationSettingsRequest(
                 switchNotifications.isChecked(), switchDailyReminder.isChecked(),
                 String.format(Locale.ROOT, "%02d:%02d:00", selectedHour, selectedMinute),
@@ -201,6 +250,7 @@ public class SettingNotificationActivity extends AppCompatActivity {
             selectedHour = hour;
             selectedMinute = minute;
             updateValues();
+            scheduleSave();
         }, selectedHour, selectedMinute, true).show();
     }
 
@@ -217,6 +267,7 @@ public class SettingNotificationActivity extends AppCompatActivity {
                     selectedThreshold = THRESHOLDS[which];
                     updateValues();
                     dialog.dismiss();
+                    scheduleSave();
                 })
                 .setNegativeButton(R.string.btn_cancel, null)
                 .show();
@@ -241,6 +292,18 @@ public class SettingNotificationActivity extends AppCompatActivity {
     private static void setEnabled(View view, boolean enabled) {
         view.setEnabled(enabled);
         view.setAlpha(enabled ? 1f : 0.4f);
+    }
+
+    @Override
+    protected void onPause() {
+        flushSave();
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        debounceHandler.removeCallbacks(debouncedSave);
+        super.onDestroy();
     }
 
     @Override

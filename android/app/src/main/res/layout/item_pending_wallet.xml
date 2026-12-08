@@ -55,4 +55,15 @@
         android:textSize="@dimen/text_size_title_section"
         android:textStyle="bold"
         tools:text="1.000.000 đ" />
+
+    <ImageButton
+        android:id="@+id/btnRemovePendingWallet"
+        android:layout_width="@dimen/touch_target_min"
+        android:layout_height="@dimen/touch_target_min"
+        android:layout_marginStart="@dimen/spacing_4"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/btn_cancel"
+        android:padding="@dimen/spacing_12"
+        android:src="@drawable/ic_close"
+        app:tint="@color/text_secondary" />
 </LinearLayout>

@@ -77,7 +77,7 @@ public final class PickerSheet {
     public static List<Option> categories(Context context, List<Category> all, TransactionType type, boolean activeOnly) {
         List<Option> out = new ArrayList<>();
         for (Category c : all) {
-            if ((!activeOnly || c.archivedAt == null) && c.type == type) {
+            if ((!activeOnly || c.archivedAt == null) && (type == null || c.type == type)) {
                 String label = c.name + (c.archivedAt != null && context != null ? context.getString(R.string.wallet_archived_suffix) : "");
                 out.add(new Option(c.id, label, CategoryIcons.resource(c.iconKey), CategoryIcons.color(c.colorHex, c.type)));
             }

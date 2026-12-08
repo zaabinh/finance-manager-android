@@ -121,9 +121,11 @@ public class SettingSecurityActivity extends AppCompatActivity {
             Resource<Void> resource = event == null ? null : event.getContentIfNotHandled();
             if (resource == null) return;
             if (resource.getStatus() == Resource.Status.SUCCESS) {
+                binding.btnDeleteAccount.setEnabled(true);
                 Toast.makeText(this, R.string.security_deactivated, Toast.LENGTH_LONG).show();
                 redirectToLogin();
             } else if (resource.getStatus() == Resource.Status.ERROR) {
+                binding.btnDeleteAccount.setEnabled(true);
                 String msg = ErrorMapper.text(this, resource.getError()) != null ? ErrorMapper.text(this, resource.getError()) : getString(R.string.security_deactivate_failed);
                 Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
             }
@@ -147,7 +149,7 @@ public class SettingSecurityActivity extends AppCompatActivity {
 
         binding.btnLogoutThisDevice.setOnClickListener(v -> confirmAction(
                 getString(R.string.logout_this_device),
-                getString(R.string.msg_logged_out_device),
+                getString(R.string.security_logout_confirm_message),
                 // Lịch sử chatbot được SessionStore xóa khi phiên kết thúc (AppContainer).
                 () -> authViewModel.logout()
         ));
@@ -170,11 +172,12 @@ public class SettingSecurityActivity extends AppCompatActivity {
                 .setView(etPasswordInput)
                 .setNegativeButton(R.string.btn_cancel, null)
                 .setPositiveButton(R.string.security_deactivate_confirm, (dialog, which) -> {
-                    String password = etPasswordInput.getText().toString().trim();
+                    String password = etPasswordInput.getText().toString();
                     if (TextUtils.isEmpty(password)) {
                         Toast.makeText(this, R.string.error_required_field, Toast.LENGTH_SHORT).show();
                         return;
                     }
+                    binding.btnDeleteAccount.setEnabled(false);
                     userViewModel.deactivateAccount(password);
                 })
                 .show();
@@ -182,9 +185,9 @@ public class SettingSecurityActivity extends AppCompatActivity {
 
     private void handleChangePassword() {
         binding.feedbackSecurityError.setVisibility(android.view.View.GONE);
-        String currentPass = etCurrentPassword.getText().toString().trim();
-        String newPass = etNewPassword.getText().toString().trim();
-        String confirmPass = etConfirmPassword.getText().toString().trim();
+        String currentPass = etCurrentPassword.getText().toString();
+        String newPass = etNewPassword.getText().toString();
+        String confirmPass = etConfirmPassword.getText().toString();
 
         if (TextUtils.isEmpty(currentPass)) {
             etCurrentPassword.setError(getString(R.string.error_required_field));

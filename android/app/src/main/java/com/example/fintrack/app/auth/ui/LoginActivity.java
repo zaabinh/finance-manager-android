@@ -26,7 +26,7 @@ import com.example.fintrack.app.FintrackApplication;
 import com.example.fintrack.app.auth.util.PasswordToggleHelper;
 import com.example.fintrack.app.auth.viewmodel.AuthViewModel;
 import com.example.fintrack.app.core.session.SessionSnapshot;
-import com.example.fintrack.app.home.ui.HomeDashboardActivity;
+import com.example.fintrack.app.main.ui.MainActivity;
 
 /**
  * Màn hình đăng nhập người dùng.
@@ -193,7 +193,7 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private static Class<?> destination(boolean setupCompleted) {
-        return setupCompleted ? HomeDashboardActivity.class : com.example.fintrack.app.setup.ui.SetupWelcomeActivity.class;
+        return setupCompleted ? MainActivity.class : com.example.fintrack.app.setup.ui.SetupWelcomeActivity.class;
     }
 
     /**

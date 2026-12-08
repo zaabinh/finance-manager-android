@@ -8,9 +8,10 @@ import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.example.fintrack.R;
 import com.example.fintrack.databinding.ActivitySetupCompleteBinding;
 import com.example.fintrack.app.FintrackApplication;
-import com.example.fintrack.app.home.ui.HomeDashboardActivity;
+import com.example.fintrack.app.main.ui.MainActivity;
 import com.example.fintrack.app.user.viewmodel.UserViewModel;
 
 // Màn hình hoàn tất cài đặt (SetupCompleteActivity)
@@ -24,7 +25,7 @@ public class SetupCompleteActivity extends AppCompatActivity {
     private Button btnEnterApp;             // Nút bấm để vào ứng dụng chính
 
     // Dữ liệu mặc định (nếu không nhận được dữ liệu từ màn hình trước)
-    private String displayName = "Minh Anh";
+    private String displayName;
     private String reminderTime = "20:00";
     private UserViewModel userViewModel;    // Ghi trạng thái hoàn tất setup và tên hiển thị vào phiên làm việc
 
@@ -35,6 +36,7 @@ public class SetupCompleteActivity extends AppCompatActivity {
         setContentView(binding.getRoot()); // Gắn giao diện XML vào Activity
         com.example.fintrack.app.finance.ui.FinanceUi.insets(findViewById(android.R.id.content));
 
+        displayName = getString(R.string.setup_default_display_name);
         userViewModel = new ViewModelProvider(this, FintrackApplication.container(this).viewModelFactory()).get(UserViewModel.class);
 
         // Lấy dữ liệu (Tên và Giờ nhắc nhở) được truyền từ các màn hình thiết lập trước đó
@@ -71,8 +73,8 @@ public class SetupCompleteActivity extends AppCompatActivity {
             // 1. Đánh dấu đã hoàn tất cài đặt (Setup) và lưu tên hiển thị vào phiên hiện tại
             userViewModel.confirmSetupCompleted(displayName);
 
-            // 2. Chuyển hướng sang màn hình chính (HomeDashboardActivity)
-            Intent intent = new Intent(SetupCompleteActivity.this, HomeDashboardActivity.class);
+            // 2. Chuyển hướng sang màn hình chính (MainActivity)
+            Intent intent = new Intent(SetupCompleteActivity.this, MainActivity.class);
             // Xóa sạch lịch sử màn hình cũ để người dùng không bấm nút Back quay lại trang cài đặt được nữa
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(intent);

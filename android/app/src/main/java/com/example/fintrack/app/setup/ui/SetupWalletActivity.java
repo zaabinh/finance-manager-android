@@ -99,7 +99,10 @@ public class SetupWalletActivity extends AppCompatActivity {
         desc.setText(pending.hasCash() ? R.string.setup_cash_confirmed : R.string.wallet_default_desc);
         LinearLayout list = binding.llPendingWallets;
         list.removeAllViews();
-        for (PendingWallet wallet : pending.others()) {
+        java.util.List<PendingWallet> others = pending.others();
+        for (int i = 0; i < others.size(); i++) {
+            PendingWallet wallet = others.get(i);
+            final int removeIndex = i;
             ItemPendingWalletBinding row = ItemPendingWalletBinding.inflate(getLayoutInflater(), list, false);
             row.tvPendingName.setText(wallet.name);
             WalletType wt = WalletType.CASH;
@@ -109,6 +112,10 @@ public class SetupWalletActivity extends AppCompatActivity {
             row.tvPendingDesc.setText(
                     getString(R.string.setup_wallet_pending_desc, getString(WalletTypes.label(wt))));
             row.tvPendingBalance.setText(FinanceUi.money(wallet.openingBalance));
+            row.btnRemovePendingWallet.setOnClickListener(v -> {
+                pending.removeOtherAt(removeIndex);
+                renderWallets();
+            });
             list.addView(row.getRoot());
         }
     }

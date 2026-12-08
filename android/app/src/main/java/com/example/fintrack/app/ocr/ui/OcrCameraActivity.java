@@ -176,8 +176,10 @@ public class OcrCameraActivity extends AppCompatActivity {
                 ProcessCameraProvider.getInstance(this);
 
         cameraProviderFuture.addListener(() -> {
+            if (isFinishing() || isDestroyed()) return;
             try {
                 ProcessCameraProvider cameraProvider = cameraProviderFuture.get();
+                if (isFinishing() || isDestroyed()) return;
 
                 Preview preview = new Preview.Builder().build();
                 preview.setSurfaceProvider(binding.viewFinder.getSurfaceProvider());
@@ -250,7 +252,11 @@ public class OcrCameraActivity extends AppCompatActivity {
                         isCapturing = false;
                         binding.ivShutterIcon.setVisibility(View.VISIBLE);
                         binding.progressBarCapture.setVisibility(View.GONE);
-                        Toast.makeText(OcrCameraActivity.this, R.string.ocr_camera_denied_use_gallery, Toast.LENGTH_SHORT).show();
+                        if (photoFile.exists()) {
+                            //noinspection ResultOfMethodCallIgnored
+                            photoFile.delete();
+                        }
+                        Toast.makeText(OcrCameraActivity.this, R.string.finance_camera_error, Toast.LENGTH_SHORT).show();
                     }
                 }
         );
