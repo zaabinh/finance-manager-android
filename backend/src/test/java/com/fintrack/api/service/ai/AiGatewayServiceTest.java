@@ -21,6 +21,7 @@ import com.fintrack.api.service.category.CategoryService;
 import com.fintrack.api.service.dashboard.DashboardService;
 import com.fintrack.api.service.finance.FinanceSupport;
 import com.fintrack.api.service.wallet.WalletService;
+import com.fintrack.api.repository.AiUsageRepository;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
@@ -45,14 +46,16 @@ class AiGatewayServiceTest {
     final DashboardService dashboard = mock(DashboardService.class);
     final MonthlyBudgetService budgets = mock(MonthlyBudgetService.class);
     final Clock clock = Clock.fixed(Instant.parse("2026-12-04T03:30:45Z"), ZoneId.of("UTC"));
+    final AiUsageRepository usageRepository = mock(AiUsageRepository.class);
+    final AiUsageService usage = new AiUsageService(usageRepository);
     MockRestServiceServer server;
     AiGatewayService gateway;
 
     @BeforeEach void setup() {
         var ai = AiTestSupport.wired();
         server = ai.server();
-        gateway = new AiGatewayService(ai.client(), new ChatToolExecutor(ai.client(), wallets, categories, dashboard, budgets),
-                limits, finance, wallets, categories, clock);
+        gateway = new AiGatewayService( ai.client(), new ChatToolExecutor( ai.client(), wallets, categories, dashboard, budgets),
+         limits, finance, wallets, categories, clock, usage );
         Instant at = Instant.parse("2026-01-01T00:00:00Z");
         when(finance.zone(user)).thenReturn(ZoneId.of("Asia/Ho_Chi_Minh"));
         when(wallets.list(user, "ACTIVE")).thenReturn(List.of(
@@ -255,7 +258,7 @@ class AiGatewayServiceTest {
 
     @Test void aiDisabledShortCircuitsBeforeQuotaAndData() {
         var disabled = new AiGatewayService(new AiServiceClient(AiTestSupport.properties(false), AiTestSupport.JSON),
-                mock(ChatToolExecutor.class), limits, finance, wallets, categories, clock);
+                mock(ChatToolExecutor.class), limits, finance, wallets, categories, clock, usage);
         assertFails(() -> disabled.voice(user, "r", new VoiceExtractRequest("cà phê", null)), 503, ErrorCode.AI_UNAVAILABLE);
         assertFails(() -> disabled.receipt(user, "r", null), 503, ErrorCode.AI_UNAVAILABLE);
         assertFails(() -> disabled.chat(user, "r", new ChatMessageRequest("hi", null, null)), 503, ErrorCode.AI_UNAVAILABLE);

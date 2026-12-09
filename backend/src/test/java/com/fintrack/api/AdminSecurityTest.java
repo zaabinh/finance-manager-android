@@ -70,9 +70,8 @@ class AdminSecurityTest {
 
     @Test
     void administratorCanReadRealDashboardEndpoint() throws Exception {
-        var response = new AdminDashboardResponse(
-                new AdminDashboardResponse.Statistics(2, 3, 4, 5), null,
-                List.of(), null, List.of(), Instant.parse("2026-12-01T00:00:00Z"));
+        var response = new AdminDashboardResponse( new AdminDashboardResponse.Statistics(2, 3, 4, 5), null,
+        List.of(),null, List.of(), List.of(), Instant.parse("2026-12-01T00:00:00Z"));
         when(dashboard.getDashboard("7d")).thenReturn(response);
 
         mvc.perform(get("/api/v1/admin/dashboard")

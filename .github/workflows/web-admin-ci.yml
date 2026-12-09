@@ -83,7 +83,7 @@ jobs:
         run: >
           bash ./mvnw -B -ntp
           -Ppostgres-it
-          -Dit.test=AdminNotificationPostgresIT,AdminRbacIT,AdminRecentActivitiesIT
+          -Dit.test=AdminNotificationPostgresIT,AdminRbacIT,AdminRecentActivitiesIT,AiUsagePostgresIT
           -Dfailsafe.failIfNoSpecifiedTests=true
           verify
 
