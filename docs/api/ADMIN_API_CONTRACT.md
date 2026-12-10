@@ -119,7 +119,8 @@ All endpoints require ADMIN authorization.
 
 ### GET /api/v1/admin/dashboard
 
-Returns system statistics, monthly growth, transaction activity, OCR availability and recently registered users.
+Returns system statistics, monthly growth, transaction activity,
+AI usage statistics and recently registered users.
 
 ### Query parameters
 
@@ -179,19 +180,81 @@ Missing transaction buckets are returned with a count of zero.
     }
   ],
   "ocr": {
-    "available": false,
-    "total": null,
-    "successful": null,
-    "failed": null
+  "available": true,
+  "total": 32,
+  "successful": 27,
+  "failed": 5
+},
+"aiUsage": [
+  {
+    "feature": "VOICE",
+    "total": 48,
+    "successful": 43,
+    "noResult": 3,
+    "failed": 2
   },
-  "recentUsers": [],
-  "updatedAt": "2026-12-07T07:00:00Z"
-}
+  {
+    "feature": "OCR",
+    "total": 32,
+    "successful": 27,
+    "noResult": 3,
+    "failed": 2
+  },
+  {
+    "feature": "CHAT",
+    "total": 75,
+    "successful": 72,
+    "noResult": 0,
+    "failed": 3
+  }
+],
 ```
 
 A growth percentage is null when the previous value is zero.
 
-OCR statistics are currently unavailable.
+
+### AI Usage Statistics
+
+AI usage statistics are aggregated from `fintrack.ai_usage_events`
+and use the same period filter as transaction activity.
+
+Supported features:
+
+- VOICE: Voice transaction extraction.
+- OCR: Receipt recognition and extraction.
+- CHAT: AI assistant conversations.
+
+Supported outcomes:
+
+- SUCCESS: A valid transaction draft or chatbot response is returned.
+- NO_RESULT: A valid response does not contain a usable result.
+- ERROR: A technical failure occurs during AI processing.
+
+Aggregation rules:
+
+- Each gateway invocation records at most one usage event.
+- Multiple chatbot tool-calling rounds count as one invocation.
+- HTTP 4xx errors, including validation errors and rate limits,
+  are excluded from usage statistics.
+- All three features are returned, including features with zero usage.
+- Total equals successful + noResult + failed.
+- Success rate equals successful / total * 100.
+- Success rate is undefined when total is zero.
+- Date boundaries use the Asia/Ho_Chi_Minh timezone.
+- Historical usage before monitoring was enabled is not backfilled.
+
+Privacy and compatibility:
+
+- Only feature, outcome, latency and timestamp metadata are stored,
+  together with the event UUID.
+- User IDs, voice transcripts, receipt images and chat content
+  are not stored in the usage events table.
+- Usage recording exceptions must not replace AI responses
+  or original AI exceptions.
+- Existing Android AI API contracts remain unchanged.
+- The legacy OCR field is retained for compatibility.
+- Legacy OCR failed includes both NO_RESULT and ERROR.
+
 
 ## 6. User Management
 
@@ -677,6 +740,22 @@ Five integration tests cover:
 - Maximum activity count.
 - Descending timestamp ordering.
 
+### AiUsagePostgresIT
+
+Eight integration tests cover:
+
+- Voice success and no-result recording.
+- OCR success and unpaid receipt classification.
+- Single-event recording across multiple chatbot tool calls.
+- Technical error recording for all three AI features.
+- Invalid request exclusion.
+- Empty statistics and ADMIN authorization.
+- Dashboard period filtering.
+- Database constraints and privacy-preserving schema.
+
+The tests use PostgreSQL and Redis Testcontainers with
+mocked AI Service responses.
+
 ### Running Admin integration tests
 
 From the backend directory:
@@ -701,6 +780,15 @@ Local verification result on 2026-12-07:
 - Failures: 0
 - Errors: 0
 - Skipped: 0
+
+AI Usage local verification on 2026-12-10:
+
+- Tests run: 8
+- Failures: 0
+- Errors: 0
+- Skipped: 0
+- Full Backend regression: Passed
+- Web Admin lint and build: Passed
 
 ## 14. Continuous Integration
 

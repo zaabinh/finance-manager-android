@@ -22,7 +22,6 @@ import type {
 interface TransactionChartProps {
   transactions: TransactionChartData[]
   period: DashboardPeriod
-  onPeriodChange: (period: DashboardPeriod) => void
   isPeriodLoading: boolean
 }
 
@@ -54,7 +53,6 @@ function formatChartDate(
 export default function TransactionChart({
   transactions,
   period,
-  onPeriodChange,
   isPeriodLoading,
 }: TransactionChartProps) {
   const gradientId = useId()
@@ -74,32 +72,12 @@ export default function TransactionChart({
       ?.label ?? '7 ngày'
 
   return (
-    <Card className="h-full min-w-0 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-ink">
-          Giao dịch theo thời gian
-        </h2>
+    <Card className="flex h-full min-w-0 flex-col p-5">
+      <h2 className="text-lg font-semibold text-ink">
+        Giao dịch theo thời gian
+      </h2>
 
-        <div className="flex items-center gap-1 rounded-full bg-surface-alt p-1">
-          {chartPeriods.map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              aria-pressed={item.value === period}
-              onClick={() => onPeriodChange(item.value)}
-              className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-                item.value === period
-                  ? 'bg-surface text-ink shadow-sm'
-                  : 'text-ink-secondary hover:text-brand'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="mt-6 h-64 w-full min-w-0">
+      <div className="mt-6 h-64 min-h-64 w-full min-w-0 flex-1">
         {isPeriodLoading ? (
           <div className="flex h-full flex-col items-center justify-center gap-3">
             <LoaderCircle

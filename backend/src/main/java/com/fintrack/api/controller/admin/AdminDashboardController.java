@@ -34,7 +34,7 @@ public class AdminDashboardController {
     @Operation(
             summary = "Get admin dashboard statistics",
             description = "Returns system statistics, "
-                    + "transaction activity, OCR statistics "
+                    + "transaction activity, AI usage statistics "
                     + "and recently registered users."
     )
     @io.swagger.v3.oas.annotations.responses.ApiResponses({

@@ -160,11 +160,12 @@ class PostgresMigrationIT {
                             tables.add(result.getString(1));
                         }
                     }
-                    assertThat(tables).containsExactlyInAnyOrder("users", "user_preferences", "refresh_sessions",
-                    "wallets", "categories", "transactions", "transaction_entries", "budgets", "monthly_budgets",
-                    "verification_challenges", "notification_settings", "notifications", "notification_outbox",
-                    "budget_notification_state", "notification_finance_events", "daily_notification_schedule",
-                    "default_categories", "admin_notifications", "notification_devices", "notification_push_outbox");
+                    assertThat(tables).containsExactlyInAnyOrder(
+                        "users", "user_preferences", "refresh_sessions","wallets", "categories", "transactions",
+                        "transaction_entries", "budgets", "monthly_budgets","verification_challenges", "notification_settings",
+                        "notifications", "notification_outbox","budget_notification_state", "notification_finance_events",
+                        "daily_notification_schedule", "default_categories","admin_notifications", "notification_devices",
+                        "notification_push_outbox", "ai_usage_events");
                     try (var script = getClass().getResourceAsStream("/db/core-schema-smoke.sql")) {
                         assertThat(script).isNotNull();
                         statement.execute(new String(script.readAllBytes(), StandardCharsets.UTF_8));

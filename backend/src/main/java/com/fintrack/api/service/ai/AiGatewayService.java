@@ -52,14 +52,46 @@ public class AiGatewayService {
     private final WalletService wallets;
     private final CategoryService categories;
     private final Clock clock;
+    private final AiUsageService usage;
 
-    public AiGatewayService(AiServiceClient client, ChatToolExecutor chat, RateLimitingService limits,
-            FinanceSupport finance, WalletService wallets, CategoryService categories, Clock clock) {
-        this.client = client; this.chat = chat; this.limits = limits; this.finance = finance;
-        this.wallets = wallets; this.categories = categories; this.clock = clock;
-    }
+    public AiGatewayService( AiServiceClient client, ChatToolExecutor chat, RateLimitingService limits, FinanceSupport finance,
+    WalletService wallets, CategoryService categories, Clock clock, AiUsageService usage) {
+        this.client = client; this.chat = chat; this.limits = limits; this.finance = finance; this.wallets = wallets;
+        this.categories = categories; this.clock = clock; this.usage = usage;}
 
-    public VoiceExtractResponse voice(UUID user, String requestId, VoiceExtractRequest body) {
+        public VoiceExtractResponse voice(
+        UUID user, String requestId, VoiceExtractRequest body) {
+
+    return usage.track(
+        AiUsageService.Feature.VOICE,
+        () -> processVoice(user, requestId, body),
+        response -> response.draft() != null
+    );
+}
+
+public ReceiptExtractResponse receipt(
+        UUID user, String requestId, MultipartFile image) {
+
+    return usage.track(
+        AiUsageService.Feature.OCR,
+        () -> processReceipt(user, requestId, image),
+        response -> response.draft() != null
+    );
+}
+
+public ChatMessageResponse chat(
+        UUID user, String requestId, ChatMessageRequest body) {
+
+    return usage.track(
+        AiUsageService.Feature.CHAT,
+        () -> processChat(user, requestId, body),
+        response -> response.draft() != null
+            || (response.answer() != null
+                && !response.answer().isBlank())
+    );
+}
+
+    private VoiceExtractResponse processVoice( UUID user, String requestId, VoiceExtractRequest body) {
         client.requireAvailable();
         quota(user, "ai-voice", 30, TEN_MINUTES);
         String transcript = text(body.transcript(), 500, "transcript");
@@ -75,7 +107,7 @@ public class AiGatewayService {
         return new VoiceExtractResponse(resolve(raw.draft(), refs, "VOICE"), List.copyOf(warnings), raw.model(), raw.promptVersion());
     }
 
-    public ReceiptExtractResponse receipt(UUID user, String requestId, MultipartFile image) {
+    private ReceiptExtractResponse processReceipt( UUID user, String requestId, MultipartFile image) {
         client.requireAvailable();
         quota(user, "ai-receipt-day", 50, DAY);
         quota(user, "ai-receipt", 10, TEN_MINUTES);
@@ -110,7 +142,7 @@ public class AiGatewayService {
                 raw.model(), raw.promptVersion());
     }
 
-    public ChatMessageResponse chat(UUID user, String requestId, ChatMessageRequest body) {
+    private ChatMessageResponse processChat( UUID user, String requestId, ChatMessageRequest body) {
         client.requireAvailable();
         quota(user, "ai-chat-day", 200, DAY);
         quota(user, "ai-chat", 30, TEN_MINUTES);
