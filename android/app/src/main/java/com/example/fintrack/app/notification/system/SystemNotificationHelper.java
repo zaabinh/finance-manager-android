@@ -28,6 +28,7 @@ import java.util.Map;
 public final class SystemNotificationHelper {
     public static final String CHANNEL_DAILY_REMINDER = "fintrack_daily_reminder";
     public static final String CHANNEL_BUDGET_ALERTS = "fintrack_budget_alerts";
+    public static final String CHANNEL_SYSTEM = "fintrack_system";
 
     private SystemNotificationHelper() { }
 
@@ -49,6 +50,13 @@ public final class SystemNotificationHelper {
                 NotificationManager.IMPORTANCE_HIGH);
         alerts.setDescription(context.getString(R.string.notif_channel_budget_desc));
         manager.createNotificationChannel(alerts);
+
+        NotificationChannel system = new NotificationChannel(
+                CHANNEL_SYSTEM,
+                context.getString(R.string.notif_channel_system_name),
+                NotificationManager.IMPORTANCE_HIGH);
+        system.setDescription(context.getString(R.string.notif_channel_system_desc));
+        manager.createNotificationChannel(system);
     }
 
     public static boolean canPostNotifications(Context context) {
@@ -83,7 +91,8 @@ public final class SystemNotificationHelper {
         ensureChannels(context);
 
         boolean isReminder = "DAILY_REMINDER".equals(type);
-        String channelId = isReminder ? CHANNEL_DAILY_REMINDER : CHANNEL_BUDGET_ALERTS;
+        String channelId = isReminder ? CHANNEL_DAILY_REMINDER
+                : "SYSTEM".equals(type) ? CHANNEL_SYSTEM : CHANNEL_BUDGET_ALERTS;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationManager manager = context.getSystemService(NotificationManager.class);
             NotificationChannel channel = manager == null ? null : manager.getNotificationChannel(channelId);

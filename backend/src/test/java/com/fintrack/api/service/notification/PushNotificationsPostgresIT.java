@@ -56,12 +56,10 @@ class PushNotificationsPostgresIT {
     @Test void adminAndFinanceInsertsMustHaveAtomicPushEnqueueTrigger() {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM pg_trigger WHERE tgname='notification_push_enqueue' AND NOT tgisinternal",Long.class)).isEqualTo(1);
     }
-    @Test void onlyBudgetTypesEnqueueAndRollbackWithTheirInboxTransaction() {
+    @Test void budgetTypesEnqueueAndRollbackWithTheirInboxTransaction() {
         register();
         tx.execute(s->notifications.insert(user,"warning/1","BUDGET_WARNING","Private","45k",45000L,Map.of()));
         tx.execute(s->notifications.insert(user,"exceeded/1","BUDGET_EXCEEDED","Private","45k",45000L,Map.of()));
-        var admin=new AdminNotificationRepository(new NamedParameterJdbcTemplate(jdbc),notifications);
-        tx.executeWithoutResult(s->{var notice=admin.createNotification(other,"Private admin","Secret body","SPECIFIC",1,UUID.randomUUID(),"0".repeat(64));admin.insertRecipients(notice,List.of(user));});
         tx.execute(s->notifications.insert(user,"daily/1","DAILY_REMINDER","a","b",null,Map.of()));
         assertThat(count()).isEqualTo(2);
         tx.executeWithoutResult(s->{notifications.insert(user,"rollback","BUDGET_WARNING","a","b",null,Map.of());s.setRollbackOnly();});
@@ -72,6 +70,55 @@ class PushNotificationsPostgresIT {
         worker.drain(20);assertThat(sent).hasValue(2);assertThat(states()).containsOnly("SENT");
         assertThat(delivered.keySet()).containsExactlyInAnyOrder("version","notificationId","type","accountBindingId","expiresAt");
         assertThat(delivered).containsEntry("version","1").containsEntry("accountBindingId",binding.toString());
+    }
+    @Test void adminSystemPushReachesEveryEligibleDeviceWithoutSendingAdminContent() {
+        register();
+        UUID second=UUID.randomUUID(), secondBinding=UUID.randomUUID();
+        tx.executeWithoutResult(s->devices.register(user,second,"FCM-SECOND",refresh,secondBinding));
+        tx.executeWithoutResult(s->devices.register(other,UUID.randomUUID(),"FCM-OTHER",session(other,UUID.randomUUID()),UUID.randomUUID()));
+        jdbc.update("UPDATE fintrack.notification_settings SET budget_alert_enabled=false,budget_exceed_alert_enabled=false WHERE user_id=?",user);
+        UUID adminId=insertSystem();
+        assertThat(count()).isEqualTo(2);
+        assertThat(jdbc.queryForList("SELECT DISTINCT user_id FROM fintrack.notification_push_outbox",UUID.class)).containsExactly(user);
+        worker.drain(20);worker.drain(20);
+        assertThat(sent).hasValue(2);assertThat(states()).containsOnly("SENT");
+        UUID inboxId=jdbc.queryForObject("SELECT id FROM fintrack.notifications WHERE admin_notification_id=?",UUID.class,adminId);
+        assertThat(delivered).containsEntry("type","SYSTEM").containsEntry("notificationId",inboxId.toString());
+        assertThat(delivered.keySet()).containsExactlyInAnyOrder("version","notificationId","type","accountBindingId","expiresAt");
+        org.mockito.Mockito.verifyNoInteractions(producer);
+    }
+    @Test void adminSystemEnqueueRollsBackAndNeverReplaysHistory() {
+        insertSystem();register();assertThat(count()).isZero();
+        tx.executeWithoutResult(s->{insertSystem();assertThat(count()).isEqualTo(1);s.setRollbackOnly();});
+        assertThat(count()).isZero();
+        insertSystem();register();assertThat(count()).isEqualTo(1);
+    }
+    @Test void systemReadDeleteDisabledPreferencesAndLogoutCancelBeforeNetwork() {
+        register();
+        for(String change:List.of("UPDATE fintrack.notifications SET read_at=now()",
+                "UPDATE fintrack.notifications SET deleted_at=now()",
+                "UPDATE fintrack.notification_settings SET notifications_enabled=false",
+                "UPDATE fintrack.notification_settings SET other_notifications_enabled=false",
+                "UPDATE fintrack.users SET status='DISABLED' WHERE id='"+user+"'",
+                "UPDATE fintrack.refresh_sessions SET revoked_at=now(),revoke_reason='LOGOUT' WHERE family_id='"+family+"'")) {
+            insertSystem();jdbc.update(change);worker.drain(20);assertThat(sent).hasValue(0);
+            jdbc.update("UPDATE fintrack.notification_settings SET notifications_enabled=true,other_notifications_enabled=true");
+            jdbc.update("UPDATE fintrack.users SET status='ACTIVE'");
+        }
+        assertThat(count()).isEqualTo(6);assertThat(states()).containsOnly("CANCELLED");
+        org.mockito.Mockito.verifyNoInteractions(producer);
+    }
+    @Test void systemPushIsCancelledWhenDeviceChangesAccountDuringOAuth() {
+        register();insertSystem();
+        worker=worker(new PushSender() {
+            public Outcome prepare() {
+                String otherRefresh=session(other,UUID.randomUUID());
+                tx.executeWithoutResult(s->devices.register(other,install,"FCM-NEW",otherRefresh,UUID.randomUUID()));
+                return Outcome.ACCEPTED;
+            }
+            public Result send(String token,Map<String,String> data,long ttl) {sent.incrementAndGet();return Result.of(Outcome.ACCEPTED);}
+        });
+        worker.drain(20);assertThat(sent).hasValue(0);assertThat(states()).containsOnly("CANCELLED");
     }
     @Test void devicesOfAnotherOwnerNeverReceiveThisUsersNotification() {
         register();UUID otherInstall=UUID.randomUUID();
@@ -227,6 +274,14 @@ class PushNotificationsPostgresIT {
             public Result send(String token,Map<String,String> data,long ttl){sent.incrementAndGet();return Result.of(Outcome.ACCEPTED);}
         });
         worker.drain(20);assertThat(sent).hasValue(0);assertThat(states()).containsOnly("CANCELLED");
+    }
+    UUID insertSystem() {
+        return tx.execute(s->{
+            var admin=new AdminNotificationRepository(new NamedParameterJdbcTemplate(jdbc),notifications);
+            var notice=admin.createNotification(other,"Private admin","Secret body","SPECIFIC",1,UUID.randomUUID(),"0".repeat(64));
+            admin.insertRecipients(notice,List.of(user));
+            return notice.id();
+        });
     }
     UUID user() {
         UUID id=UUID.randomUUID();jdbc.update("INSERT INTO fintrack.users(id,username,email,password_hash,email_verified) VALUES(?,?,?,'hash',true)",id,"u"+id,"u"+id+"@example.test");

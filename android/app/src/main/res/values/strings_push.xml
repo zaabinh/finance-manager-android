@@ -3,4 +3,8 @@
     <string name="notif_push_budget_title">Cảnh báo ngân sách</string>
     <string name="notif_push_budget_warning_body">Một ngân sách sắp chạm ngưỡng. Mở ứng dụng để xem chi tiết.</string>
     <string name="notif_push_budget_exceeded_body">Một ngân sách đã vượt hạn mức. Mở ứng dụng để xem chi tiết.</string>
+    <string name="notif_push_system_title">Thông báo từ Đồng</string>
+    <string name="notif_push_system_body">Bạn có thông báo mới từ quản trị viên. Mở ứng dụng để xem.</string>
+    <string name="notif_channel_system_name">Thông báo hệ thống</string>
+    <string name="notif_channel_system_desc">Thông báo từ quản trị viên Đồng</string>
 </resources>

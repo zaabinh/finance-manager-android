@@ -70,11 +70,13 @@ public final class NotificationTraySync {
 
     /** Shared lock and seen store make push delivery and inbox refresh one notification, in either order. */
     public static synchronized boolean postPush(Context context, PushReceiver.Message message) {
+        boolean system = "SYSTEM".equals(message.type);
         boolean exceeded = "BUDGET_EXCEEDED".equals(message.type);
         return postOnce(message.userId, message.notificationId, preferences(context),
                 () -> SystemNotificationHelper.showNotification(context, message.notificationId, message.type,
-                        context.getString(R.string.notif_push_budget_title),
-                        context.getString(exceeded ? R.string.notif_push_budget_exceeded_body : R.string.notif_push_budget_warning_body),
+                        context.getString(system ? R.string.notif_push_system_title : R.string.notif_push_budget_title),
+                        context.getString(system ? R.string.notif_push_system_body
+                                : exceeded ? R.string.notif_push_budget_exceeded_body : R.string.notif_push_budget_warning_body),
                         null, true));
     }
 

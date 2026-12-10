@@ -25,3 +25,4 @@ AGENTS.md
 **/*firebase-adminsdk*.json
 compose.push.local.yaml
 firebase-service-account.json
+firebase-service-account-dong.json
