@@ -63,7 +63,7 @@ public class PushReceiverTest {
         d = data(); d.put("version", "2"); assertDropped(d);
         d = data(); d.remove("version"); assertDropped(d);
         d = data(); d.put("type", "DAILY_REMINDER"); assertDropped(d);
-        d = data(); d.put("type", "SYSTEM"); assertDropped(d);
+        d = data(); d.put("type", "UNKNOWN"); assertDropped(d);
         d = data(); d.put("expiresAt", "tomorrow"); assertDropped(d);
         d = data(); d.remove("expiresAt"); assertDropped(d);
         d = data(); d.put("expiresAt", "2026-12-07T03:59:59Z"); assertDropped(d);
@@ -72,6 +72,24 @@ public class PushReceiverTest {
 
     @Test public void failedTrayPostStillRefreshesForegroundAndReturnsFalse() {
         assertFalse(receiver(false).receive(data()));
+        assertEquals(1, posts);
+        assertEquals(1, accepted);
+    }
+
+    @Test public void systemMessageUsesSessionUserAndRejectsStaleAccountOrExpiry() {
+        Map<String, String> d = data(); d.put("type", "SYSTEM");
+        PushReceiver systemReceiver = new PushReceiver(() -> session, ignored -> BINDING, m -> {
+            assertEquals(USER, m.userId);
+            assertEquals("SYSTEM", m.type);
+            posts++;
+            return true;
+        }, m -> accepted++, () -> NOW);
+        assertTrue(systemReceiver.receive(d));
+        d.put("accountBindingId", OTHER);
+        assertFalse(systemReceiver.receive(d));
+        d.put("accountBindingId", BINDING);
+        d.put("expiresAt", "2026-12-07T03:59:59Z");
+        assertFalse(systemReceiver.receive(d));
         assertEquals(1, posts);
         assertEquals(1, accepted);
     }

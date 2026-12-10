@@ -53,14 +53,14 @@ the current binding updates the device; token ownership transfers atomically, so
 installation owns a token. Devices inactive for 30 days or without a live refresh-session family
 are not eligible; at most 20 active devices per user. Do not log either token or put secrets into saved examples.
 
-V16 (after the admin V15 migration) adds device bindings and a transactional push outbox. **Push scope is budget alerts only**
-(`BUDGET_WARNING`, `BUDGET_EXCEEDED`): an AFTER INSERT trigger on `notifications` (restricted by `WHEN` to those two
+V16 (after the admin V15 migration) adds device bindings and a transactional push outbox. V17 extends push to admin
+`SYSTEM` alongside `BUDGET_WARNING` and `BUDGET_EXCEEDED`: an AFTER INSERT trigger on `notifications` (restricted by `WHEN` to those three
 types) queues eligible registered devices once per notification/installation in the same transaction as the inbox
-insert; registering later does not replay historical items. Admin SYSTEM broadcasts and DAILY_REMINDER create no
+insert; registering later does not replay historical items. DAILY_REMINDER creates no
 push rows (the daily reminder stays a local AlarmManager notification). Outbox `expires_at` = insert time + 1 hour; the
 inbox remains the source of truth. Right before sending, the worker rechecks ACTIVE/verified owner, live refresh family,
-unchanged binding, master/type preference, unread/undeleted item, expiry and claim ownership, then calls the
-producer's `fresh()` (cycle/context, superseded severity such as WARNING after EXCEEDED, archived/deleted budget,
+unchanged binding, master/type preference (`otherNotificationsEnabled` for SYSTEM), unread/undeleted item, expiry and claim ownership.
+For budget alerts it also calls the producer's `fresh()` (cycle/context, superseded severity such as WARNING after EXCEEDED, archived/deleted budget,
 month); any failure or exception cancels the row (`CANCELLED`, reason `STALE`/`INELIGIBLE`/`EXPIRED`).
 
 FCM uses HTTP v1, data-only, `android.priority=HIGH`, `android.ttl=min(3600, remaining seconds)`; expired rows are
@@ -68,7 +68,9 @@ never sent. Data keys (all strings, strict whitelist): `version`="1", `notificat
 `accountBindingId` (the device row's binding id), `expiresAt` (UTC ISO-8601). No title/body, user id, amount,
 budget/category name. Android validates version/type/binding/expiry, posts a generic alert and opens detail through the
 authenticated API. A session/account change clears the old tray; push and foreground inbox sync share
-notification-ID deduplication.
+notification-ID deduplication. SYSTEM uses the separate Android system-notifications channel, a generic localized
+alert without admin title/body, and opens the authenticated inbox on tap. Deleting admin history does not retract
+user inbox items or their pending push; reading/deleting the user's item cancels pending delivery.
 
 Retry policy: only transient outcomes (HTTP 429, 5xx, timeout/IO, OAuth token fetch failure) retry, honoring
 `Retry-After` (seconds or HTTP-date, clamped 1s..1h) else 30s x 2^(attempt-1) with +/-20% jitter; max 5 attempts and
