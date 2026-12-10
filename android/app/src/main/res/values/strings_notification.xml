@@ -25,4 +25,7 @@
     <string name="notif_channel_budget_desc">Thông báo khi ngân sách gần chạm hoặc vượt hạn mức</string>
     <string name="notif_daily_local_title">Nhắc ghi chi tiêu hôm nay</string>
     <string name="notif_daily_local_body">Đừng quên ghi lại các khoản thu chi hôm nay nhé!</string>
+    <string name="notif_system_permission_title">Quyền thông báo trên thiết bị đang tắt</string>
+    <string name="notif_system_permission_body">Tài khoản đã bật thông báo, nhưng thiết bị này đang chặn hiển thị. Hãy cấp quyền để nhận nhắc nhở và cảnh báo.</string>
+    <string name="notif_system_permission_action">Cấp quyền thông báo</string>
 </resources>
