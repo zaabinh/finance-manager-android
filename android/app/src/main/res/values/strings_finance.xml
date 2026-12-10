@@ -28,6 +28,5 @@
     <string name="finance_payee_label">Cửa hàng / đối tác (không bắt buộc)</string>
     <string name="finance_camera_error">Không mở được ảnh hoặc camera. Hãy thử chọn ảnh từ thư viện.</string>
     <string name="finance_view_receipt">Xem ảnh hóa đơn</string>
-    <string name="finance_receipt_check">Kiểm tra lại số tiền, cửa hàng, danh mục, ví và thời gian trước khi lưu. OCR chỉ đưa ra gợi ý.</string>
     <string name="finance_skip_receipt">Bỏ qua hóa đơn này</string>
 </resources>

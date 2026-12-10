@@ -36,6 +36,16 @@ export interface OcrStatistics {
   failed: number | null
 }
 
+export type AiFeature = 'VOICE' | 'OCR' | 'CHAT'
+
+export interface AiUsageStatistics {
+  feature: AiFeature
+  total: number
+  successful: number
+  noResult: number
+  failed: number
+}
+
 export interface RecentUser {
   id: string
   username: string
@@ -51,6 +61,7 @@ export interface DashboardData {
   monthlyGrowth: MonthlyGrowth
   transactions: TransactionChartData[]
   ocr: OcrStatistics
+  aiUsage: AiUsageStatistics[]
   recentUsers: RecentUser[]
   updatedAt: string
 }

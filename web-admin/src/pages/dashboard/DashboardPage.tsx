@@ -11,7 +11,7 @@ import Card from '../../components/ui/Card'
 
 import StatisticsCards from '../../components/dashboard/StatisticsCards'
 import TransactionChart from '../../components/dashboard/TransactionChart'
-import OcrStatistics from '../../components/dashboard/OcrStatistics'
+import AiUsageStatistics from '../../components/dashboard/AiUsageStatistics'
 import RecentUsersTable from '../../components/dashboard/RecentUsersTable'
 
 import { useAuth } from '../../hooks/useAuth'
@@ -27,6 +27,16 @@ const dateTimeFormatter = new Intl.DateTimeFormat('vi-VN', {
   second: '2-digit',
   timeZone: 'Asia/Ho_Chi_Minh',
 })
+
+const dashboardPeriods: {
+  label: string
+  value: DashboardPeriod
+}[] = [
+  { label: '7 ngày', value: '7d' },
+  { label: '30 ngày', value: '30d' },
+  { label: '3 tháng', value: '3m' },
+  { label: '1 năm', value: '1y' },
+]
 
 export default function DashboardPage() {
   const { user } = useAuth()
@@ -134,20 +144,54 @@ export default function DashboardPage() {
           monthlyGrowth={data.monthlyGrowth}
           />
 
-          <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-5">
-            <div className="min-w-0 xl:col-span-3">
-              <TransactionChart
-              transactions={data.transactions}
-              period={period}
-              onPeriodChange={setPeriod}
-              isPeriodLoading={isPlaceholderData}
-              />
-            </div>
+<section className="space-y-3">
+  <div className="flex flex-wrap items-center justify-between gap-3">
+    <h2 className="text-base font-semibold text-ink">
+      Thống kê hoạt động
+    </h2>
 
-            <div className="min-w-0 xl:col-span-2">
-              <OcrStatistics ocr={data.ocr} />
-            </div>
-          </div>
+    <div
+      className="flex flex-wrap items-center gap-1 rounded-full bg-surface-alt p-1"
+      role="group"
+      aria-label="Khoảng thời gian thống kê"
+    >
+      {dashboardPeriods.map((item) => (
+        <button
+          key={item.value}
+          type="button"
+          aria-pressed={item.value === period}
+          onClick={() => setPeriod(item.value)}
+          className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+            item.value === period
+              ? 'bg-surface text-ink shadow-sm'
+              : 'text-ink-secondary hover:text-brand'
+          }`}
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-5">
+    <div className="min-w-0 xl:col-span-3">
+      <TransactionChart
+        transactions={data.transactions}
+        period={period}
+        isPeriodLoading={isPlaceholderData}
+      />
+    </div>
+
+    <div className="min-w-0 xl:col-span-2">
+      <AiUsageStatistics
+        aiUsage={data.aiUsage}
+        period={period}
+        isPeriodLoading={isPlaceholderData}
+      />
+    </div>
+  </div>
+</section>
+
 
           <RecentUsersTable users={data.recentUsers} />
 

@@ -2,7 +2,6 @@
 <resources>
     <string name="voice_input_title">Nhập bằng giọng nói</string>
     <string name="voice_input_subtitle">Nói tự nhiên số tiền và nội dung thu chi của bạn</string>
-    <string name="voice_input_hint_example">Ví dụ: "Ăn trưa 45 nghìn", "Chi 50k cà phê" hoặc "Thu lương 15 triệu"</string>
     <string name="voice_state_idle">Chạm vào micro để nói</string>
     <string name="voice_state_listening">Đang lắng nghe bạn nói…</string>
     <string name="voice_state_processing">Đang phân tích giao dịch…</string>
@@ -10,19 +9,12 @@
     <string name="voice_permission_rationale">FinTrack cần quyền ghi âm micro để nhận diện giọng nói khi nhập giao dịch.</string>
     <string name="voice_permission_grant">Cho phép truy cập Micro</string>
     <string name="voice_result_title">Kết quả nhận diện</string>
-    <string name="voice_transcript_label">Nội dung đã nghe:</string>
     <string name="voice_amount_label">Số tiền:</string>
-    <string name="voice_type_label">Loại giao dịch:</string>
     <string name="voice_note_label">Ghi chú / Khoản chi:</string>
-    <string name="voice_category_label">Danh mục</string>
     <string name="voice_category_suggested_label">Danh mục (tự động gợi ý)</string>
     <string name="voice_wallet_label">Ví thanh toán</string>
-    <string name="voice_source_wallet_label">Từ ví</string>
     <string name="voice_destination_wallet_label">Đến ví</string>
     <string name="voice_btn_confirm">Xác nhận &amp; Lưu giao dịch</string>
-    <string name="voice_saved_success_format">Đã lưu: %1$s · %2$s</string>
-    <string name="voice_action_undo">Hoàn tác</string>
-    <string name="voice_undo_success">Đã hoàn tác giao dịch. Bạn có thể kiểm tra và lưu lại.</string>
     <string name="voice_btn_edit_more">Chỉnh sửa chi tiết</string>
     <string name="voice_btn_retry">Nói lại</string>
     <string name="voice_btn_manual">Nhập thủ công</string>
@@ -31,10 +23,6 @@
     <string name="voice_error_network">Không có kết nối mạng để nhận diện giọng nói.</string>
     <string name="voice_error_audio">Lỗi thu âm từ Micro. Vui lòng kiểm tra thiết bị và thử lại.</string>
     <string name="voice_error_not_available">Thiết bị chưa bật hoặc không hỗ trợ dịch vụ nhận diện giọng nói.</string>
-    <string name="voice_amount_required">Vui lòng nhập số tiền hợp lệ lớn hơn 0.</string>
-    <string name="voice_wallet_required">Vui lòng chọn ví thanh toán.</string>
-    <string name="voice_destination_wallet_required">Vui lòng chọn ví đích để chuyển tiền.</string>
-    <string name="voice_destination_same_error">Ví nguồn và ví đích không được trùng nhau.</string>
 
     <!-- App Shortcut -->
     <string name="shortcut_voice_short">Nói để ghi</string>
@@ -97,20 +85,5 @@
     <string name="voice_help_btn_got_it">Đã hiểu, thử ngay!</string>
 
     <!-- Conversational Guidance & Supplement -->
-    <string name="voice_conversational_question_amount_expense">Bạn đã chi bao nhiêu cho \"%s\"?</string>
-    <string name="voice_conversational_question_amount_income">Bạn nhận được bao nhiêu từ \"%s\"?</string>
-    <string name="voice_conversational_question_amount_transfer">Bạn muốn chuyển bao nhiêu tiền?</string>
-    <string name="voice_conversational_hint_amount">Chạm nút dưới để nói số tiền (vd: "35 nghìn", "50k") hoặc chọn số tiền nhanh bên dưới:</string>
     <string name="voice_action_speak_amount">Nói số tiền</string>
-    <string name="voice_conversational_question_note_expense">Bạn đã chi %s cho việc gì?</string>
-    <string name="voice_conversational_question_note_income">Bạn nhận được %s từ nguồn nào?</string>
-    <string name="voice_conversational_hint_note">Chạm nút dưới để nói nội dung (vd: "Cà phê sáng", "Đổ xăng", "Mua sách"):</string>
-    <string name="voice_action_speak_note">Nói nội dung</string>
-    <string name="voice_conversational_question_dest_wallet">Chuyển %s sang ví nào?</string>
-    <string name="voice_conversational_hint_dest_wallet">Chạm nút dưới để nói ví nhận (vd: "Sang MoMo", "Sang Tiền mặt"):</string>
-    <string name="voice_action_speak_dest_wallet">Nói ví nhận</string>
-    <string name="voice_supplement_listening_amount">Đang lắng nghe số tiền…</string>
-    <string name="voice_supplement_listening_note">Đang lắng nghe nội dung…</string>
-    <string name="voice_supplement_listening_dest">Đang lắng nghe ví nhận…</string>
-    <string name="voice_supplement_success_toast">Đã bổ sung thông tin thành công!</string>
 </resources>

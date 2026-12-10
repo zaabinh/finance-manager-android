@@ -11,6 +11,7 @@ public record AdminDashboardResponse(
         MonthlyGrowth monthlyGrowth,
         List<TransactionChartData> transactions,
         OcrStatistics ocr,
+        List<AiUsageStatistics> aiUsage,
         List<RecentUser> recentUsers,
         Instant updatedAt
 ) {
@@ -46,6 +47,14 @@ public record AdminDashboardResponse(
             Long successful,
             Long failed
     ) {}
+
+    public record AiUsageStatistics(
+        String feature,
+        long total,
+        long successful,
+        long noResult,
+        long failed
+) {}
 
     public record RecentUser(
             UUID id,

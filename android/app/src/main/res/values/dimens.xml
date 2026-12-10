@@ -29,7 +29,6 @@
     <!-- 3. FONT SIZES (Kích thước chữ)                               -->
     <!-- ============================================================ -->
     <dimen name="text_size_brand_hero">44sp</dimen>
-    <dimen name="text_size_display">36sp</dimen>
     <dimen name="text_size_amount_large">32sp</dimen>
     <dimen name="text_size_amount_hero">30sp</dimen>
     <dimen name="text_size_avatar_hero">28sp</dimen>

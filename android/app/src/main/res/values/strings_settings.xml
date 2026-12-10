@@ -58,7 +58,6 @@
     <string name="timezone_picker_title">Chọn múi giờ</string>
     <string name="currency_vnd_read_only">VND (₫)</string>
     <string name="budget_alert_threshold">Ngưỡng cảnh báo ngân sách</string>
-    <string name="notification_settings_saved">Đã lưu cài đặt thông báo</string>
     <string name="about_dialog_title">Đồng - Quản lý tài chính</string>
     <string name="about_dialog_message">Phiên bản: v1.0.0\n\nNgười bạn đồng hành tài chính cá nhân của bạn. Giúp bạn theo dõi số dư, ghi chép giao dịch, đặt ngân sách và phân tích tài chính hiệu quả.</string>
     <string name="about_dialog_close">Đóng</string>

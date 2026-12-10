@@ -9,6 +9,7 @@ import com.fintrack.api.dto.response.admin.AdminDashboardResponse.RecentUser;
 import com.fintrack.api.dto.response.admin.AdminDashboardResponse.GrowthMetric;
 import com.fintrack.api.dto.response.admin.AdminDashboardResponse.MonthlyGrowth;
 import com.fintrack.api.repository.admin.AdminDashboardRepository;
+import com.fintrack.api.dto.response.admin.AdminDashboardResponse.AiUsageStatistics;
 import com.fintrack.api.exception.AppException;
 import com.fintrack.api.exception.ErrorCode;
 
@@ -86,8 +87,20 @@ public class AdminDashboardService {
                         period
                 );
 
-        OcrStatistics ocr =
-                new OcrStatistics(false, null, null, null);
+        List<AiUsageStatistics> aiUsage =
+        repository.getAiUsageStatistics(start, end);
+        OcrStatistics ocr = aiUsage.stream()
+        .filter(item -> "OCR".equals(item.feature()))
+        .findFirst()
+        .map(item -> new OcrStatistics(
+                true,
+                item.total(),
+                item.successful(),
+                item.noResult() + item.failed()
+        ))
+        .orElse(new OcrStatistics(
+                false, null, null, null
+        ));
 
         List<RecentUser> recentUsers =
                 repository.getRecentUsers();
@@ -97,6 +110,7 @@ public class AdminDashboardService {
                 monthlyGrowth,
                 transactions,
                 ocr,
+                aiUsage,
                 recentUsers,
                 now
         );

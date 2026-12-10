@@ -21,7 +21,6 @@
 
     <!-- Receipt -->
     <string name="ai_receipt_analyzing">Đang phân tích hoá đơn… có thể mất tới 15 giây.</string>
-    <string name="ai_receipt_cancel">Huỷ</string>
     <string name="ai_receipt_summary_merchant">Cửa hàng: %1$s</string>
     <string name="ai_receipt_summary_total">Tổng tiền: %1$s</string>
     <string name="ai_receipt_summary_date">Ngày: %1$s</string>

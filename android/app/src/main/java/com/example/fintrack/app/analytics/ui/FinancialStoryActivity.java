@@ -3,6 +3,7 @@ package com.example.fintrack.app.analytics.ui;
 import android.animation.ValueAnimator;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -13,6 +14,8 @@ import android.view.accessibility.AccessibilityManager;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.LinearLayout;
 
+import androidx.activity.EdgeToEdge;
+import androidx.activity.SystemBarStyle;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -65,6 +68,7 @@ public class FinancialStoryActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        EdgeToEdge.enable(this, SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT));
         super.onCreate(savedInstanceState);
 
         origin = FintrackApplication.container(this).sessionStore().current();
@@ -72,7 +76,7 @@ public class FinancialStoryActivity extends AppCompatActivity {
 
         binding = ActivityFinancialStoryBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-        FinanceUi.insets(binding.getRoot());
+        FinanceUi.edgeToEdgeInsets(binding.getRoot());
 
         applyTone(Tone.BRAND);
         setupListeners();
