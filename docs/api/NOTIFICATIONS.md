@@ -53,7 +53,7 @@ the current binding updates the device; token ownership transfers atomically, so
 installation owns a token. Devices inactive for 30 days or without a live refresh-session family
 are not eligible; at most 20 active devices per user. Do not log either token or put secrets into saved examples.
 
-V16 (after the admin V15 migration) adds device bindings and a transactional push outbox. V17 extends push to admin
+V16 (after the admin V15 migration) adds device bindings and a transactional push outbox. V18 extends push to admin
 `SYSTEM` alongside `BUDGET_WARNING` and `BUDGET_EXCEEDED`: an AFTER INSERT trigger on `notifications` (restricted by `WHEN` to those three
 types) queues eligible registered devices once per notification/installation in the same transaction as the inbox
 insert; registering later does not replay historical items. DAILY_REMINDER creates no
