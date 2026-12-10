@@ -1,14 +1,18 @@
 package com.example.fintrack.app.home.ui;
 
+import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
@@ -43,6 +47,7 @@ import com.example.fintrack.app.notification.model.NotificationItem;
 import com.example.fintrack.app.notification.provider.NotificationProvider;
 import com.example.fintrack.app.notification.system.DailyReminderScheduler;
 import com.example.fintrack.app.notification.system.NotificationTraySync;
+import com.example.fintrack.app.notification.system.SystemNotificationHelper;
 import com.example.fintrack.app.notification.ui.NotificationActivity;
 import com.example.fintrack.app.notification.viewmodel.NotificationViewModel;
 import com.example.fintrack.app.ocr.ui.OcrCameraActivity;
@@ -77,6 +82,17 @@ public class HomeDashboardFragment extends Fragment {
     private String userTimeZone;
     private HomeSummary summary;
     private FinanceBook walletBook;
+
+    private final ActivityResultLauncher<String> notificationPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (!isAdded()) return;
+                if (Boolean.TRUE.equals(granted)) {
+                    SystemNotificationHelper.onPermissionGranted(requireContext());
+                    if (notificationModel != null) {
+                        notificationModel.fetchUnreadCount();
+                    }
+                }
+            });
 
     @Nullable
     @Override
@@ -180,6 +196,14 @@ public class HomeDashboardFragment extends Fragment {
                         s.isNotificationsEnabled() && s.isDailyReminderEnabled(),
                         s.getDailyReminderTime(),
                         userTimeZone);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                        && s.isNotificationsEnabled()
+                        && origin != null
+                        && origin.loggedIn
+                        && SystemNotificationHelper.shouldPromptOnDevice(requireContext(), origin.userId)) {
+                    SystemNotificationHelper.markPromptedOnDevice(requireContext(), origin.userId);
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+                }
             }
         });
 
