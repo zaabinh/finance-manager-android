@@ -21,6 +21,8 @@
 
 # Keep Retrofit Service Interfaces
 -keep interface com.example.fintrack.app.**.remote.*ApiService { *; }
+-keep interface com.example.fintrack.app.notification.push.PushDeviceApi { *; }
+-keep class com.example.fintrack.app.notification.push.PushDeviceApi$* { *; }
 
 # OkHttp & Retrofit
 -dontwarn okhttp3.**
