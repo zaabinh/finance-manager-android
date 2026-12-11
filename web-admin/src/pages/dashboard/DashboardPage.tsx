@@ -150,11 +150,10 @@ export default function DashboardPage() {
       Thống kê hoạt động
     </h2>
 
-    <div
-      className="flex flex-wrap items-center gap-1 rounded-full bg-surface-alt p-1"
-      role="group"
-      aria-label="Khoảng thời gian thống kê"
+    <fieldset
+      className="m-0 flex min-w-0 flex-wrap items-center gap-1 rounded-full border-0 bg-surface-alt p-1"
     >
+      <legend className="sr-only">Khoảng thời gian thống kê</legend>
       {dashboardPeriods.map((item) => (
         <button
           key={item.value}
@@ -170,7 +169,7 @@ export default function DashboardPage() {
           {item.label}
         </button>
       ))}
-    </div>
+    </fieldset>
   </div>
 
   <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-5">

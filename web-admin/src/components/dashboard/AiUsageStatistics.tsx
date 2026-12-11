@@ -81,7 +81,7 @@ export default function AiUsageStatistics({
   aiUsage,
   period,
   isPeriodLoading,
-}: AiUsageStatisticsProps) {
+}: Readonly<AiUsageStatisticsProps>) {
   const items = features.map((feature) => ({
     ...feature,
     data:
@@ -105,30 +105,9 @@ export default function AiUsageStatistics({
     0
   )
 
-  return (
-    <Card
-      className="flex h-full min-w-0 flex-col p-5"
-      aria-busy={isPeriodLoading}
-    >
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold text-ink">
-            Thống kê sử dụng AI
-          </h2>
-
-          <p className="mt-1 text-xs text-ink-secondary">
-            Trong {periodLabels[period]} gần nhất
-          </p>
-        </div>
-
-        <Sparkles
-          size={22}
-          className="shrink-0 text-brand"
-          aria-hidden="true"
-        />
-      </div>
-
-      {isPeriodLoading ? (
+  let content
+  if (isPeriodLoading) {
+    content = (
         <div className="flex min-h-64 flex-1 flex-col items-center justify-center gap-3">
           <LoaderCircle
             size={28}
@@ -139,13 +118,17 @@ export default function AiUsageStatistics({
             Đang tải dữ liệu...
           </p>
         </div>
-      ) : !aiUsage ? (
+    )
+  } else if (!aiUsage) {
+    content = (
         <div className="flex min-h-64 flex-1 items-center justify-center text-center">
           <p className="text-sm text-ink-secondary">
             Chưa có dữ liệu thống kê AI
           </p>
         </div>
-      ) : (
+    )
+  } else {
+    content = (
         <>
           <div className="mt-4 grid grid-cols-3 gap-2">
             <div className="min-w-0 rounded-control bg-surface-alt p-3">
@@ -278,7 +261,33 @@ export default function AiUsageStatistics({
             })}
           </div>
         </>
-      )}
+    )
+  }
+
+  return (
+    <Card
+      className="flex h-full min-w-0 flex-col p-5"
+      aria-busy={isPeriodLoading}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-ink">
+            Thống kê sử dụng AI
+          </h2>
+
+          <p className="mt-1 text-xs text-ink-secondary">
+            Trong {periodLabels[period]} gần nhất
+          </p>
+        </div>
+
+        <Sparkles
+          size={22}
+          className="shrink-0 text-brand"
+          aria-hidden="true"
+        />
+      </div>
+
+      {content}
     </Card>
   )
 }

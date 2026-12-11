@@ -15,6 +15,9 @@ from common import Api, DATABASE, HERE, compose, run_sql, sql
 from dataset import build
 from export_demo_sql import export
 
+SEED_SQL = "seed_demo.sql"
+NOTIFICATIONS_PATH = "/api/v1/notifications"
+
 
 def recover_local_database_password():
     """Reuse only this test stack's postgres credential, privately, to support reruns."""
@@ -58,10 +61,10 @@ def run():
     namespace = "integration-" + uuid.uuid4().hex[:10]
     secret = "Demo!" + secrets.token_hex(16)
     encoded = bcrypt.hashpw(secret.encode(), bcrypt.gensalt(rounds=12)).decode()
-    sentinel = str(uuid.uuid4())
+    sentinel_user_id = str(uuid.uuid4())
     sentinel_name = "outside_" + uuid.uuid4().hex[:16]
     sql("INSERT INTO fintrack.users(id,username,email,password_hash,email_verified) VALUES(%s,%s,%s,%s,true)",
-        (sentinel, sentinel_name, sentinel_name + "@example.com", encoded))
+        (sentinel_user_id, sentinel_name, sentinel_name + "@example.com", encoded))
     checks = []
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
@@ -69,10 +72,10 @@ def run():
         main = data["accounts"]["main"]["id"]
         admin_id = str(uuid.uuid5(uuid.uuid5(uuid.NAMESPACE_URL, "dong-demo:" + namespace), "user:admin"))
         try:
-            run_sql("seed_demo.sql", encoded, folder, capture=True)
+            run_sql(SEED_SQL, encoded, folder, capture=True)
             original = sql("SELECT id,password_hash FROM fintrack.users WHERE id=%s", (main,))[0]
             different = bcrypt.hashpw(secret.encode(), bcrypt.gensalt(rounds=12)).decode()
-            run_sql("seed_demo.sql", different, folder, capture=True)
+            run_sql(SEED_SQL, different, folder, capture=True)
             assert sql("SELECT id,password_hash FROM fintrack.users WHERE id=%s", (main,))[0] == original
             run_sql("verify_demo.sql", sql_dir=folder, capture=True)
             checks += ["standalone SQL apply", "idempotent rerun preserves password", "exact ledger / chronological balances"]
@@ -111,7 +114,7 @@ def run():
                 admin.close()
             row = data["tables"]["transactions"][0]
             sql("UPDATE fintrack.transactions SET note='interactive change' WHERE id=%s", (row["id"],))
-            must_fail("seed_demo.sql", folder, encoded)
+            must_fail(SEED_SQL, folder, encoded)
             assert sql("SELECT note FROM fintrack.transactions WHERE id=%s", (row["id"],))[0][0] == "interactive change"
             sql("UPDATE fintrack.transactions SET note=%s WHERE id=%s", (row["note"], row["id"]))
             checks += ["interactive changes refused and preserved"]
@@ -119,7 +122,7 @@ def run():
             live = Api()
             try:
                 live.login(data["accounts"]["main"]["username"], secret)
-                assert live.request("GET", "/api/v1/notifications")["items"] == []
+                assert live.request("GET", NOTIFICATIONS_PATH)["items"] == []
                 checks += ["seed baselines without historical notification spam"]
                 current_month = sql("SELECT to_char(current_timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh','YYYY-MM')")[0][0]
                 if current_month == "2026-12":
@@ -130,8 +133,8 @@ def run():
                             "transactionType": "EXPENSE", "amountMinor": amount, "categoryId": category,
                             "walletId": wallet, "occurredAt": datetime.now(timezone.utc).isoformat(),
                             "note": "Integration budget threshold", "clientRequestId": str(uuid.uuid4())})
-                        wait_for(lambda: any(n["type"] == kind for n in live.request("GET", "/api/v1/notifications")["items"]))
-                    items = live.request("GET", "/api/v1/notifications")["items"]
+                        wait_for(lambda kind=kind: any(n["type"] == kind for n in live.request("GET", NOTIFICATIONS_PATH)["items"]))
+                    items = live.request("GET", NOTIFICATIONS_PATH)["items"]
                     assert sorted(n["type"] for n in items) == ["BUDGET_EXCEEDED", "BUDGET_WARNING"]
                     assert all(n["target"]["screen"] == "BUDGET_DETAIL" for n in items)
                     checks += ["live expense crossing creates one warning then one exceeded in Inbox"]
@@ -142,15 +145,15 @@ def run():
             os.environ["DEMO_CONFIRM_RESET"] = "RESET_OWNED_LOCAL_DEMO"
             run_sql("reset_demo_local.sql", sql_dir=folder, capture=True)
             assert sql("SELECT count(*) FROM fintrack.users WHERE id=%s", (main,))[0][0] == 0
-            assert sql("SELECT username FROM fintrack.users WHERE id=%s", (sentinel,))[0][0] == sentinel_name
-            run_sql("seed_demo.sql", encoded, folder, capture=True)
+            assert sql("SELECT username FROM fintrack.users WHERE id=%s", (sentinel_user_id,))[0][0] == sentinel_name
+            run_sql(SEED_SQL, encoded, folder, capture=True)
             run_sql("verify_demo.sql", sql_dir=folder, capture=True)
             checks += ["owned local reset/reseed", "unrelated sentinel preserved"]
         finally:
             os.environ["DEMO_CONFIRM_RESET"] = "RESET_OWNED_LOCAL_DEMO"
             run_sql("reset_demo_local.sql", sql_dir=folder, capture=True)
             sql("DELETE FROM fintrack.users WHERE id=%s AND role='ADMIN'", (admin_id,))
-            sql("DELETE FROM fintrack.users WHERE id=%s AND username=%s", (sentinel, sentinel_name))
+            sql("DELETE FROM fintrack.users WHERE id=%s AND username=%s", (sentinel_user_id, sentinel_name))
     print(json.dumps({"result": "PASS", "checks": checks,
                       "not_verified": ["real phone UI/FCM", "real OTP email", "AI provider interpretation", "staging execution"]}, indent=2))
 

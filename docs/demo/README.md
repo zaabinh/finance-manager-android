@@ -65,6 +65,8 @@ Bốn entry point trong `scripts/demo/sql`:
 
 Xuất lại: `python scripts/demo/export_demo_sql.py`. Namespace khác: `--namespace student-rehearsal-2`; thao tác này xuất một bộ ID/username khác vào thư mục SQL.
 
+`--output` chỉ chấp nhận `scripts/demo/sql`, các thư mục con của `.demo-state` hoặc thư mục tạm của hệ điều hành. Đường dẫn có `..`, symbolic link/junction hoặc artifact symlink bị từ chối. File được ghi qua temporary file rồi atomic replace để không ghi đè dữ liệu ngoài thư mục xuất qua hard-link. Các SQL này là artifact sinh tự động; sửa Python generator rồi xuất lại, không sửa trực tiếp SQL.
+
 Để xuất riêng bản đến một ngày sớm hơn: `python scripts/demo/export_demo_sql.py --as-of 2026-12-10 --output .demo-state/staging-2026-12-10`. Cách này bỏ giao dịch sau ngày chốt, giữ nguyên số tiền/ID lịch sử; không ghi đè SQL mặc định29/12. Staging đã được nạp bản10/12 theo [STAGING_STATUS.md](STAGING_STATUS.md).
 
 **Local được phép nạp giao dịch tương lai đến 29/12 theo quyết định demo.** Trước ngày đó, Dashboard/ví/ngân sách có thể tính các dòng tương lai, nhưng Report có snapshot cutoff hiện tại. Đây không phải cùng một snapshot thời gian. Staging script từ chối giao dịch tương lai; nạp bản cuối từ 29/12, sau 00:01 giờ Việt Nam. Không đổi clock server hoặc sửa logic app để làm số liệu trông khớp.
