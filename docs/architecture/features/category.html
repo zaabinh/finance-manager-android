@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Danh mục — Kiến trúc Đồng</title>
+<link rel="icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="features/category.html" data-root="../">
+<a class="skip" href="#main">Đến nội dung chính</a>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="../index.html"><img src="../assets/logo.png" alt="">đồng<span>Tài liệu kiến trúc</span></a><div class="actions"><button class="btn" id="print" type="button">In / Lưu PDF</button></div></div></header>
+<div class="shell"><nav class="sidebar" id="sidebar" aria-label="Các trang tài liệu"></nav>
+<main id="main">
+
+<header class="page-head">
+  <p class="crumb">Tính năng</p>
+  <h1>Danh mục</h1>
+  <p class="lead">Danh mục phân loại thu và chi, ví dụ Ăn uống hay Lương. Mỗi người dùng có bộ danh mục riêng, được sao chép từ bộ mặc định do quản trị viên quản lý ngay khi đăng ký. Danh mục phẳng, không có danh mục con.</p>
+  <dl class="stats"><div><dt>Màn hình Android</dt><dd>4</dd></div><div><dt>Endpoint</dt><dd>6</dd></div><div><dt>Biểu tượng</dt><dd>11</dd></div><div><dt>Bảng dữ liệu</dt><dd>3</dd></div></dl>
+</header>
+
+<section>
+  <div class="sec-head"><div><h2>Các tầng tham gia</h2><p>Bấm vào một khối để xem file source.</p></div>
+  <div class="legend"><span><i class="l-android"></i>Android</span><span><i class="l-admin"></i>Web Admin</span><span><i class="l-core"></i>Core API</span><span><i class="l-data"></i>Dữ liệu</span></div></div>
+  <figure class="fig" data-refs>
+    <div class="fig-bar"><h3>Kiến trúc tầng<span class="fig-kind">flowchart</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart TB
+  subgraph AND["Android"]
+    direction LR
+    CList["CategoryListActivity"]:::android
+    CForm["CategoryAdd / CategoryEdit<br/>CategoryFormActivity"]:::android
+    CSheet["CategorySheet<br/>chọn trong form giao dịch"]:::android
+    FVM["FinanceViewModel"]:::android
+    FRepo["FinanceRepository"]:::android
+    CApi["CategoryApiService"]:::android
+    CList --> FVM
+    CForm --> FVM
+    CSheet --> FVM
+    FVM --> FRepo --> CApi
+  end
+  Admin["Web Admin<br/>DefaultCategoryPage"]:::admin
+  subgraph CORE["Core API"]
+    direction LR
+    CCtl["CategoryController"]:::core
+    CSvc["CategoryService"]:::core
+    Seed["CategorySeedService"]:::core
+    ADC["AdminDefaultCategoryController"]:::core
+    CCtl --> CSvc --> Seed
+  end
+  subgraph DATA["PostgreSQL"]
+    direction LR
+    C[("categories")]:::data
+    DC[("default_categories")]:::data
+    UP[("user_preferences<br/>categories_initialized")]:::data
+  end
+  CApi -->|"HTTPS + JWT"| CCtl
+  Admin -->|"/api/v1/admin/default-categories"| ADC
+  ADC --> DC
+  CSvc --> C
+  Seed --> UP
+  Seed -->|"sao chép"| C
+  DC -.->|"đọc"| Seed
+</pre></div></div>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Khởi tạo danh mục cho người dùng mới</h2><p>Chạy được nhiều lần mà không tạo trùng: cờ categories_initialized được khóa và kiểm tra trước khi sao chép.</p></div></div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>CategorySeedService.initialize<span class="fig-kind">sequence</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+sequenceDiagram
+  participant Caller as AuthService.register / CategoryService.create
+  participant S as CategorySeedService
+  participant P as PostgreSQL
+  Caller->>S: initialize(userId)
+  S->>P: INSERT user_preferences ON CONFLICT DO NOTHING
+  S->>P: SELECT categories_initialized FOR UPDATE
+  alt Đã khởi tạo
+    S-->>Caller: Không làm gì
+  else Chưa khởi tạo
+    opt Người dùng chưa có danh mục nào
+      S->>P: Sao chép default_categories chưa lưu trữ vào categories
+    end
+    S->>P: categories_initialized = true
+    S-->>Caller: Xong
+  end
+</pre></div></div>
+    <figcaption>Bộ mặc định ban đầu gồm Ăn uống, Đi lại, Mua sắm, Hóa đơn, Khác (chi) và Lương, Thưởng, Thu nhập khác (thu). Quản trị viên sửa bộ mặc định trên Web Admin; thay đổi chỉ áp dụng cho người dùng mới.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Quy tắc và vòng đời</h2><p>Đổi loại thu/chi của một danh mục đang được dùng sẽ làm sai lịch sử, nên bị chặn.</p></div></div>
+  <div class="grid-2">
+    <figure class="fig">
+      <div class="fig-bar"><h3>Kiểm tra khi lưu<span class="fig-kind">flowchart</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart TD
+  In["POST / PUT danh mục"]:::android --> T{"categoryType<br/>EXPENSE hoặc INCOME?"}
+  T -->|"không"| E0["422"]:::bad
+  T -->|"có"| I{"iconKey thuộc 11 khóa,<br/>màu dạng mã hex 6 ký tự?"}
+  I -->|"không"| E0
+  I -->|"có"| U{"PUT và đổi loại khi đã<br/>có giao dịch / ngân sách?"}
+  U -->|"có"| E1["409 CATEGORY_TYPE_IN_USE"]:::bad
+  U -->|"không"| D{"Trùng tên cùng loại?"}
+  D -->|"có"| E2["409 CATEGORY_NAME_CONFLICT"]:::bad
+  D -->|"không"| OK["Lưu"]:::core
+</pre></div></div>
+      <figcaption>11 khóa biểu tượng phải giống hệt CategoryIcons.KEYS trên Android.</figcaption>
+    </figure>
+    <figure class="fig">
+      <div class="fig-bar"><h3>Trạng thái danh mục<span class="fig-kind">state</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+stateDiagram-v2
+  state "Đang dùng" as Active
+  state "Đã lưu trữ" as Archived
+  [*] --> Active: đăng ký hoặc POST
+  Active --> Archived: DELETE / PATCH status
+  Archived --> Active: PATCH status active=true
+  note right of Archived
+    Sửa trả CATEGORY_ARCHIVED.
+    Giao dịch cũ vẫn giữ danh mục.
+  end note
+</pre></div></div>
+      <figcaption>Khóa ngoại từ giao dịch và ngân sách là ON DELETE RESTRICT, nên danh mục không bao giờ bị xóa cứng.</figcaption>
+    </figure>
+  </div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>Bảng liên quan<span class="fig-kind">ER</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+erDiagram
+  DEFAULT_CATEGORIES ||..o{ CATEGORIES : "sao chép khi đăng ký"
+  USERS ||--o{ CATEGORIES : "sở hữu"
+  CATEGORIES ||--o{ TRANSACTIONS : "phân loại"
+  CATEGORIES ||--o{ BUDGETS : "giới hạn"
+  DEFAULT_CATEGORIES {
+    uuid id PK
+    text name
+    text category_type
+    text icon_key
+    char color_hex
+    int sort_order
+    timestamptz archived_at
+  }
+  CATEGORIES {
+    uuid id PK
+    uuid user_id FK
+    varchar name
+    text category_type "EXPENSE INCOME"
+    varchar icon_key
+    char color_hex
+    timestamptz archived_at
+  }
+</pre></div></div>
+    <figcaption>Index duy nhất ux_categories_user_type_name_active trên (user_id, category_type, lower(name)) cho danh mục đang dùng.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Màn hình</h2></div></div>
+  <div class="shots">
+    <figure class="shot" data-src="assets/screens/category-list.png"><div class="frame"></div><figcaption>Danh sách danh mục</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/category-form.png"><div class="frame"></div><figcaption>Thêm / sửa danh mục</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/category-sheet.png"><div class="frame"></div><figcaption>Chọn danh mục khi ghi</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <details class="tech"><summary>Chi tiết kỹ thuật</summary>
+    <table>
+      <thead><tr><th>Endpoint</th><th>Việc làm</th></tr></thead>
+      <tbody>
+        <tr><td><span class="verb GET">GET</span> <code>/api/v1/categories?status=&amp;categoryType=</code></td><td>Danh sách theo trạng thái và loại</td></tr>
+        <tr><td><span class="verb GET">GET</span> <code>/api/v1/categories/{id}</code></td><td>Chi tiết</td></tr>
+        <tr><td><span class="verb POST">POST</span> <code>/api/v1/categories</code></td><td>Tạo (gọi khởi tạo trước nếu cần)</td></tr>
+        <tr><td><span class="verb PUT">PUT</span> <code>/api/v1/categories/{id}</code></td><td>Sửa tên, biểu tượng, màu, loại</td></tr>
+        <tr><td><span class="verb PATCH">PATCH</span> <code>/api/v1/categories/{id}/status</code></td><td>Lưu trữ / khôi phục</td></tr>
+        <tr><td><span class="verb DELETE">DELETE</span> <code>/api/v1/categories/{id}</code></td><td>Lưu trữ</td></tr>
+      </tbody>
+    </table>
+    <p class="hint">Biểu tượng: coffee, car, ticket, shopping_bag, receipt, heart, briefcase, gift, school, more_horiz, image_placeholder.</p>
+  </details>
+</section>
+
+<nav class="pager" id="pager" aria-label="Trang trước và sau"></nav>
+<footer class="footer">Đồng Finance, NT118. Đối chiếu source tại commit efae930, ngày 11/12/2026.</footer>
+</main></div>
+<script src="../assets/vendor/mermaid.min.js"></script>
+<script>
+window.REFS = {
+  CList: ["A:category/ui/CategoryListActivity"],
+  CForm: [["A:category/ui/CategoryAddActivity", "A:category/ui/CategoryEditActivity", "A:category/ui/CategoryFormActivity", "A:category/model/CategoryIcons"]],
+  CSheet: ["A:category/ui/CategorySheet"],
+  FVM: ["A:finance/ui/FinanceViewModel"],
+  FRepo: ["A:finance/data/FinanceRepository"],
+  CApi: ["A:category/remote/CategoryApiService"],
+  Admin: ["W:pages/categories/DefaultCategoryPage.tsx"],
+  CCtl: ["B:controller/CategoryController"],
+  CSvc: ["B:service/category/CategoryService", "ICON_KEYS và kiểm tra CATEGORY_TYPE_IN_USE."],
+  Seed: ["B:service/category/CategorySeedService"],
+  ADC: [["B:controller/admin/AdminDefaultCategoryController", "B:service/admin/AdminDefaultCategoryService"]],
+  C: [["M:V2__create_core_tables", "M:V8__category_seed"]],
+  DC: ["M:V13__default_categories"],
+  UP: ["M:V8__category_seed"]
+};
+</script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

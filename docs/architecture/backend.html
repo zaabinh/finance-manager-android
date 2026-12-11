@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Core API — Kiến trúc Đồng</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="backend.html" data-root="">
+<a class="skip" href="#main">Đến nội dung chính</a>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="index.html"><img src="assets/logo.png" alt="">đồng<span>Tài liệu kiến trúc</span></a><div class="actions"><button class="btn" id="print" type="button">In / Lưu PDF</button></div></div></header>
+<div class="shell"><nav class="sidebar" id="sidebar" aria-label="Các trang tài liệu"></nav>
+<main id="main">
+
+<header class="page-head">
+  <p class="crumb">Hệ thống</p>
+  <h1>Core API</h1>
+  <p class="lead">Một ứng dụng Spring Boot chia theo nghiệp vụ: controller nhận HTTP, service giữ quy tắc và ranh giới transaction, repository viết SQL bằng JdbcTemplate. Các tác vụ nền như gửi thông báo chạy ngay trong ứng dụng này, đọc việc từ bảng outbox.</p>
+  <dl class="stats"><div><dt>Controller</dt><dd>17</dd></div><div><dt>Endpoint</dt><dd>71</dd></div><div><dt>Tác vụ định kỳ</dt><dd>4</dd></div><div><dt>Stack</dt><dd>Java 21, Spring Boot</dd></div></dl>
+</header>
+
+<section>
+  <div class="sec-head"><div><h2>Đường đi của một request</h2><p>Bấm vào một khối để xem file source.</p></div>
+  <div class="legend"><span><i class="l-android"></i>Client</span><span><i class="l-core"></i>Core API</span><span><i class="l-data"></i>Dữ liệu</span></div></div>
+  <figure class="fig" data-refs>
+    <div class="fig-bar"><h3>Từ HTTP tới PostgreSQL<span class="fig-kind">flowchart</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart LR
+  C["Android / Web Admin"]:::android --> J["JwtAuthenticationFilter<br/>xác minh RS256, đọc lại user"]:::core
+  J --> Sc["SecurityConfig<br/>/api/v1/admin/** cần ADMIN,<br/>còn lại cần đăng nhập"]:::core
+  Sc --> Ct["Controller + DTO<br/>HTTP, status code"]:::core
+  Ct --> Sv["Service<br/>quyền sở hữu, số tiền, khóa,<br/>@Transactional"]:::core
+  Sv --> Rp["Repository<br/>JdbcTemplate, SQL tường minh"]:::core
+  Rp --> Db[("PostgreSQL<br/>ràng buộc, trigger, view")]:::data
+  Sv -.->|"lỗi nghiệp vụ"| Ex["AppException + ErrorCode"]:::core
+  Ex -.-> Gh["GlobalExceptionHandler<br/>JSON lỗi thống nhất"]:::core
+  Gh -.-> C
+</pre></div></div>
+    <figcaption>Mỗi service nhận userId từ JWT (AuthenticatedUser), không từ body request, nên không đọc được dữ liệu của người khác. Flyway quản lý schema; Hibernate chỉ validate.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Các mô-đun nghiệp vụ</h2><p>Controller nhóm theo tính năng; service finance dùng chung cho các phần đụng tới tiền.</p></div></div>
+  <figure class="fig" data-links>
+    <div class="fig-bar"><h3>Controller → service<span class="fig-kind">flowchart</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart LR
+  subgraph ID["Danh tính"]
+    direction TB
+    AuthC["AuthController"]:::core --> AuthS["AuthService, TokenService,<br/>RefreshTokenRotatingService"]:::core
+    UserC["UserController"]:::core --> UserS["UserService"]:::core
+  end
+  subgraph FIN["Sổ tài chính"]
+    direction TB
+    WalC["WalletController"]:::core --> WalS["WalletService"]:::core
+    CatC["CategoryController"]:::core --> CatS["CategoryService"]:::core
+    TxC["TransactionController"]:::core --> TxS["TransactionService"]:::core
+    BudC["BudgetController<br/>MonthlyBudgetController"]:::core --> BudS["BudgetService<br/>MonthlyBudgetService"]:::core
+    Sup["FinanceSupport<br/>khóa, kiểm tiền"]:::data
+    WalS & TxS & BudS --> Sup
+  end
+  subgraph RD["Đọc tổng hợp"]
+    direction TB
+    DashC["DashboardController"]:::core --> DashS["DashboardService"]:::core
+    AnaC["AnalyticsController"]:::core --> AnaS["AnalyticsService"]:::core
+  end
+  subgraph NT["Thông báo"]
+    direction TB
+    NotiC["Notification, Device,<br/>SettingsV2 controllers"]:::core --> NotiS["NotificationService,<br/>workers"]:::core
+  end
+  subgraph AIM["AI Gateway"]
+    direction TB
+    AiC["AiController"]:::core --> AiS["AiGatewayService"]:::ai
+  end
+  subgraph ADM["Quản trị"]
+    direction TB
+    AdmC["4 Admin controllers"]:::admin --> AdmS["Admin services"]:::admin
+  end
+</pre></div></div>
+    <figcaption>Bấm vào controller để mở trang tính năng tương ứng.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Tác vụ nền</h2><p>Không có message broker: việc cần làm được ghi vào bảng trong cùng transaction với nghiệp vụ, rồi worker định kỳ nhận việc bằng FOR UPDATE SKIP LOCKED.</p></div></div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>Lịch chạy<span class="fig-kind">flowchart</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart LR
+  S1["NotificationSchedulingConfig"]:::core --> P1["produce, mỗi 60 giây<br/>sự kiện tài chính → hộp thư"]:::rule
+  S1 --> P2["reconcile, mỗi 15 phút<br/>đối soát nhắc hằng ngày"]:::rule
+  S1 --> P3["deliver, mỗi 10 giây<br/>email outbox → Resend"]:::rule
+  S2["NotificationPushSchedulingConfig<br/>luồng riêng"]:::core --> P4["push, mỗi 5 giây<br/>push outbox → FCM"]:::rule
+</pre></div></div>
+    <figcaption>Mỗi nhóm bật bằng cờ cấu hình (producers-enabled, email-enabled, push-enabled), mặc định tắt để môi trường dev không gửi thật.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <details class="tech"><summary>Chi tiết kỹ thuật</summary>
+    <table>
+      <thead><tr><th>Package</th><th>Nội dung</th></tr></thead>
+      <tbody>
+        <tr><td><code>config</code></td><td>SecurityConfig, AuthenticationConfig, AiProperties, lịch tác vụ, OpenAPI</td></tr>
+        <tr><td><code>security</code></td><td>JwtAuthenticationFilter, AuthenticatedUser, SecurityErrorWriter</td></tr>
+        <tr><td><code>controller</code>, <code>controller/admin</code></td><td>17 controller REST</td></tr>
+        <tr><td><code>service/*</code></td><td>admin, ai, analytics, auth, budget, category, dashboard, finance, notification, transaction, user, wallet</td></tr>
+        <tr><td><code>repository</code></td><td>JdbcTemplate, mỗi bảng chính một repository</td></tr>
+        <tr><td><code>exception</code></td><td>AppException, ErrorCode, GlobalExceptionHandler, các exception đặc thù</td></tr>
+        <tr><td><code>resources/db/migration</code></td><td>Flyway V1 tới V18</td></tr>
+      </tbody>
+    </table>
+  </details>
+</section>
+
+<nav class="pager" id="pager" aria-label="Trang trước và sau"></nav>
+<footer class="footer">Đồng Finance, NT118. Đối chiếu source tại commit efae930, ngày 11/12/2026.</footer>
+</main></div>
+<script src="assets/vendor/mermaid.min.js"></script>
+<script>
+window.REFS = {
+  J: ["B:security/JwtAuthenticationFilter"],
+  Sc: ["B:config/SecurityConfig"],
+  Ct: ["B:controller/TransactionController", "Ví dụ: một controller điển hình."],
+  Sv: ["B:service/transaction/TransactionService"],
+  Rp: ["B:repository/TransactionRepository"],
+  Db: ["backend/src/main/resources/db/migration/"],
+  Ex: [["B:exception/AppException", "B:exception/ErrorCode"]],
+  Gh: ["B:exception/GlobalExceptionHandler"]
+};
+window.LINKS = {
+  AuthC: "features/auth.html", UserC: "features/setup.html", WalC: "features/wallet.html", CatC: "features/category.html",
+  TxC: "features/transaction.html", BudC: "features/budget.html", DashC: "features/home.html", AnaC: "features/analytics.html",
+  NotiC: "features/notification.html", AiC: "features/ai.html", AdmC: "features/admin.html"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

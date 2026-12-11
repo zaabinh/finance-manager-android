@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Android &amp; Web Admin — Kiến trúc Đồng</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="clients.html" data-root="">
+<a class="skip" href="#main">Đến nội dung chính</a>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="index.html"><img src="assets/logo.png" alt="">đồng<span>Tài liệu kiến trúc</span></a><div class="actions"><button class="btn" id="print" type="button">In / Lưu PDF</button></div></div></header>
+<div class="shell"><nav class="sidebar" id="sidebar" aria-label="Các trang tài liệu"></nav>
+<main id="main">
+
+<header class="page-head">
+  <p class="crumb">Hệ thống</p>
+  <h1>Android &amp; Web Admin</h1>
+  <p class="lead">Hai ứng dụng, hai đối tượng. Android dành cho người dùng ghi chép hằng ngày; Web Admin dành cho người vận hành. Cả hai không chứa quy tắc tài chính: chúng hiển thị, thu thập và gửi yêu cầu tới Core API.</p>
+  <dl class="stats"><div><dt>Package Android</dt><dd>19</dd></div><div><dt>Biến thể build</dt><dd>4</dd></div><div><dt>Route Web Admin</dt><dd>9</dd></div></dl>
+</header>
+
+<section>
+  <div class="sec-head"><div><h2>Android: từ màn hình tới mạng</h2><p>Mỗi tính năng lặp lại cùng một khuôn. Bấm vào một khối để xem ví dụ thật ở tính năng Trang chủ.</p></div>
+  <div class="legend"><span><i class="l-android"></i>Android</span><span><i class="l-core"></i>Core API</span></div></div>
+  <figure class="fig" data-refs>
+    <div class="fig-bar"><h3>Khuôn MVVM của một tính năng<span class="fig-kind">flowchart</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart LR
+  V["Activity / Fragment<br/>XML Views, render và nhận thao tác"]:::android
+  VM["ViewModel + LiveData<br/>loading, success, error"]:::android
+  R["Repository<br/>gọi API, trả Resource"]:::android
+  S["Retrofit ApiService"]:::android
+  subgraph NET["core/network + core/session"]
+    direction TB
+    I["SessionAuthInterceptor"]:::android
+    T["TokenAuthenticator"]:::android
+    St["SessionStore"]:::android
+  end
+  V -->|"sự kiện"| VM -->|"lệnh"| R --> S --> I
+  VM -.->|"LiveData"| V
+  I -->|"HTTPS"| API["Core API"]:::core
+  T -.->|"401 thì làm mới"| API
+  St -.-> I
+</pre></div></div>
+    <figcaption>Phụ thuộc được dựng tay trong AppContainer và tạo ViewModel qua AppViewModelFactory, không dùng thư viện DI. Phép tính tài chính không nằm trong Activity.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Android: điều hướng</h2><p>MainActivity giữ bốn tab bằng Fragment; nút + mở bốn cách nhập giao dịch.</p></div></div>
+  <figure class="fig" data-refs>
+    <div class="fig-bar"><h3>Bản đồ màn hình<span class="fig-kind">flowchart</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart LR
+  Sp["SplashActivity"]:::android -->|"chưa đăng nhập"| Lg["Đăng nhập / Đăng ký"]:::android
+  Sp -->|"chưa thiết lập"| Su["Thiết lập lần đầu"]:::android
+  Lg --> Su
+  Sp -->|"sẵn sàng"| Main
+  Su --> Main
+  subgraph Main["MainActivity"]
+    direction TB
+    H["Trang chủ<br/>HomeDashboardFragment"]:::android
+    L["Lịch sử<br/>TransactionListFragment"]:::android
+    B["Ngân sách<br/>BudgetListFragment"]:::android
+    S["Cài đặt<br/>SettingFragment"]:::android
+  end
+  Main --> Fab{"Nút +"}
+  Fab --> M1["Nhập tay<br/>TransactionFormActivity"]:::android
+  Fab --> M2["Quét hóa đơn<br/>OcrCameraActivity"]:::android
+  Fab --> M3["Giọng nói<br/>VoiceTransactionActivity"]:::android
+  Fab --> M4["Chat<br/>ChatbotActivity"]:::android
+  H --> Rp["Báo cáo / Story"]:::android
+  H --> Nt["Hộp thư thông báo"]:::android
+  S --> Wl["Ví"]:::android
+  S --> Ct["Danh mục"]:::android
+</pre></div></div>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Android: các package</h2><p>Package tính năng phụ thuộc vào core và finance, không phụ thuộc lẫn nhau trừ khi mở màn hình của nhau.</p></div></div>
+  <div class="grid-2">
+    <figure class="fig">
+      <div class="fig-bar"><h3>Phụ thuộc package<span class="fig-kind">flowchart</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart TB
+  subgraph F["Package tính năng"]
+    direction LR
+    a1["auth, setup, user, settings"]:::android
+    a2["wallet, category,<br/>transaction, budget"]:::android
+    a3["home, analytics,<br/>notification"]:::android
+    a4["ai, voice, ocr, chatbot"]:::android
+  end
+  Fin["finance<br/>FinanceViewModel, FinanceRepository,<br/>domain FinanceBook"]:::core
+  Core["core<br/>di, network, session, ui, error"]:::data
+  a2 --> Fin
+  a1 --> Core
+  a2 --> Core
+  a3 --> Core
+  a4 --> Core
+  Fin --> Core
+</pre></div></div>
+      <figcaption>Ví, danh mục, giao dịch, ngân sách dùng chung FinanceViewModel và FinanceRepository.</figcaption>
+    </figure>
+    <figure class="fig">
+      <div class="fig-bar"><h3>Biến thể build<span class="fig-kind">flowchart</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart LR
+  G["Gradle flavors"]:::android --> Mk["mock<br/>MockFinanceStore, không cần server"]:::rule
+  G --> Dv["dev<br/>backend chạy máy local"]:::rule
+  G --> Sg["staging<br/>api-staging trên VPS"]:::rule
+  G --> Pr["prod<br/>bản release"]:::rule
+</pre></div></div>
+      <figcaption>CI build và test cả bốn biến thể; lint chạy trên bản mock.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Web Admin: từ trang tới API</h2><p>Trang không gọi Axios trực tiếp; mọi dữ liệu đi qua hook TanStack Query để có cache và làm mới sau khi ghi.</p></div>
+  <div class="legend"><span><i class="l-admin"></i>Web Admin</span><span><i class="l-core"></i>Core API</span><span><i class="l-ext"></i>Hạ tầng</span></div></div>
+  <figure class="fig" data-refs>
+    <div class="fig-bar"><h3>Các tầng Web Admin<span class="fig-kind">flowchart</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart LR
+  R["routes<br/>AppRoutes, ProtectedRoute"]:::admin --> P["pages + components<br/>bảng, biểu đồ Recharts, modal"]:::admin
+  P --> Hk["hooks<br/>useQuery, useMutation,<br/>invalidateQueries"]:::admin
+  Hk --> Ap["api/*Api.ts"]:::admin
+  Ap --> Ax["axiosClient<br/>Bearer, làm mới token"]:::admin
+  Ax --> Ng["Nginx trong container<br/>phục vụ SPA, proxy /api"]:::ext
+  Ng --> C["Core API /api/v1/admin"]:::core
+  Au["AuthProvider<br/>tokenStore"]:::admin -.-> Ax
+  Au -.-> R
+</pre></div></div>
+    <figcaption>ProtectedRoute chỉ cải thiện điều hướng; quyền ADMIN thật được kiểm tra ở Core qua SecurityConfig. Chi tiết ở trang tính năng Web Admin.</figcaption>
+  </figure>
+</section>
+
+<nav class="pager" id="pager" aria-label="Trang trước và sau"></nav>
+<footer class="footer">Đồng Finance, NT118. Đối chiếu source tại commit efae930, ngày 11/12/2026.</footer>
+</main></div>
+<script src="assets/vendor/mermaid.min.js"></script>
+<script>
+window.REFS = {
+  V: ["A:home/ui/HomeDashboardFragment"],
+  VM: ["A:home/viewmodel/DashboardViewModel"],
+  R: [["A:home/repository/DashboardRepository", "A:core/network/Resource"]],
+  S: ["A:home/remote/DashboardApiService"],
+  I: ["A:core/network/SessionAuthInterceptor"],
+  T: ["A:core/network/TokenAuthenticator"],
+  St: [["A:core/session/SessionStore", "A:core/di/AppContainer"]],
+  Sp: ["A:auth/ui/SplashActivity"],
+  H: ["A:home/ui/HomeDashboardFragment"],
+  L: ["A:transaction/ui/TransactionListFragment"],
+  B: ["A:budget/ui/BudgetListFragment"],
+  Fab: ["A:component/FabSpeedDialHelper"],
+  M1: ["A:transaction/ui/TransactionFormActivity"],
+  M2: ["A:ocr/ui/OcrCameraActivity"],
+  M3: ["A:voice/ui/VoiceTransactionActivity"],
+  M4: ["A:chatbot/ui/ChatbotActivity"],
+  Rp: ["A:analytics/ui/FinancialReportActivity"],
+  Nt: ["A:notification/ui/NotificationActivity"],
+  Wl: ["A:wallet/ui/WalletListActivity"],
+  Ct: ["A:category/ui/CategoryListActivity"],
+  Ax: ["W:api/axiosClient.ts"],
+  Au: [["W:auth/AuthProvider.tsx", "W:auth/tokenStore.ts"]]
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

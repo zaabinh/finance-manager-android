@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Báo cáo &amp; Story — Kiến trúc Đồng</title>
+<link rel="icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="features/analytics.html" data-root="../">
+<a class="skip" href="#main">Đến nội dung chính</a>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="../index.html"><img src="../assets/logo.png" alt="">đồng<span>Tài liệu kiến trúc</span></a><div class="actions"><button class="btn" id="print" type="button">In / Lưu PDF</button></div></div></header>
+<div class="shell"><nav class="sidebar" id="sidebar" aria-label="Các trang tài liệu"></nav>
+<main id="main">
+
+<header class="page-head">
+  <p class="crumb">Tính năng</p>
+  <h1>Báo cáo &amp; Story</h1>
+  <p class="lead">Báo cáo tháng so sánh với tháng trước, chia chi tiêu theo danh mục và theo tuần, rồi đối chiếu với ngân sách. Story kể lại cùng dữ liệu đó thành các trang ngắn. Cả hai dùng một endpoint; biểu đồ được vẽ bằng View tự viết trên Android.</p>
+  <dl class="stats"><div><dt>Màn hình Android</dt><dd>2</dd></div><div><dt>Endpoint</dt><dd>1</dd></div><div><dt>Biểu đồ tự vẽ</dt><dd>4</dd></div><div><dt>Tham số</dt><dd>month</dd></div></dl>
+</header>
+
+<section>
+  <div class="sec-head"><div><h2>Các tầng tham gia</h2><p>Bấm vào một khối để xem file source.</p></div>
+  <div class="legend"><span><i class="l-android"></i>Android</span><span><i class="l-core"></i>Core API</span><span><i class="l-data"></i>Dữ liệu</span></div></div>
+  <figure class="fig" data-refs>
+    <div class="fig-bar"><h3>Kiến trúc tầng<span class="fig-kind">flowchart</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart TB
+  subgraph AND["Android"]
+    direction LR
+    Rep["FinancialReportActivity"]:::android
+    Sto["FinancialStoryActivity"]:::android
+    AVM["AnalyticsViewModel"]:::android
+    ARepo["AnalyticsRepository"]:::android
+    AApi["AnalyticsApiService"]:::android
+    Views["DonutChartView, WeeklyBarChartView<br/>StoryBudgetRingView, StoryWeekTimelineView"]:::android
+    Rep --> AVM
+    Sto --> AVM
+    AVM --> ARepo --> AApi
+    Rep -.-> Views
+    Sto -.-> Views
+  end
+  subgraph CORE["Core API"]
+    direction LR
+    ACtl["AnalyticsController<br/>chỉ nhận month"]:::core
+    ASvc["AnalyticsService<br/>readOnly, REPEATABLE READ"]:::core
+    AR["AnalyticsRepository"]:::core
+    DR["DashboardRepository<br/>dùng lại flow"]:::core
+    BR["BudgetRepository"]:::core
+    CR["CategoryRepository"]:::core
+    ACtl --> ASvc
+    ASvc --> AR
+    ASvc --> DR
+    ASvc --> BR
+    ASvc --> CR
+  end
+  DB[("transactions, budgets,<br/>categories")]:::data
+  AApi -->|"GET /api/v1/analytics?month="| ACtl
+  AR --> DB
+  DR --> DB
+  BR --> DB
+  CR --> DB
+</pre></div></div>
+    <figcaption>Controller từ chối mọi tham số khác ngoài month, và month chỉ được xuất hiện một lần.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Cách tính báo cáo</h2><p>Tháng hiện tại được cắt tại thời điểm đọc, và tháng trước cũng được cắt tại cùng ngày giờ đó để so sánh công bằng.</p></div></div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>AnalyticsService.get<span class="fig-kind">flowchart</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart TD
+  In["month YYYY-MM, mặc định tháng hiện tại"]:::android --> P["Hồ sơ: múi giờ, snapshotAt"]:::core
+  P --> C{"Tháng nào?"}
+  C -->|"hiện tại"| E1["end = snapshotAt"]:::rule
+  C -->|"đã qua"| E2["end = cuối tháng"]:::rule
+  C -->|"tương lai"| E3["end = start, dữ liệu rỗng"]:::rule
+  E1 & E2 & E3 --> F["monthlyFlow: thu, chi, chênh lệch"]:::core
+  F --> K["comparison: tháng trước cắt cùng thời điểm<br/>% thay đổi null nếu tháng trước bằng 0"]:::core
+  F --> G["categories: chi theo danh mục và tỷ lệ"]:::core
+  F --> W["weeks: khối 7 ngày 1–7, 8–14, ...<br/>peakWeekNumber = tuần chi nhiều nhất"]:::core
+  F --> B["budgets: hạn mức, đã chi, trạng thái<br/>sắp theo usagePercent giảm dần"]:::core
+  K & G & W & B --> R["AnalyticsResponse"]:::data
+</pre></div></div>
+    <figcaption>Tuần ở đây là khối 7 ngày tính từ ngày 1, không phải tuần lịch. Trạng thái ngân sách dùng cùng hàm BudgetResponse.status với màn Ngân sách.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Một lần tải</h2></div></div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>Mở báo cáo<span class="fig-kind">sequence</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+sequenceDiagram
+  actor U as Người dùng
+  participant R as FinancialReportActivity
+  participant V as AnalyticsViewModel
+  participant S as AnalyticsService
+  U->>R: Mở báo cáo, chọn tháng
+  R->>V: load(month), giữ month khi xoay màn hình
+  V->>S: GET /analytics?month=
+  S-->>V: AnalyticsResponse
+  V-->>R: LiveData
+  R->>R: DonutChartView theo danh mục, WeeklyBarChartView theo tuần
+  U->>R: Xem Story
+  R->>U: FinancialStoryActivity dùng cùng dữ liệu
+</pre></div></div>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Màn hình</h2></div></div>
+  <div class="shots">
+    <figure class="shot" data-src="assets/screens/analytics-report.png"><div class="frame"></div><figcaption>Báo cáo tháng</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/analytics-story.png"><div class="frame"></div><figcaption>Story</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <details class="tech"><summary>Chi tiết kỹ thuật</summary>
+    <table>
+      <thead><tr><th>Khối</th><th>Trường</th></tr></thead>
+      <tbody>
+        <tr><td><code>monthlyFlow</code></td><td>incomeMinor, expenseMinor, netDifferenceMinor</td></tr>
+        <tr><td><code>comparison</code></td><td>previousMonth, previousFlow, incomeChangePercent, expenseChangePercent</td></tr>
+        <tr><td><code>categories[]</code></td><td>categoryId, name, iconKey, colorHex, amountMinor, sharePercent</td></tr>
+        <tr><td><code>weeks[]</code></td><td>weekNumber, fromDate, toDate, amountMinor, sharePercent; peakWeekNumber</td></tr>
+        <tr><td><code>budgets[]</code></td><td>limitMinor, spentMinor, remainingMinor, usagePercent, warningThresholdPercent, status</td></tr>
+      </tbody>
+    </table>
+  </details>
+</section>
+
+<nav class="pager" id="pager" aria-label="Trang trước và sau"></nav>
+<footer class="footer">Đồng Finance, NT118. Đối chiếu source tại commit efae930, ngày 11/12/2026.</footer>
+</main></div>
+<script src="../assets/vendor/mermaid.min.js"></script>
+<script>
+window.REFS = {
+  Rep: ["A:analytics/ui/FinancialReportActivity"],
+  Sto: [["A:analytics/ui/FinancialStoryActivity", "A:analytics/util/FinancialStoryContent"]],
+  AVM: ["A:analytics/viewmodel/AnalyticsViewModel"],
+  ARepo: ["A:analytics/repository/AnalyticsRepository"],
+  AApi: [["A:analytics/remote/AnalyticsApiService", "A:analytics/remote/AnalyticsResponse"]],
+  Views: [["A:analytics/widget/DonutChartView", "A:analytics/widget/WeeklyBarChartView", "A:analytics/widget/StoryBudgetRingView", "A:analytics/widget/StoryWeekTimelineView"]],
+  ACtl: ["B:controller/AnalyticsController"],
+  ASvc: ["B:service/analytics/AnalyticsService"],
+  AR: ["B:repository/AnalyticsRepository"],
+  DR: ["B:repository/DashboardRepository"],
+  BR: ["B:repository/BudgetRepository"],
+  CR: ["B:repository/CategoryRepository"]
+};
+</script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

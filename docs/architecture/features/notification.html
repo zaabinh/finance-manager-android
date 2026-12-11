@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thông báo — Kiến trúc Đồng</title>
+<link rel="icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="features/notification.html" data-root="../">
+<a class="skip" href="#main">Đến nội dung chính</a>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="../index.html"><img src="../assets/logo.png" alt="">đồng<span>Tài liệu kiến trúc</span></a><div class="actions"><button class="btn" id="print" type="button">In / Lưu PDF</button></div></div></header>
+<div class="shell"><nav class="sidebar" id="sidebar" aria-label="Các trang tài liệu"></nav>
+<main id="main">
+
+<header class="page-head">
+  <p class="crumb">Tính năng</p>
+  <h1>Thông báo</h1>
+  <p class="lead">Khi chi tiêu chạm ngưỡng ngân sách, tới giờ nhắc ghi chép, hoặc quản trị viên gửi tin hệ thống, Đồng tạo một thông báo trong hộp thư rồi gửi qua push hoặc email. Việc gửi đi qua hàng đợi trong database, có thử lại; push chỉ mang mã định danh, không mang số tiền.</p>
+  <dl class="stats"><div><dt>Màn hình Android</dt><dd>2</dd></div><div><dt>Endpoint</dt><dd>10</dd></div><div><dt>Loại thông báo</dt><dd>4</dd></div><div><dt>Kênh gửi</dt><dd>Inbox, FCM, email</dd></div></dl>
+</header>
+
+<section>
+  <div class="sec-head"><div><h2>Các tầng tham gia</h2><p>Ba worker chạy định kỳ trong Core API. Bấm vào một khối để xem file source.</p></div>
+  <div class="legend"><span><i class="l-android"></i>Android</span><span><i class="l-core"></i>Core API</span><span><i class="l-data"></i>Dữ liệu</span><span><i class="l-ext"></i>Bên ngoài</span></div></div>
+  <figure class="fig" data-refs>
+    <div class="fig-bar"><h3>Kiến trúc tầng<span class="fig-kind">flowchart</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart TB
+  TX["Ghi giao dịch / ngân sách / cài đặt"]:::core -->|"trigger DB"| FE[("notification_finance_events")]:::data
+  FE --> Prod["FinanceNotificationProducer<br/>mỗi 60 giây"]:::core
+  Prod --> N[("notifications<br/>hộp thư")]:::data
+  N -->|"trigger DB, mỗi thiết bị"| PO[("notification_push_outbox")]:::data
+  PO --> PW["NotificationPushWorker<br/>mỗi 5 giây"]:::core
+  PW -->|"FCM HTTP v1"| FCM["Firebase Cloud Messaging"]:::ext
+  FCM --> MS["FintrackMessagingService"]:::android
+  MS --> PR["PushReceiver"]:::android
+  PR --> Tray["NotificationTraySync<br/>SystemNotificationHelper"]:::android
+  Prod --> EO[("notification_outbox<br/>email")]:::data
+  EO --> EW["NotificationOutboxWorker<br/>mỗi 10 giây"]:::core
+  EW -->|"Resend"| Mail["Email"]:::ext
+  Inbox["NotificationActivity<br/>NotificationViewModel"]:::android -->|"đọc có xác thực"| API["NotificationController<br/>DeviceController · SettingsV2"]:::core
+  Reg["PushRegistration<br/>PushBindingStore"]:::android -->|"PUT /devices/{id}"| API
+  API --> N
+  API --> DEV[("notification_devices")]:::data
+</pre></div></div>
+    <figcaption>Producer, email và push bật bằng cờ cấu hình riêng (mặc định tắt). Push worker chạy trên scheduler một luồng riêng.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Cảnh báo ngân sách, từ giao dịch tới khay thông báo</h2><p>Mỗi bước nối nhau qua một bảng, nên lỗi ở bước sau không làm mất bước trước.</p></div></div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>BUDGET_WARNING qua push<span class="fig-kind">sequence</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+sequenceDiagram
+  participant T as TransactionService
+  participant P as PostgreSQL
+  participant Pr as Producer
+  participant W as PushWorker
+  participant F as FCM
+  participant A as Android
+  T->>P: INSERT giao dịch chi
+  P->>P: Trigger ghi notification_finance_events
+  Pr->>P: processEvents (60 giây/lần), advisory lock
+  Pr->>Pr: Tính status ngân sách, so với mức đã báo trong chu kỳ
+  alt Mức tăng và cài đặt cho phép
+    Pr->>P: INSERT notifications (event_key duy nhất)
+    P->>P: Trigger thêm notification_push_outbox cho mỗi thiết bị
+  end
+  W->>P: Nhận việc FOR UPDATE SKIP LOCKED, lease 90 giây
+  W->>P: Kiểm tra lại: thiết bị, phiên, cài đặt, chưa đọc
+  W->>F: Data message: notificationId, type, accountBindingId, expiresAt
+  F->>A: FintrackMessagingService.onMessageReceived
+  A->>A: PushReceiver kiểm binding, hạn, loại
+  A->>A: Hiện thông báo với nội dung chung
+  A->>P: Mở hộp thư, GET /notifications để xem chi tiết
+</pre></div></div>
+    <figcaption>event_key có dạng budget/{budgetId}/{context}/{cycle}/{severity}, nên mỗi mức WARNING hay EXCEEDED chỉ báo một lần trong một chu kỳ. Chi tiêu giảm về an toàn thì mở chu kỳ mới.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Hàng đợi gửi</h2><p>Email và push dùng chung bộ trạng thái, khác nhau ở cách thử lại.</p></div></div>
+  <div class="grid-2">
+    <figure class="fig">
+      <div class="fig-bar"><h3>Một dòng outbox<span class="fig-kind">state</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+stateDiagram-v2
+  [*] --> PENDING
+  PENDING --> IN_FLIGHT: worker nhận, lease 90 giây
+  IN_FLIGHT --> SENT: provider chấp nhận
+  IN_FLIGHT --> RETRY: lỗi tạm thời
+  RETRY --> IN_FLIGHT: tới next_attempt_at
+  IN_FLIGHT --> CANCELLED: hết hạn, không còn hợp lệ
+  IN_FLIGHT --> DEAD: lỗi vĩnh viễn hoặc quá 5 lần
+  IN_FLIGHT --> IN_FLIGHT: lease hết hạn, worker khác nhận lại
+  SENT --> [*]
+  CANCELLED --> [*]
+  DEAD --> [*]
+</pre></div></div>
+      <figcaption>Ghi kết quả được rào bằng claim_token và lease_until, nên worker chậm không ghi đè kết quả của worker khác.</figcaption>
+    </figure>
+    <figure class="fig">
+      <div class="fig-bar"><h3>Thử lại<span class="fig-kind">flowchart</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart LR
+  F["Gửi thất bại"]:::bad --> T{"Tạm thời?<br/>mạng, 429, 5xx"}
+  T -->|"không"| D["DEAD"]:::bad
+  T -->|"có"| N{"≤ 5 lần và còn hạn?"}
+  N -->|"không"| D
+  N -->|"có"| C{"Kênh"}
+  C -->|"email"| E["60s, 5 phút, 15 phút, 1 giờ<br/>+ 0–15s ngẫu nhiên"]:::rule
+  C -->|"push"| P["30s × 2^(lần−1)<br/>± 20% ngẫu nhiên"]:::rule
+  E & P --> R["RETRY, tôn trọng Retry-After"]:::core
+</pre></div></div>
+      <figcaption>FCM trả UNREGISTERED thì thiết bị bị tắt; 401/403 là lỗi cấu hình. Push hết hạn sau 1 giờ.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Android nhận push</h2><p>Ứng dụng chỉ hiện thông báo khi push thuộc đúng tài khoản và đúng phiên đang đăng nhập trên máy.</p></div></div>
+  <div class="grid-2">
+    <figure class="fig">
+      <div class="fig-bar"><h3>PushReceiver.receive<span class="fig-kind">flowchart</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart TD
+  M["Data message"]:::ext --> A{"Có khối notification?"}
+  A -->|"có"| X["Bỏ qua"]:::bad
+  A -->|"không"| B{"version = 1, đã đăng nhập,<br/>hai id là UUID, chưa hết hạn?"}
+  B -->|"không"| X
+  B -->|"có"| C{"type là BUDGET_WARNING,<br/>BUDGET_EXCEEDED hoặc SYSTEM?"}
+  C -->|"không"| X
+  C -->|"có"| D{"accountBindingId khớp<br/>PushBindingStore?"}
+  D -->|"không"| X
+  D -->|"có"| E["postPush, chống trùng<br/>theo id đã hiện"]:::android
+  E --> F["Khay thông báo, kênh theo loại"]:::android
+</pre></div></div>
+      <figcaption>Ba kênh: fintrack_daily_reminder, fintrack_budget_alerts, fintrack_system.</figcaption>
+    </figure>
+    <figure class="fig">
+      <div class="fig-bar"><h3>Đăng ký thiết bị<span class="fig-kind">sequence</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+sequenceDiagram
+  participant A as PushRegistration
+  participant C as NotificationDeviceService
+  participant P as PostgreSQL
+  A->>A: Lấy FCM token, installationId, bindingId
+  A->>C: PUT /devices/{installationId}
+  C->>C: User ACTIVE, đã xác minh, refresh token còn hiệu lực
+  C->>P: Advisory lock, tối đa 20 thiết bị
+  alt Binding đã bị thay
+    C-->>A: 409 không làm mới phiên
+  else
+    C->>P: Upsert notification_devices
+    C-->>A: 204
+  end
+  Note over A: Đăng xuất thì DELETE /devices/{id} và xóa binding
+</pre></div></div>
+      <figcaption>Cố ý trả 409 thay vì 401 để không gây vòng lặp làm mới token rồi đăng xuất.</figcaption>
+    </figure>
+  </div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>Bảng liên quan<span class="fig-kind">ER</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+erDiagram
+  USERS ||--|| NOTIFICATION_SETTINGS : "cài đặt"
+  USERS ||--o{ NOTIFICATIONS : "hộp thư"
+  USERS ||--o{ NOTIFICATION_DEVICES : "thiết bị"
+  NOTIFICATIONS ||--o| NOTIFICATION_OUTBOX : "email"
+  NOTIFICATIONS ||--o{ NOTIFICATION_PUSH_OUTBOX : "push"
+  NOTIFICATION_DEVICES ||--o{ NOTIFICATION_PUSH_OUTBOX : "đích"
+  ADMIN_NOTIFICATIONS |o--o{ NOTIFICATIONS : "tin hệ thống"
+  NOTIFICATIONS {
+    uuid id PK
+    uuid user_id FK
+    text type "DAILY_REMINDER BUDGET_WARNING BUDGET_EXCEEDED SYSTEM"
+    text event_key "unique theo user"
+    jsonb payload
+    timestamptz read_at
+    timestamptz deleted_at
+  }
+  NOTIFICATION_OUTBOX {
+    uuid delivery_id PK
+    text state
+    int attempts
+    timestamptz next_attempt_at
+    uuid claim_token
+  }
+  NOTIFICATION_PUSH_OUTBOX {
+    uuid notification_id FK
+    text installation_id FK
+    text state
+    timestamptz expires_at
+  }
+  NOTIFICATION_DEVICES {
+    text installation_id PK
+    uuid user_id FK
+    uuid binding_id
+    text token_hash
+    boolean enabled
+  }
+  NOTIFICATION_SETTINGS {
+    uuid user_id PK
+    boolean notifications_enabled
+    boolean budget_alert_enabled
+    int budget_alert_threshold_percent
+    boolean email_finance_enabled
+  }
+</pre></div></div>
+    <figcaption>Ngoài ra có notification_finance_events, budget_notification_state (mức đã báo theo chu kỳ) và daily_notification_schedule.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Màn hình</h2></div></div>
+  <div class="shots">
+    <figure class="shot" data-src="assets/screens/notification-inbox.png"><div class="frame"></div><figcaption>Hộp thư thông báo</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/notification-tray.png"><div class="frame"></div><figcaption>Thông báo trên khay</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/notification-settings.png"><div class="frame"></div><figcaption>Cài đặt thông báo</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <details class="tech"><summary>Chi tiết kỹ thuật</summary>
+    <table>
+      <thead><tr><th>Endpoint</th><th>Việc làm</th></tr></thead>
+      <tbody>
+        <tr><td><span class="verb GET">GET</span> <code>/api/v1/notifications</code></td><td>Trang hộp thư: status ALL|READ|UNREAD, size 1–100, trả snapshotAt và unreadCount</td></tr>
+        <tr><td><span class="verb GET">GET</span> <code>/api/v1/notifications/unread-count</code></td><td>Số chưa đọc</td></tr>
+        <tr><td><span class="verb GET">GET</span> <code>/api/v1/notifications/{id}</code></td><td>Chi tiết</td></tr>
+        <tr><td><span class="verb PATCH">PATCH</span> <code>/api/v1/notifications/{id}/read</code></td><td>Đánh dấu đã đọc</td></tr>
+        <tr><td><span class="verb POST">POST</span> <code>/api/v1/notifications/read-all</code></td><td>Đọc hết tới thời điểm snapshot đã xem</td></tr>
+        <tr><td><span class="verb DELETE">DELETE</span> <code>/api/v1/notifications/{id}</code></td><td>Xóa mềm</td></tr>
+        <tr><td><span class="verb PUT">PUT</span> <code>/api/v1/notifications/devices/{installationId}</code></td><td>Đăng ký thiết bị nhận push</td></tr>
+        <tr><td><span class="verb DELETE">DELETE</span> <code>/api/v1/notifications/devices/{installationId}</code></td><td>Gỡ thiết bị</td></tr>
+        <tr><td><span class="verb GET">GET</span> <span class="verb PATCH">PATCH</span> <code>/api/v2/users/me/notification-settings</code></td><td>Cài đặt; bật email khi chưa xác minh trả NOTIFICATION_EMAIL_UNVERIFIED</td></tr>
+      </tbody>
+    </table>
+    <p class="hint">Nhắc ghi chép hằng ngày (mặc định 20:00) có hai nguồn: AlarmManager trên máy (DailyReminderScheduler) và producer phía server; NotificationTraySync chống hiện trùng. DAILY_REMINDER không bao giờ được push.</p>
+  </details>
+</section>
+
+<nav class="pager" id="pager" aria-label="Trang trước và sau"></nav>
+<footer class="footer">Đồng Finance, NT118. Đối chiếu source tại commit efae930, ngày 11/12/2026.</footer>
+</main></div>
+<script src="../assets/vendor/mermaid.min.js"></script>
+<script>
+window.REFS = {
+  FE: ["M:V11__notifications"],
+  N: [["M:V11__notifications", "M:V14__admin_notifications"]],
+  EO: ["M:V11__notifications"],
+  PO: [["M:V16__notification_push", "M:V18__system_notification_push"]],
+  DEV: ["M:V16__notification_push"],
+  Prod: [["B:service/notification/FinanceNotificationProducer", "B:config/NotificationSchedulingConfig"]],
+  EW: [["B:service/notification/NotificationOutboxWorker", "B:service/notification/ResendEmailSenderService"]],
+  PW: [["B:service/notification/NotificationPushWorker", "B:service/notification/FcmPushSender", "B:config/NotificationPushSchedulingConfig"]],
+  API: [["B:controller/NotificationController", "B:controller/NotificationDeviceController", "B:controller/NotificationSettingsV2Controller"]],
+  MS: ["A:notification/push/FintrackMessagingService"],
+  PR: ["A:notification/push/PushReceiver"],
+  Tray: [["A:notification/system/NotificationTraySync", "A:notification/system/SystemNotificationHelper"]],
+  Inbox: [["A:notification/ui/NotificationActivity", "A:notification/viewmodel/NotificationViewModel", "A:notification/util/NotificationTargetNavigator"]],
+  Reg: [["A:notification/push/PushRegistration", "A:notification/push/PushBindingStore", "A:notification/push/PushDeviceApi"]]
+};
+</script>
+<script src="../assets/app.js"></script>
+</body>
+</html>
