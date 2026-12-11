@@ -1,7 +1,7 @@
 "use strict";
 /* Khung dùng chung: sidebar, phân trang, render Mermaid, zoom/pan, node tham chiếu, ảnh màn hình. */
 const PAGES = [
-  { group: "Tổng quan", items: [["index.html", "Toàn cảnh hệ thống", "core"]] },
+  { group: "Tổng quan", items: [["overview.html", "Toàn cảnh hệ thống", "core"]] },
   { group: "Hệ thống", items: [
     ["clients.html", "Android & Web Admin", "android"],
     ["backend.html", "Core API", "core"],
@@ -76,7 +76,8 @@ document.getElementById("print")?.addEventListener("click", () => window.print()
 document.querySelectorAll(".shot[data-src]").forEach(shot => {
   const frame = shot.querySelector(".frame");
   const src = shot.dataset.src;
-  const img = el("img", { alt: shot.querySelector("figcaption")?.textContent || "", loading: "lazy" });
+  // Không dùng loading="lazy": ảnh chưa gắn vào trang thì trình duyệt không bao giờ tải.
+  const img = el("img", { alt: shot.querySelector("figcaption")?.textContent || "" });
   img.addEventListener("load", () => frame.replaceChildren(img));
   frame.replaceChildren(el("p", { class: "missing" }, "Chưa có ảnh. Thả file vào", el("code", { text: "docs/architecture/" + src })));
   img.src = ROOT + src;

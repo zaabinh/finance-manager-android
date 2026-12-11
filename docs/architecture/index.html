@@ -3,175 +3,272 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Kiến trúc Đồng Finance: Android, Web Admin, Spring Boot Core API, AI service và hạ tầng triển khai.">
-<title>Toàn cảnh hệ thống — Kiến trúc Đồng</title>
+<title>Đồng — Ứng dụng quản lý tài chính cá nhân</title>
+<meta name="description" content="Đồng: ứng dụng Android quản lý tài chính cá nhân với nhập liệu bằng giọng nói và ảnh hóa đơn qua Gemini, ngân sách có cảnh báo qua Firebase Cloud Messaging, backend Spring Boot chạy trên Vultr sau Cloudflare.">
+<meta property="og:title" content="Đồng — Ứng dụng quản lý tài chính cá nhân">
+<meta property="og:description" content="Giao diện, kiến trúc và luồng xử lý của Đồng: Android, Spring Boot, FastAPI + Gemini, PostgreSQL, Redis, Resend, Firebase Cloud Messaging, Cloudflare, Vultr.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#173F2D">
 <link rel="icon" href="assets/logo.png">
-<link rel="stylesheet" href="assets/style.css">
-<style>
-/* Bản đồ hệ thống tự vẽ (giữ từ bản trước, đổi sang token mới). */
-.map-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
-.map-top{display:flex;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);font-size:13px}
-.map-scroll{overflow:auto;margin:0}
-.map-canvas{position:relative;min-width:840px;aspect-ratio:1000/450;background:radial-gradient(#E1E9E2 1px,transparent 1px) 0 0/18px 18px}
-.map-zone{position:absolute;left:46%;top:5%;width:51%;height:78%;border:1px dashed #B6C9BA;border-radius:14px;background:#EDF4EE66;pointer-events:none}
-.zone-label{position:absolute;top:6px;left:14px;color:#587260;font-size:12px}
-.m-edges{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-.m-edge{fill:none;stroke:#A5B9AA;stroke-width:1.4;marker-end:url(#arrow);transition:stroke .15s}
-.m-edge.hot{stroke:var(--brand);stroke-width:2.4}
-.m-edge-label{font:11px var(--font);fill:#526B59}
-.m-node{position:absolute;width:17%;transform:translate(-50%,-50%);border:1px solid #CFDBD1;border-radius:11px;padding:12px;text-align:left;min-height:74px;transition:box-shadow .15s}
-.m-node:hover{box-shadow:0 4px 14px #1F6B4A1f}
-.m-node[aria-pressed=true]{box-shadow:0 0 0 3px #1F6B4A55}
-.m-node strong{display:block;font-size:14px;line-height:1.3;color:inherit}
-.m-node small{display:block;font-size:11px;line-height:1.45;opacity:.8}
-.n-android{background:var(--lane-android)}.n-admin{background:var(--lane-admin)}.n-core{background:var(--lane-core);color:#fff;border-color:var(--lane-core)}
-.n-data{background:var(--lane-data)}.n-ai{background:var(--lane-ai)}.n-ext{background:var(--lane-ext)}.n-edge{background:#fff}
-#node-android{left:12%;top:25%}#node-admin{left:12%;top:68%}#node-edge{left:35%;top:46.5%}#node-core{left:59%;top:46.5%}
-#node-pg{left:85%;top:21%}#node-redis{left:85%;top:46.5%}#node-ai{left:85%;top:72%}#node-external{left:59%;top:89%;min-height:62px}
-.inspector{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:18px 20px;background:#F8FBF7;border-top:1px solid var(--line);min-height:150px}
-.inspector h3{margin:2px 0 8px}.inspector p{font-size:14px;color:var(--muted)}
-.inspector .kicker{font-size:12px;color:var(--muted)}
-.inspector ul{margin:0;padding-left:18px;font-size:13px}.inspector li{margin:3px 0}
-.inspector a{display:block;margin-top:8px;font-size:12px;overflow-wrap:anywhere}
-@media (max-width:620px){.inspector{grid-template-columns:1fr}}
-@media print{.map-canvas{min-width:0}.m-node{padding:6px;min-height:50px}.m-node strong{font-size:10px}.m-node small{font-size:8px}}
-</style>
+<link rel="preload" href="assets/fonts/bvp-vietnamese-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/landing.css">
 </head>
-<body data-page="index.html" data-root="">
-<a class="skip" href="#main">Đến nội dung chính</a>
-<header class="topbar"><div class="topbar-inner"><a class="brand" href="index.html"><img src="assets/logo.png" alt="">đồng<span>Tài liệu kiến trúc</span></a><div class="actions"><button class="btn" id="print" type="button">In / Lưu PDF</button></div></div></header>
-<div class="shell"><nav class="sidebar" id="sidebar" aria-label="Các trang tài liệu"></nav>
-<main id="main">
+<body>
+<a class="skip" href="#main">Bỏ qua phần đầu trang</a>
 
-<header class="page-head">
-  <p class="crumb">Đồng Finance, đồ án NT118</p>
-  <h1>Hai giao diện, một lõi nghiệp vụ</h1>
-  <p class="lead">Đồng là ứng dụng quản lý tài chính cá nhân. Người dùng ghi chép trên Android, người vận hành làm việc trên Web Admin. Cả hai gọi cùng một Core API viết bằng Spring Boot, nơi giữ sổ giao dịch và mọi quy tắc tiền bạc. Trợ lý AI chạy như một dịch vụ riêng phía sau Core.</p>
-  <dl class="stats"><div><dt>Thành phần chạy</dt><dd>6</dd></div><div><dt>Tính năng</dt><dd>11</dd></div><div><dt>Endpoint REST</dt><dd>71</dd></div><div><dt>Migration Flyway</dt><dd>18</dd></div></dl>
+<header class="hero">
+  <nav class="wrap nav" aria-label="Liên kết chính">
+    <a class="brand" href="#top" id="top"><img src="assets/logo.png" alt="" width="34" height="34">đồng</a>
+    <div class="nav-links">
+      <a href="overview.html">Tài liệu kiến trúc chi tiết</a>
+      <a class="hide-sm" href="https://github.com/zaabinh/finance-manager-android" rel="noopener">Mã nguồn trên GitHub</a>
+    </div>
+  </nav>
+  <div class="wrap hero-grid">
+    <div>
+      <h1>Mỗi đồng hôm nay, một bước gần hơn tới mục tiêu ngày mai.</h1>
+      <p class="quote-note">Câu mở đầu màn Story trong ứng dụng.</p>
+      <p class="lede">Đồng là ứng dụng Android quản lý tài chính cá nhân. Người dùng ghi chi tiêu bằng giọng nói, ảnh hóa đơn hoặc tin nhắn cho trợ lý AI, đặt ngân sách có cảnh báo, và cuối tháng nhận một câu chuyện tổng kết thay cho bảng số.</p>
+      <p class="course">Đồ án môn NT118, Trường Đại học Công nghệ Thông tin, ĐHQG-HCM.</p>
+      <div class="cta">
+        <a class="btn btn-light" href="#giao-dien" data-tab-link="ui">Xem giao diện</a>
+        <a class="btn btn-ghost" href="#kien-truc" data-tab-link="arch">Xem kiến trúc và luồng</a>
+      </div>
+      <p class="services"><span>Dịch vụ ngoài:</span><b>Gemini</b><b>Firebase Cloud Messaging</b><b>Resend</b><b>Cloudflare</b><b>Vultr</b></p>
+    </div>
+    <div class="fan" aria-hidden="true">
+      <div class="phone p1"><img src="assets/screens/ai-chatbot.webp" alt="" width="600" height="1201"></div>
+      <div class="phone p2"><img src="assets/screens/home.webp" alt="" width="600" height="1201" fetchpriority="high"></div>
+      <div class="phone p3"><img src="assets/screens/budget-list.webp" alt="" width="600" height="1201"></div>
+    </div>
+  </div>
 </header>
 
-<section>
-  <div class="sec-head"><div><h2>Bản đồ thành phần</h2><p>Bấm một thành phần để xem vai trò và ranh giới của nó. Mũi tên là chiều gọi; dữ liệu trả về đi ngược lại.</p></div>
-  <div class="legend"><span><i class="l-android"></i>Android</span><span><i class="l-admin"></i>Web Admin</span><span><i class="l-core"></i>Core API</span><span><i class="l-data"></i>Dữ liệu</span><span><i class="l-ai"></i>AI</span><span><i class="l-ext"></i>Bên ngoài</span></div></div>
-  <div class="map-card">
-    <section class="map-scroll" aria-label="Sơ đồ kiến trúc, cuộn ngang được trên màn hình nhỏ">
-      <div class="map-canvas">
-        <div class="map-zone"><span class="zone-label">VPS, mạng Docker nội bộ</span></div>
-        <svg class="m-edges" viewBox="0 0 1000 450" aria-hidden="true">
-          <defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="none" stroke="#6B9274" stroke-width="1"/></marker></defs>
-          <path class="m-edge" data-link="android edge" d="M205 112H236Q250 112 250 126V195Q250 209 264 209H265"/>
-          <path class="m-edge" data-link="admin edge" d="M205 306H236Q250 306 250 292V223Q250 209 264 209H265"/>
-          <path class="m-edge" data-link="edge core" d="M435 209H505"/>
-          <path class="m-edge" data-link="core pg" d="M675 209H714Q727 209 727 196V108Q727 95 741 95H765"/>
-          <path class="m-edge" data-link="core redis" d="M675 209H765"/>
-          <path class="m-edge" data-link="core ai" d="M675 209H714Q727 209 727 222V311Q727 324 741 324H765"/>
-          <path class="m-edge" data-link="core external" d="M590 250V364"/>
-          <path class="m-edge" data-link="ai external" d="M850 364V386Q850 400 836 400H675"/>
-          <text class="m-edge-label" x="263" y="145">HTTPS</text><text class="m-edge-label" x="450" y="196">REST</text><text class="m-edge-label" x="603" y="306">FCM, email</text><text class="m-edge-label" x="735" y="385">LLM / VLM</text>
-        </svg>
-        <button class="m-node n-android" id="node-android" data-node="android" aria-pressed="false"><strong>Android</strong><small>Java, XML Views</small></button>
-        <button class="m-node n-admin" id="node-admin" data-node="admin" aria-pressed="false"><strong>Web Admin</strong><small>React, TypeScript</small></button>
-        <button class="m-node n-edge" id="node-edge" data-node="edge" aria-pressed="false"><strong>HTTPS, proxy</strong><small>Cloudflare, Nginx, Caddy</small></button>
-        <button class="m-node n-core" id="node-core" data-node="core" aria-pressed="true"><strong>Core API</strong><small>Spring Boot, AI Gateway</small></button>
-        <button class="m-node n-data" id="node-pg" data-node="pg" aria-pressed="false"><strong>PostgreSQL 17</strong><small>Sổ giao dịch, người dùng, outbox</small></button>
-        <button class="m-node n-data" id="node-redis" data-node="redis" aria-pressed="false"><strong>Redis</strong><small>Giới hạn tần suất, quota AI</small></button>
-        <button class="m-node n-ai" id="node-ai" data-node="ai" aria-pressed="false"><strong>AI service</strong><small>FastAPI, cổng nội bộ 8000</small></button>
-        <button class="m-node n-ext" id="node-external" data-node="external" aria-pressed="false"><strong>Nhà cung cấp</strong><small>LLM / VLM, FCM, Resend</small></button>
+<div class="tabbar">
+  <div class="wrap">
+    <div class="tabs" role="tablist" aria-label="Nội dung giới thiệu">
+      <button class="tab" role="tab" id="tab-ui" aria-controls="giao-dien" aria-selected="true" data-tab="ui">Giao diện</button>
+      <button class="tab" role="tab" id="tab-arch" aria-controls="kien-truc" aria-selected="false" tabindex="-1" data-tab="arch">Kiến trúc và luồng xử lý</button>
+    </div>
+    <a class="doc-link" href="overview.html">Tài liệu 17 trang, có sơ đồ cho từng tính năng</a>
+  </div>
+</div>
+
+<main id="main">
+<!-- ============ TAB GIAO DIỆN ============ -->
+<section id="giao-dien" role="tabpanel" aria-labelledby="tab-ui" tabindex="-1">
+
+  <section class="chapter ch-paper" aria-labelledby="c1">
+    <div class="wrap">
+      <div class="copy">
+        <h2 id="c1">Mở app là biết tiền đang ở đâu</h2>
+        <p class="lead">Trang chủ gom tổng tài sản, phần dùng được và phần tiết kiệm, cùng thu chi của tháng. Ngân sách theo danh mục đổi màu trước khi chạm hạn mức, không phải sau.</p>
+        <ul class="points">
+          <li><b>Số dư lấy từ sổ bút toán</b>, không do app tự cộng trừ, nên ví, báo cáo và ngân sách luôn khớp nhau.</li>
+          <li><b>Ngân sách tháng và theo danh mục</b>, có mức cảnh báo và vượt mức; push báo khi một giao dịch đẩy ngân sách qua ngưỡng.</li>
+          <li><b>Nút + ở giữa</b> mở bốn cách nhập: form, giọng nói, chụp hóa đơn, chat.</li>
+        </ul>
       </div>
-    </section>
-    <div class="inspector" aria-live="polite" aria-atomic="true">
-      <div><p class="kicker" id="inspect-kicker"></p><h3 id="inspect-title">Core API</h3><p id="inspect-description"></p></div>
-      <div><ul id="inspect-list"></ul><a id="inspect-source" target="_blank" rel="noopener">Source</a></div>
+      <div class="shots">
+        <figure><div class="phone"><img src="assets/screens/home.webp" alt="Trang chủ: tổng tài sản 65.190.000 đ, các ví và lối tắt ghi giao dịch, quét hóa đơn, phân tích" width="600" height="1201" loading="lazy"></div><figcaption>Trang chủ</figcaption></figure>
+        <figure class="lower"><div class="phone"><img src="assets/screens/budget-list.webp" alt="Màn Ngân sách: đã dùng 5.280.000 trên 9.500.000 đ, thanh tiến độ theo từng danh mục" width="600" height="1201" loading="lazy"></div><figcaption>Ngân sách</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter ch-dusk flip" aria-labelledby="c2">
+    <div class="wrap">
+      <div class="copy">
+        <h2 id="c2">Ghi chi tiêu bằng một câu nói</h2>
+        <p class="lead">Nói “ăn trưa 45k”, đưa hóa đơn vào khung, hoặc nhắn cho Đồng Bot. Gemini đọc và trả về bản nháp; người dùng xem lại trong form giao dịch quen thuộc rồi mới bấm Lưu.</p>
+        <ul class="points">
+          <li><b>AI không bao giờ tự ghi sổ.</b> Tên ví, danh mục được đổi thành dữ liệu của chính người dùng; trường thiếu được đánh dấu.</li>
+          <li><b>Khóa Gemini chỉ nằm trên server.</b> App gọi Core API, Core giới hạn quota rồi mới chuyển sang AI service nội bộ.</li>
+          <li><b>Đồng Bot trả lời từ dữ liệu thật</b> như số dư, ngân sách tháng, qua một danh sách công cụ được cho phép.</li>
+        </ul>
+        <span class="tag">Model: gemini-flash-lite-latest</span>
+      </div>
+      <div class="shots three">
+        <figure><div class="phone"><img src="assets/screens/ai-voice.webp" alt="Nhập bằng giọng nói: nút micro đang lắng nghe và các câu gợi ý như Ăn trưa 45k" width="600" height="1201" loading="lazy"></div><figcaption>Giọng nói</figcaption></figure>
+        <figure class="lower"><div class="phone"><img src="assets/screens/ai-ocr-camera.webp" alt="Chụp trực tiếp hóa đơn: khung căn hóa đơn bán hàng, thông tin cửa hàng đã được làm mờ" width="600" height="1201" loading="lazy"></div><figcaption>Quét hóa đơn</figcaption></figure>
+        <figure><div class="phone"><img src="assets/screens/ai-chatbot.webp" alt="Đồng Bot trả lời tổng số dư các ví là 65.190.000 đ" width="600" height="1201" loading="lazy"></div><figcaption>Đồng Bot</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter ch-cocoa" aria-labelledby="c3">
+    <div class="wrap">
+      <div class="copy">
+        <h2 id="c3">Cuối tháng là một câu chuyện, không phải một bảng số</h2>
+        <p class="lead">Story kể lại tháng qua từng màn, mỗi màn một ý: chênh lệch thu chi, danh mục chi nhiều nhất, tuần tiêu nhiều nhất, và một việc nên thử ở tháng sau.</p>
+        <ul class="points">
+          <li><b>Chạm hoặc vuốt</b> để sang màn kế, như xem story trên mạng xã hội.</li>
+          <li><b>Mỗi chương một màu</b>, nội dung sinh từ báo cáo tháng của chính người dùng.</li>
+        </ul>
+      </div>
+      <div class="stack-cards">
+        <div class="phone s1"><img src="assets/screens/analytics-story.webp" alt="Story mở đầu: Tháng 11 đã khép lại, nhưng câu chuyện của bạn vẫn đang tiếp diễn" width="600" height="1201" loading="lazy"></div>
+        <div class="phone s2"><img src="assets/screens/analytics-story-balance.webp" alt="Story chênh lệch thu chi: tiền ra nhiều hơn tiền vào, âm 50.000 đ" width="600" height="1201" loading="lazy"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="more" aria-labelledby="c4">
+    <div class="wrap">
+      <h2 id="c4">Các phần còn lại</h2>
+      <p>Mỗi tính năng có một trang riêng trong tài liệu kiến trúc, gồm sơ đồ các tầng, sơ đồ trình tự và danh sách endpoint.</p>
+      <ul>
+        <li><a href="features/auth.html">Đăng nhập và phiên</a></li>
+        <li><a href="features/setup.html">Thiết lập lần đầu</a></li>
+        <li><a href="features/wallet.html">Ví và chuyển tiền</a></li>
+        <li><a href="features/category.html">Danh mục</a></li>
+        <li><a href="features/transaction.html">Giao dịch</a></li>
+        <li><a href="features/notification.html">Thông báo</a></li>
+        <li><a href="features/admin.html">Web Admin</a></li>
+      </ul>
+    </div>
+  </section>
+</section>
+
+<!-- ============ TAB KIẾN TRÚC ============ -->
+<section id="kien-truc" role="tabpanel" aria-labelledby="tab-arch" tabindex="-1" hidden>
+  <div class="wrap arch-head">
+    <h2>Một hệ thống, bốn luồng chính</h2>
+    <p>Ứng dụng Android và Web Admin chỉ nói chuyện với <strong>Core API</strong> (Spring Boot, 71 endpoint REST). Core là nơi duy nhất ghi vào PostgreSQL, gọi AI service nội bộ và gửi thông báo. Toàn bộ backend chạy bằng Docker Compose trên một <strong>VPS Vultr</strong>, đứng sau <strong>Cloudflare</strong>. Chọn một luồng để xem từng bước đi qua đâu.</p>
+  </div>
+  <div class="wrap explorer">
+    <aside class="panel" aria-label="Chọn luồng xử lý">
+      <div class="modes" id="modes">
+        <button class="mode" type="button" data-mode="overview" aria-pressed="true">Toàn cảnh</button>
+        <button class="mode" type="button" data-mode="transaction" aria-pressed="false">Ghi giao dịch</button>
+        <button class="mode" type="button" data-mode="ai" aria-pressed="false">Nhập bằng AI</button>
+        <button class="mode" type="button" data-mode="notify" aria-pressed="false">Cảnh báo ngân sách</button>
+        <button class="mode" type="button" data-mode="deploy" aria-pressed="false">Triển khai</button>
+      </div>
+      <h3 id="mode-title">Toàn cảnh</h3>
+      <p class="hint" id="mode-hint">Bấm vào một khối trên sơ đồ để xem nó làm gì.</p>
+      <ol class="steps" id="steps" hidden></ol>
+      <div class="step-nav" id="step-nav" hidden><button type="button" id="prev">Bước trước</button><button type="button" id="next">Bước sau</button></div>
+      <div class="detail" id="detail" aria-live="polite"></div>
+    </aside>
+    <div class="map-box">
+      <div class="legend" aria-hidden="true"><span><i class="l-app"></i>Ứng dụng</span><span><i class="l-core"></i>Lõi nghiệp vụ</span><span><i class="l-data"></i>Dữ liệu, hạ tầng</span><span><i class="l-ai"></i>AI</span><span><i class="l-ext"></i>Dịch vụ bên ngoài</span></div>
+      <svg class="map" id="map" viewBox="0 0 880 520" role="group" aria-label="Sơ đồ kiến trúc hệ thống Đồng">
+        <defs><marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#86A592"/></marker></defs>
+        <g class="zone" data-zone="vps"><rect x="362" y="40" width="484" height="370" rx="20"/><text x="378" y="64">VPS Vultr, Docker Compose</text></g>
+
+        <path class="e" id="e-and-cf" d="M156 102C174 102 172 182 188 182"/>
+        <path class="e" id="e-adm-cf" d="M156 262C174 262 172 182 188 182"/>
+        <path class="e" id="e-cf-proxy" d="M330 182H376"/>
+        <path class="e" id="e-proxy-core" d="M498 182H524"/>
+        <path class="e" id="e-core-pg" d="M676 160C692 160 690 94 704 94"/>
+        <path class="e" id="e-core-redis" d="M676 196C692 196 690 204 704 204"/>
+        <path class="e" id="e-core-ai" d="M676 214C692 214 690 324 704 324"/>
+        <path class="e" id="e-ai-gemini" d="M768 352V438"/>
+        <path class="e" id="e-core-fcm" d="M601 136V30H346"/>
+        <path class="e" id="e-fcm-and" d="M182 54H98Q86 54 86 66V68"/>
+        <path class="e" id="e-core-resend" d="M580 228V438"/>
+        <path class="e" id="e-gha-ghcr" d="M156 468H188"/>
+        <path class="e" id="e-ghcr-vps" d="M330 468H420V412"/>
+        <text class="el" data-for="e-core-fcm" x="402" y="23">FCM HTTP v1</text>
+        <text class="el" data-for="e-fcm-and" x="100" y="46">data-only</text>
+        <text class="el" data-for="e-cf-proxy" x="336" y="173">HTTPS</text>
+        <text class="el" data-for="e-core-resend" x="587" y="398">email</text>
+        <text class="el" data-for="e-ai-gemini" x="775" y="398">HTTPS</text>
+        <text class="el" data-for="e-ghcr-vps" x="336" y="460">SSH, deploy.sh</text>
+
+        <g class="n app" data-id="android" tabindex="0" role="button" aria-label="Android"><rect x="16" y="70" width="140" height="64" rx="14"/><text class="t" x="30" y="97">Android</text><text class="s" x="30" y="117">Java, XML, MVVM</text></g>
+        <g class="n app" data-id="admin" tabindex="0" role="button" aria-label="Web Admin"><rect x="16" y="230" width="140" height="64" rx="14"/><text class="t" x="30" y="257">Web Admin</text><text class="s" x="30" y="277">React 19, Vite</text></g>
+        <g class="n ext" data-id="fcm" tabindex="0" role="button" aria-label="Firebase Cloud Messaging"><rect x="182" y="22" width="164" height="64" rx="14"/><text class="t" x="196" y="49">Firebase (FCM)</text><text class="s" x="196" y="69">Cloud Messaging, push</text></g>
+        <g class="n ext" data-id="cf" tabindex="0" role="button" aria-label="Cloudflare"><rect x="190" y="150" width="140" height="64" rx="14"/><text class="t" x="204" y="177">Cloudflare</text><text class="s" x="204" y="197">DNS, HTTPS, proxy</text></g>
+        <g class="n data" data-id="proxy" tabindex="0" role="button" aria-label="Nginx và Caddy"><rect x="378" y="150" width="120" height="64" rx="14"/><text class="t" x="392" y="177">Nginx, Caddy</text><text class="s" x="392" y="197">reverse proxy</text></g>
+        <g class="n core" data-id="core" tabindex="0" role="button" aria-label="Core API Spring Boot"><rect x="526" y="136" width="150" height="92" rx="16"/><text class="t" x="542" y="166">Core API</text><text class="s" x="542" y="186">Spring Boot, JDBC</text><text class="s" x="542" y="204">AI Gateway, worker</text></g>
+        <g class="n data" data-id="pg" tabindex="0" role="button" aria-label="PostgreSQL 17"><rect x="706" y="66" width="126" height="56" rx="12"/><text class="t" x="718" y="90">PostgreSQL 17</text><text class="s" x="718" y="108">Flyway V1–V18</text></g>
+        <g class="n data" data-id="redis" tabindex="0" role="button" aria-label="Redis"><rect x="706" y="176" width="126" height="56" rx="12"/><text class="t" x="718" y="200">Redis 7.4</text><text class="s" x="718" y="218">quota, rate limit</text></g>
+        <g class="n ai" data-id="ai" tabindex="0" role="button" aria-label="AI service FastAPI"><rect x="706" y="296" width="126" height="56" rx="12"/><text class="t" x="718" y="320">AI service</text><text class="s" x="718" y="338">FastAPI, nội bộ</text></g>
+        <g class="n ext" data-id="gemini" tabindex="0" role="button" aria-label="Gemini API"><rect x="690" y="440" width="174" height="64" rx="14"/><text class="t" x="704" y="467">Gemini API</text><text class="s" x="704" y="487">gemini-flash-lite-latest</text></g>
+        <g class="n ext" data-id="resend" tabindex="0" role="button" aria-label="Resend"><rect x="500" y="440" width="162" height="56" rx="12"/><text class="t" x="514" y="464">Resend</text><text class="s" x="514" y="482">email OTP, thông báo</text></g>
+        <g class="n ext" data-id="gha" tabindex="0" role="button" aria-label="GitHub Actions"><rect x="16" y="440" width="140" height="56" rx="12"/><text class="t" x="30" y="464">GitHub Actions</text><text class="s" x="30" y="482">CI, build image</text></g>
+        <g class="n ext" data-id="ghcr" tabindex="0" role="button" aria-label="GitHub Container Registry"><rect x="190" y="440" width="140" height="56" rx="12"/><text class="t" x="204" y="464">GHCR</text><text class="s" x="204" y="482">image gắn SHA</text></g>
+      </svg>
+    </div>
+  </div>
+
+  <section class="section" aria-labelledby="ext">
+    <div class="wrap">
+      <h2 id="ext">Dịch vụ bên ngoài</h2>
+      <p class="sub">Mỗi dịch vụ một việc, một bộ khóa riêng, và không khóa nào nằm trong ứng dụng Android.</p>
+      <div class="ext-list">
+        <article class="ext-row">
+          <div><h3>Gemini API</h3><p class="what">Google, model <code>gemini-flash-lite-latest</code></p></div>
+          <div><h4>Dùng để</h4><p>Hiểu câu nói, đọc ảnh hóa đơn và trả lời chat, rồi trả về JSON có cấu trúc để dựng bản nháp giao dịch.</p></div>
+          <div><h4>Tích hợp</h4><p>AI service (FastAPI) gọi endpoint tương thích OpenAI của Gemini. Đầu ra được kiểm schema, lỗi 503 và 429 được thử lại nhanh. Core giới hạn quota mỗi người bằng Redis.</p></div>
+        </article>
+        <article class="ext-row">
+          <div><h3>Firebase Cloud Messaging</h3><p class="what">Push notification</p></div>
+          <div><h4>Dùng để</h4><p>Báo cho điện thoại khi ngân sách sắp chạm hoặc vượt hạn mức, và gửi thông báo hệ thống từ Web Admin.</p></div>
+          <div><h4>Tích hợp</h4><p>Push worker đọc outbox mỗi 5 giây và gọi FCM HTTP v1. Payload chỉ mang mã định danh; app kiểm đúng tài khoản rồi đọc nội dung qua API có xác thực.</p></div>
+        </article>
+        <article class="ext-row">
+          <div><h3>Resend</h3><p class="what">Email giao dịch</p></div>
+          <div><h4>Dùng để</h4><p>Gửi mã OTP 4 số khi đăng ký và email thông báo ngân sách khi người dùng bật.</p></div>
+          <div><h4>Tích hợp</h4><p>OTP chỉ được gửi sau khi dữ liệu đã commit. Email thông báo nằm trong outbox; worker gửi mỗi 10 giây, lỗi tạm thời thử lại sau 1 phút, 5 phút, 15 phút, 1 giờ.</p></div>
+        </article>
+        <article class="ext-row">
+          <div><h3>Cloudflare</h3><p class="what">DNS, HTTPS, proxy</p></div>
+          <div><h4>Dùng để</h4><p>Trỏ tên miền API và trang quản trị về VPS, mã hóa kết nối và che địa chỉ máy chủ.</p></div>
+          <div><h4>Tích hợp</h4><p>Proxy bật, SSL chế độ Full (strict) với chứng chỉ Origin CA trên VPS. Sau mỗi lần deploy, CI kiểm tra API sẵn sàng qua chính Cloudflare.</p></div>
+        </article>
+        <article class="ext-row">
+          <div><h3>Vultr</h3><p class="what">VPS chạy backend</p></div>
+          <div><h4>Dùng để</h4><p>Chạy Core API, AI service, PostgreSQL, Redis, Caddy và Web Admin bằng Docker Compose.</p></div>
+          <div><h4>Tích hợp</h4><p>Chỉ Nginx trên host mở cổng 80 và 443; mọi dịch vụ khác nghe trên localhost hoặc mạng Docker. GitHub Actions SSH vào chạy <code>deploy.sh</code>, tự quay về bản cũ nếu healthcheck lỗi.</p></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="dec">
+    <div class="wrap">
+      <h2 id="dec">Những chỗ đáng xem trong code</h2>
+      <p class="sub">Các quyết định giữ cho số liệu tài chính đúng, kể cả khi mạng chập chờn hay AI trả lời sai.</p>
+      <div class="decisions">
+        <article><h3>Sổ bút toán kép</h3><p>Mỗi giao dịch sinh bút toán; chuyển tiền sinh hai bút toán trái dấu. Trigger trong PostgreSQL kiểm bộ bút toán lúc commit, số dư không được âm.</p><a href="data.html">Xem mô hình dữ liệu</a></article>
+        <article><h3>Không ghi trùng khi gửi lại</h3><p>Mỗi lần thêm có clientRequestId và fingerprint, ví được khóa theo thứ tự cố định. Gửi lại hợp lệ nhận về đúng giao dịch cũ với mã 200.</p><a href="features/transaction.html">Xem luồng giao dịch</a></article>
+        <article><h3>Phiên đăng nhập xoay vòng</h3><p>Refresh token đổi sau mỗi lần dùng và theo họ token; dùng lại token cũ thì cả họ bị thu hồi, có 20 giây ân hạn cho request chạy song song.</p><a href="features/auth.html">Xem luồng xác thực</a></article>
+        <article><h3>AI chỉ tạo bản nháp</h3><p>DraftResolver đổi tên ví, danh mục thành id của người dùng; DraftValidator đánh dấu chỗ thiếu. Chat chỉ gọi được công cụ trong danh sách cho phép.</p><a href="features/ai.html">Xem AI Gateway</a></article>
+        <article><h3>Outbox cho thông báo</h3><p>Hộp thư và việc cần gửi được ghi cùng transaction. Worker nhận việc bằng lease và claim token, nên hai worker không gửi trùng một thông báo.</p><a href="features/notification.html">Xem luồng thông báo</a></article>
+        <article><h3>Đo chất lượng prompt</h3><p>Bộ đánh giá gồm 25 ảnh hóa đơn thật, đo độ chính xác từng trường như tổng tiền và ngày, trước khi đổi prompt hay model.</p><a href="https://github.com/zaabinh/finance-manager-android/tree/develop/ai-service/eval" rel="noopener">Xem bộ đánh giá</a></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="stk">
+    <div class="wrap">
+      <h2 id="stk">Công nghệ</h2>
+      <div class="stack">
+        <div><h3>Android</h3><ul><li>Java, XML Views</li><li>MVVM, LiveData</li><li>Retrofit, OkHttp</li><li>4 biến thể: mock, dev, staging, prod</li></ul></div>
+        <div><h3>Backend</h3><ul><li>Spring Boot, JdbcTemplate</li><li>PostgreSQL 17, Flyway</li><li>Redis 7.4</li><li>JWT, refresh token</li></ul></div>
+        <div><h3>AI</h3><ul><li>FastAPI, Python</li><li>Gemini qua API tương thích OpenAI</li><li>Kiểm schema JSON</li><li>Bộ đánh giá prompt</li></ul></div>
+        <div><h3>Web Admin</h3><ul><li>React 19, TypeScript</li><li>Vite</li><li>TanStack Query</li><li>Nginx</li></ul></div>
+        <div><h3>Hạ tầng</h3><ul><li>Docker Compose trên Vultr</li><li>Cloudflare, Nginx, Caddy</li><li>GitHub Actions, GHCR</li><li>SonarCloud</li></ul></div>
+      </div>
+    </div>
+  </section>
+</section>
+</main>
+
+<section class="closing">
+  <div class="wrap">
+    <h2>Muốn xem sâu hơn từng tính năng?</h2>
+    <div class="cta" style="margin-top:0">
+      <a class="btn btn-light" href="overview.html">Mở tài liệu kiến trúc</a>
+      <a class="btn btn-ghost" href="https://github.com/zaabinh/finance-manager-android" rel="noopener">Mã nguồn trên GitHub</a>
     </div>
   </div>
 </section>
+<footer><div class="wrap"><span>Đồng, đồ án NT118 tại UIT.</span><span>Ảnh chụp màn hình dùng dữ liệu thử nghiệm.</span></div></footer>
 
-<section>
-  <div class="sec-head"><div><h2>Ai quyết định điều gì</h2><p>Ba nguyên tắc chi phối mọi tính năng bên dưới.</p></div></div>
-  <figure class="fig">
-    <div class="fig-bar"><h3>Phân vai<span class="fig-kind">flowchart</span></h3></div>
-    <div class="stage"><div class="canvas"><pre class="mermaid">
-flowchart LR
-  F["Giao diện trình bày<br/>hiển thị trạng thái, thu thập dữ liệu,<br/>để người dùng xác nhận"]:::android
-  B["Core API quyết định<br/>kiểm quyền sở hữu, kiểm số tiền,<br/>thực thi quy tắc tài chính"]:::core
-  D["PostgreSQL ghi nhận<br/>nguồn sự thật duy nhất;<br/>Redis chỉ hỗ trợ giới hạn"]:::data
-  A["AI gợi ý<br/>chỉ trả bản nháp,<br/>không chạm database"]:::ai
-  F -->|"yêu cầu"| B -->|"ghi trong một transaction"| D
-  A -->|"bản nháp"| B
-</pre></div></div>
-  </figure>
-</section>
-
-<section>
-  <div class="sec-head"><div><h2>11 tính năng và cách chúng nối với nhau</h2><p>Bấm vào một tính năng để mở trang sơ đồ chi tiết. Mũi tên nghĩa là "dùng dữ liệu của" hoặc "kích hoạt".</p></div></div>
-  <figure class="fig" data-links>
-    <div class="fig-bar"><h3>Bản đồ tính năng<span class="fig-kind">flowchart</span></h3></div>
-    <div class="stage"><div class="canvas"><pre class="mermaid">
-flowchart LR
-  Auth["Xác thực & phiên"]:::android --> Setup["Thiết lập lần đầu"]:::android
-  Auth -->|"đăng ký sao chép"| Cat["Danh mục"]:::android
-  Setup -->|"tạo ví ban đầu"| Wal["Ví"]:::android
-  Wal --> Tx["Giao dịch"]:::core
-  Cat --> Tx
-  AI["Trợ lý AI"]:::ai -->|"bản nháp"| Tx
-  Tx -->|"đã chi"| Bud["Ngân sách"]:::android
-  Cat --> Bud
-  Wal -->|"tiền khả dụng"| Bud
-  Tx --> Home["Trang chủ"]:::android
-  Bud --> Home
-  Tx --> Ana["Báo cáo & Story"]:::android
-  Bud --> Ana
-  Bud -->|"vượt ngưỡng"| Noti["Thông báo"]:::android
-  Adm["Web Admin"]:::admin -->|"danh mục mặc định"| Cat
-  Adm -->|"tin hệ thống"| Noti
-  AI -.->|"thống kê sử dụng"| Adm
-</pre></div></div>
-    <figcaption>Giao dịch là trung tâm: mọi con số ở Trang chủ, Ngân sách và Báo cáo đều được tính lại từ sổ giao dịch.</figcaption>
-  </figure>
-  <div class="feature-grid">
-    <a class="feature" href="features/auth.html"><strong>Xác thực &amp; phiên</strong><span>OTP email, JWT, refresh token xoay vòng</span></a>
-    <a class="feature" href="features/setup.html"><strong>Thiết lập lần đầu</strong><span>Hồ sơ, giờ nhắc, ví trong một lần lưu</span></a>
-    <a class="feature" href="features/wallet.html"><strong>Ví</strong><span>Tiền mặt, ngân hàng, tiết kiệm</span></a>
-    <a class="feature" href="features/category.html"><strong>Danh mục</strong><span>Bộ mặc định và danh mục riêng</span></a>
-    <a class="feature" href="features/transaction.html"><strong>Giao dịch</strong><span>Thu, chi, chuyển tiền, sổ bút toán</span></a>
-    <a class="feature" href="features/budget.html"><strong>Ngân sách</strong><span>Hạn mức tháng theo danh mục</span></a>
-    <a class="feature" href="features/home.html"><strong>Trang chủ</strong><span>Số dư, thu chi, việc cần chú ý</span></a>
-    <a class="feature" href="features/analytics.html"><strong>Báo cáo &amp; Story</strong><span>So sánh tháng, theo danh mục, theo tuần</span></a>
-    <a class="feature" href="features/notification.html"><strong>Thông báo</strong><span>Hộp thư, push FCM, email</span></a>
-    <a class="feature" href="features/ai.html"><strong>Trợ lý AI</strong><span>Giọng nói, hóa đơn, chat</span></a>
-    <a class="feature" href="features/admin.html"><strong>Web Admin</strong><span>Thống kê, người dùng, tin hệ thống</span></a>
-  </div>
-</section>
-
-<nav class="pager" id="pager" aria-label="Trang trước và sau"></nav>
-<footer class="footer">Đồng Finance, NT118. Đối chiếu source tại commit efae930, ngày 11/12/2026. Mở offline được; liên kết source hoạt động khi thư mục nằm trong repository.</footer>
-</main></div>
-<script src="assets/vendor/mermaid.min.js"></script>
-<script>
-window.LINKS = { Auth: "features/auth.html", Setup: "features/setup.html", Wal: "features/wallet.html", Cat: "features/category.html", Tx: "features/transaction.html", Bud: "features/budget.html", Home: "features/home.html", Ana: "features/analytics.html", Noti: "features/notification.html", AI: "features/ai.html", Adm: "features/admin.html" };
-const COMPONENTS = {
-  android: { kicker: "Giao diện người dùng", title: "Ứng dụng Android", description: "Java và XML Views, tổ chức theo package tính năng, hướng MVVM.", items: ["ViewModel và LiveData giữ trạng thái màn hình.", "Retrofit/OkHttp gọi Core API; phiên được kiểm tra khi nhận response.", "AI trả bản nháp; FCM đánh thức việc đồng bộ thông báo."], source: "../../android/app/src/main/java/com/example/fintrack/app/" },
-  admin: { kicker: "Giao diện quản trị", title: "Web Admin", description: "React và TypeScript: thống kê, người dùng, danh mục mặc định, thông báo hệ thống.", items: ["Routes, components và hooks tách hiển thị khỏi truy vấn.", "Axios gắn token và tự làm mới phiên.", "Bản build được Nginx phục vụ, /api được proxy tới backend."], source: "../../web-admin/src/" },
-  edge: { kicker: "Cửa vào công khai", title: "HTTPS và reverse proxy", description: "Cloudflare và reverse proxy nhận kết nối HTTPS và chuyển tới đúng ứng dụng trên VPS.", items: ["Staging có Nginx trên host và Caddy cho đường API.", "Web Admin có Nginx trong container, proxy /api tới backend:8080.", "AI service và database không có đường public."], source: "../deployment/VULTR_STAGING_GUIDE.md" },
-  core: { kicker: "Lõi nghiệp vụ", title: "Spring Boot Core API", description: "Điểm kiểm soát chung cho xác thực, dữ liệu tài chính, quản trị và AI Gateway.", items: ["JWT, quyền USER/ADMIN và quyền sở hữu dữ liệu.", "Giao dịch, ngân sách, báo cáo và các worker thông báo.", "Gọi AI service bằng token nội bộ; chỉ ghi sổ qua Transaction API."], source: "../../backend/src/main/java/com/fintrack/api/" },
-  pg: { kicker: "Nguồn sự thật", title: "PostgreSQL 17", description: "Lưu người dùng, ví, giao dịch, bút toán, ngân sách, phiên đăng nhập, thông báo và outbox.", items: ["Schema do Flyway quản lý; Hibernate chỉ validate.", "Giao dịch và bút toán được ghi nguyên tử, có ràng buộc tại DB.", "Không lấy số tiền từ AI làm dữ liệu gốc."], source: "../../backend/src/main/resources/db/migration/" },
-  redis: { kicker: "Hỗ trợ giới hạn", title: "Redis", description: "Bộ đếm cho giới hạn tần suất đăng nhập và quota AI. Không chứa số dư hay giao dịch.", items: ["Cửa sổ cố định bằng script Lua.", "Redis lỗi thì dùng tạm bộ nhớ trong của instance.", "Phiên refresh nằm ở PostgreSQL, không ở Redis."], source: "../../backend/src/main/resources/application.yml" },
-  ai: { kicker: "Dịch vụ nội bộ", title: "FastAPI AI service", description: "Xử lý prompt, gọi LLM/VLM, kiểm tra JSON đầu ra và chuẩn hóa dữ liệu.", items: ["/internal/v1/voice/extract, /receipts/extract, /chat/turn.", "Core gọi bằng X-Internal-Token trong mạng nội bộ.", "Không truy cập database tài chính, không tự ghi giao dịch."], source: "../../ai-service/app/main.py" },
-  external: { kicker: "Tích hợp bên ngoài", title: "Nhà cung cấp", description: "Mỗi dịch vụ một mục đích, một bộ credential riêng.", items: ["LLM/VLM: AI service gọi provider tương thích OpenAI.", "FCM: backend chỉ gửi mã định danh; Android tự lấy nội dung.", "Resend: email OTP và email thông báo khi được bật."], source: "../../backend/src/main/java/com/fintrack/api/service/notification/" }
-};
-function selectNode(key) {
-  const data = COMPONENTS[key];
-  document.querySelectorAll("[data-node]").forEach(n => n.setAttribute("aria-pressed", String(n.dataset.node === key)));
-  document.querySelectorAll("[data-link]").forEach(e => e.classList.toggle("hot", e.dataset.link.split(" ").includes(key)));
-  document.getElementById("inspect-kicker").textContent = data.kicker;
-  document.getElementById("inspect-title").textContent = data.title;
-  document.getElementById("inspect-description").textContent = data.description;
-  document.getElementById("inspect-list").replaceChildren(...data.items.map(t => { const li = document.createElement("li"); li.textContent = t; return li; }));
-  const a = document.getElementById("inspect-source"); a.href = data.source; a.textContent = "Source: " + data.source.replace(/^(\.\.\/)+/, "");
-}
-document.querySelectorAll("[data-node]").forEach(b => b.addEventListener("click", () => selectNode(b.dataset.node)));
-selectNode("core");
-</script>
-<script src="assets/app.js"></script>
+<script src="assets/landing.js"></script>
 </body>
 </html>
