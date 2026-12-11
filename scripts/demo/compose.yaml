@@ -1,0 +1,80 @@
+name: dong-demo-student
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: dong_demo_student_2026
+      POSTGRES_USER: dong_demo
+      POSTGRES_PASSWORD: ${DEMO_DB_PASSWORD:?Set DEMO_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:15449:5432"
+    volumes:
+      - demo_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dong_demo -d dong_demo_student_2026"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:7.4-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  backend:
+    build:
+      context: ../../backend
+    image: finance-manager-backend:demo-student
+    ports:
+      - "127.0.0.1:18092:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: dong_demo_student_2026
+      DB_USERNAME: dong_demo
+      DB_PASSWORD: ${DEMO_DB_PASSWORD:?Set DEMO_DB_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      AUTH_RATE_LIMIT_KEY_PREFIX: "fintrack:demo-student:auth:rate-limit:"
+      AUTH_JWT_ISSUER: dong-demo-local
+      AUTH_REFRESH_COOKIE: "false"
+      AI_ENABLED: ${DEMO_AI_ENABLED:-false}
+      AI_SERVICE_URL: http://ai-service:8000
+      AI_INTERNAL_TOKEN: ${DEMO_AI_INTERNAL_TOKEN:-}
+      NOTIFICATION_PRODUCERS_ENABLED: "true"
+      NOTIFICATION_EMAIL_ENABLED: "false"
+      NOTIFICATION_PUSH_ENABLED: "false"
+      APP_NOTIFICATIONS_POLL_DELAY_MS: "1000"
+      LOGGING_LEVEL_ROOT: WARN
+      LOGGING_LEVEL_COM_FINTRACK_API: INFO
+      LOGGING_LEVEL_ORG_HIBERNATE_SQL: "OFF"
+      LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_JDBC: "OFF"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+  web-admin:
+    build:
+      context: ../../web-admin
+    image: finance-manager-web-admin:demo-student
+    ports:
+      - "127.0.0.1:18093:80"
+    depends_on:
+      - backend
+  ai-service:
+    profiles: [ai]
+    build:
+      context: ../../ai-service
+    image: finance-manager-ai-service:demo-student
+    environment:
+      AI_INTERNAL_TOKEN: ${DEMO_AI_INTERNAL_TOKEN:-}
+      LLM_PROVIDER: openai_compat
+      LLM_BASE_URL: ${DEMO_LLM_BASE_URL:-}
+      LLM_API_KEY: ${DEMO_LLM_API_KEY:-}
+      LLM_MODEL: ${DEMO_LLM_MODEL:-}
+      LLM_TIMEOUT_SECONDS: "15"
+volumes:
+  demo_postgres:

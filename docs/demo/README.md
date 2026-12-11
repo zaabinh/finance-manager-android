@@ -1,0 +1,81 @@
+# Bộ dữ liệu demo sinh viên Đồng — 29/12/2026
+
+Ngày chốt: **29/12/2026**, timezone **Asia/Ho_Chi_Minh**, tiền **VND**. Source nền: develop `4aa0035`, schema Flyway **V1–V18**.
+
+- Main: `demo_student_2026_main`, tên Nguyễn Minh, **165 giao dịch**, chi mỗi ngày 01/11–29/12 (59 ngày).
+- Thu mỗi tháng: lương làm thêm 3.000.000, gia đình hỗ trợ 4.000.000 thuộc Thu nhập khác, thưởng 500.000.
+- Chi: tháng 11 **4.900.000**, tháng 12 đến 29/12 **4.850.000**.
+- Ví: Tiền mặt/CASH, Ngân hàng/BANK, Tiết kiệm/SAVINGS, Khẩn cấp/SAVINGS.
+- Sáu danh mục chi đúng yêu cầu; ba danh mục thu đều có giao dịch.
+- Main + fresh/onboarding + CRUD + 10 sinh viên phụ = **13 USER**. Có 11 ACTIVE, 1 LOCKED, 1 DISABLED. Thống kê Admin đọc dữ liệu thật từ các bảng này.
+- Không seed AI usage, không có tiện ích/ảnh mẫu hay script tự tạo giao dịch voice/OCR/chat. Bạn thao tác AI trên điện thoại.
+- SQL bootstrap tài khoản synthetic verified và onboarding; điều này không chứng minh OTP/email hoạt động.
+
+## Tài liệu cần mở
+
+| Nhu cầu | File |
+|---|---|
+| Dữ liệu thực tế đã nạp staging đến 10/12 | [STAGING_STATUS.md](STAGING_STATUS.md) |
+| Reviewer dựng lại trên server của họ | [REPRODUCIBILITY_SERVER.md](REPRODUCIBILITY_SERVER.md) |
+| Quay deployment + API validation | [BACKEND_VIDEO_GUIDE.md](BACKEND_VIDEO_GUIDE.md) |
+| Checklist cả 6 video | [VIDEO_CHECKLIST.md](VIDEO_CHECKLIST.md) |
+| Kịch bản Android và bước cảnh báo live | [SCENARIO.md](SCENARIO.md) |
+| Số liệu cần thấy | [EXPECTED_RESULTS.md](EXPECTED_RESULTS.md) |
+| Bằng chứng kiểm thử và giới hạn | [TEST_RESULTS.md](TEST_RESULTS.md) |
+| Lỗi thường gặp | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) |
+
+## Chạy local trên PowerShell
+
+Cần Docker Desktop Linux containers, Compose plugin, Python 3.11+; từ Git root:
+
+~~~powershell
+python -m venv scripts/demo/.venv
+scripts/demo/.venv/Scripts/python.exe -m pip install -r scripts/demo/requirements.txt
+$env:DEMO_DB_PASSWORD = Read-Host 'Password PostgreSQL cho demo local' -MaskInput
+docker compose --env-file scripts/demo/.env.example -p dong-demo-student -f scripts/demo/compose.yaml up -d --build
+curl.exe --fail http://127.0.0.1:18092/actuator/health/readiness
+scripts/demo/.venv/Scripts/python.exe scripts/demo/seed_demo.py
+scripts/demo/.venv/Scripts/python.exe scripts/demo/verify_demo.py
+~~~
+
+`-MaskInput` cần PowerShell 7. Với Windows PowerShell 5.1, dùng biến process được đặt từ terminal riêng hoặc cách nhập SecureString:
+
+~~~powershell
+$taskSecure = Read-Host 'Password PostgreSQL demo' -AsSecureString
+$taskCredential = [pscredential]::new('demo', $taskSecure)
+$env:DEMO_DB_PASSWORD = $taskCredential.GetNetworkCredential().Password
+~~~
+
+`seed_demo.py` hỏi mật khẩu tài khoản bằng getpass; plaintext không nằm trong SQL/Git/manifest. Tất cả tài khoản synthetic dùng mật khẩu bạn vừa chọn. Giữ DB password để dùng lại volume; thay biến môi trường không đổi mật khẩu DB đã tồn tại.
+
+Stack mới riêng `dong-demo-student`: API **18092**, Web Admin **18093**, PostgreSQL **15449**, tất cả bind loopback. Không sử dụng volume/cổng của bộ demo cũ hay staging.
+
+## SQL để mang sang staging
+
+[seed_demo.sql](../../scripts/demo/sql/seed_demo.sql) là file **độc lập**: không cần Python hoặc file SQL phụ để nạp, chỉ cần psql 17 và biến môi trường. Python chỉ dùng để xuất lại hoặc tạo BCrypt hash.
+
+Bốn entry point trong `scripts/demo/sql`:
+
+- `seed_demo.sql`: tạo bộ dữ liệu, hoặc verify/no-op nếu đã giống hệt.
+- `verify_demo.sql`: kiểm tra baseline và invariants, không login hoặc ghi dữ liệu tài chính.
+- `reset_demo_local.sql`: xóa đúng nhóm USER synthetic trên dedicated local DB, cần xác nhận riêng; từ chối staging.
+- `admin_local.sql`: tạo ADMIN riêng cho reviewer trên dedicated local DB. Không promote USER trong bộ seed, không chạy trên staging.
+
+`expected.json` chứa identity và totals synthetic, không chứa password/token/hash. ID dùng UUIDv5 theo namespace. Chạy lại không thay mật khẩu hay ghi đè dữ liệu đã sửa; mismatch/partial dataset làm transaction rollback. Sau khi bạn thao tác app, baseline verifier có thể fail đúng thiết kế. Dùng reset local hoặc namespace mới; không sửa SQL để bỏ kiểm tra.
+
+Xuất lại: `python scripts/demo/export_demo_sql.py`. Namespace khác: `--namespace student-rehearsal-2`; thao tác này xuất một bộ ID/username khác vào thư mục SQL.
+
+Để xuất riêng bản đến một ngày sớm hơn: `python scripts/demo/export_demo_sql.py --as-of 2026-12-10 --output .demo-state/staging-2026-12-10`. Cách này bỏ giao dịch sau ngày chốt, giữ nguyên số tiền/ID lịch sử; không ghi đè SQL mặc định29/12. Staging đã được nạp bản10/12 theo [STAGING_STATUS.md](STAGING_STATUS.md).
+
+**Local được phép nạp giao dịch tương lai đến 29/12 theo quyết định demo.** Trước ngày đó, Dashboard/ví/ngân sách có thể tính các dòng tương lai, nhưng Report có snapshot cutoff hiện tại. Đây không phải cùng một snapshot thời gian. Staging script từ chối giao dịch tương lai; nạp bản cuối từ 29/12, sau 00:01 giờ Việt Nam. Không đổi clock server hoặc sửa logic app để làm số liệu trông khớp.
+
+Cách nạp staging, backup và kiểm tra: xem mục staging trong [BACKEND_VIDEO_GUIDE.md](BACKEND_VIDEO_GUIDE.md).
+
+## Kiểm thử
+
+~~~powershell
+scripts/demo/.venv/Scripts/python.exe -m unittest discover -s scripts/demo -p 'test_*.py' -v
+scripts/demo/.venv/Scripts/python.exe scripts/demo/integration_demo.py
+~~~
+
+Integration cần stack trên đang chạy. Nó dùng namespace `integration-*` mới, thực thi SQL và API thật, kiểm tra nạp lặp/giữ password, sửa dữ liệu rồi chứng minh seed từ chối overwrite, reset/reseed và giữ account ngoài nhóm. Trong tháng 12/2026, nó còn tạo hai khoản chi qua API để kiểm chứng cảnh báo live trong Inbox; ngoài tháng đó case live được ghi rõ là skipped. Nó dọn đúng fixture tự tạo; không reset namespace demo chính.
