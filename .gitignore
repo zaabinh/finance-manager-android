@@ -29,3 +29,6 @@ firebase-service-account-dong.json
 .demo-state/
 other/
 /Others/
+/scripts/demo/
+/docs/demo/
+/docs/architecture/assets/screens/[0-9]*.jpg
