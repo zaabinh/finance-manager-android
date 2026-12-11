@@ -1,12 +1,60 @@
 """Export portable psql scripts; credentials are supplied only at execution."""
 import argparse
 import json
+import os
+import tempfile
 import uuid
 from datetime import date
 from pathlib import Path
 from dataset import build, NAMESPACE, AS_OF
 
 SQL_DIR = Path(__file__).parent / "sql"
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+SEED_SQL = "seed_demo.sql"
+VERIFY_SQL = "verify_demo.sql"
+RESET_SQL = "reset_demo_local.sql"
+ADMIN_SQL = "admin_local.sql"
+SQL_ENTRYPOINTS = (SEED_SQL, VERIFY_SQL, RESET_SQL, ADMIN_SQL)
+ARTIFACT_NAMES = frozenset((*SQL_ENTRYPOINTS, "expected.json"))
+
+
+def export_directory(value):
+    requested = Path(value).expanduser()
+    if ".." in requested.parts:
+        raise ValueError("Export path must not contain parent traversal")
+    destination = requested.absolute()
+    roots = (SQL_DIR.absolute(), PROJECT_ROOT / ".demo-state", Path(tempfile.gettempdir()).resolve())
+    root = next((base for base in roots if destination.is_relative_to(base)), None)
+    if root is None:
+        raise ValueError("Export only to scripts/demo/sql, .demo-state, or the OS temporary directory")
+    for part in (destination, *destination.parents):
+        if part.is_symlink() or getattr(part, "is_junction", lambda: False)():
+            raise ValueError("Export directories must not use symbolic links or junctions")
+        if part == root:
+            break
+    if not destination.resolve().is_relative_to(root.resolve()):
+        raise ValueError("Export path escapes its allowed root")
+    destination.mkdir(parents=True, exist_ok=True)
+    return destination.resolve()
+
+
+def write_artifacts(destination, artifacts):
+    if set(artifacts) != ARTIFACT_NAMES:
+        raise ValueError("Unexpected export artifact names")
+    for name, text in artifacts.items():
+        target = destination / name
+        if target.is_symlink():
+            raise ValueError("Export artifacts must not be symbolic links")
+        # Replacing the directory entry never truncates an unrelated hard-link target.
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="\n", dir=destination, delete=False) as staged:
+                temporary = Path(staged.name)
+                staged.write(text)
+            os.replace(temporary, target)
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
 CONTEXT = r"""
 \set ON_ERROR_STOP on
 \set QUIET on
@@ -83,9 +131,11 @@ END $password$;
 
 def export(namespace=NAMESPACE, output=SQL_DIR, as_of=AS_OF):
     d = build(namespace, as_of)
-    output = Path(output)
-    output.mkdir(parents=True, exist_ok=True)
-    write = lambda name, text: (output / name).write_text(text.strip() + "\n", encoding="utf-8")
+    output = export_directory(output)
+    artifacts = {}
+
+    def write(name, text):
+        artifacts[name] = text.strip() + "\n"
     configs = json.dumps({k: d[k] for k in ("namespace", "as_of")}, ensure_ascii=False)
     payload = "CREATE TEMP TABLE _demo_config ON COMMIT DROP AS SELECT * FROM jsonb_to_record($cfg$" + configs + "$cfg$::jsonb) AS x(namespace text, as_of date);\n"
     specs = []
@@ -147,7 +197,7 @@ SELECT pg_temp.demo_check();
     inserts = "\n".join(
         f"INSERT INTO fintrack.{table}({cols}{',password_hash' if table == 'users' else ''}) SELECT {cols}{',(SELECT hash FROM _demo_password)' if table == 'users' else ''} FROM _demo_{table};"
         for table, cols, _ in specs)
-    write("seed_demo.sql", "\\ir _context.sql\n" + PASSWORD + r"""
+    write(SEED_SQL, "\\ir _context.sql\n" + PASSWORD + r"""
 DO $seed$
 DECLARE existing_count int;
 BEGIN
@@ -167,13 +217,13 @@ SET CONSTRAINTS ALL IMMEDIATE;
 COMMIT;
 \echo 'PASS: demo baseline matches; existing rows/passwords preserved.'
 """)
-    write("verify_demo.sql", r"""
+    write(VERIFY_SQL, r"""
 \ir _context.sql
 \ir _checks.sql
 ROLLBACK;
 \echo 'PASS: expected dataset and ledger invariants.'
 """)
-    write("reset_demo_local.sql", r"""
+    write(RESET_SQL, r"""
 \ir _context.sql
 \getenv demo_reset DEMO_CONFIRM_RESET
 \if :{?demo_reset}
@@ -206,7 +256,7 @@ COMMIT;
 """)
     admin_id = str(uuid.uuid5(uuid.uuid5(uuid.NAMESPACE_URL, "dong-demo:" + namespace), "user:admin"))
     admin_name = "demo_" + namespace.replace("-", "_") + "_admin"
-    write("admin_local.sql", "\\ir _context.sql\n" + PASSWORD + f"""
+    write(ADMIN_SQL, "\\ir _context.sql\n" + PASSWORD + f"""
 DO $admin$
 BEGIN
  IF (SELECT environment FROM _demo_runtime)<>'local' THEN RAISE EXCEPTION 'Admin bootstrap is local-only'; END IF;
@@ -228,12 +278,14 @@ COMMIT;
 """)
     # Keep each entry point standalone: copy just seed_demo.sql to the VPS if desired.
     context = CONTEXT.replace("\\ir _dataset.sql", payload)
-    for name in ("seed_demo.sql", "verify_demo.sql", "reset_demo_local.sql", "admin_local.sql"):
-        body = (output / name).read_text(encoding="utf-8")
-        write(name, body.replace("\\ir _context.sql", context).replace("\\ir _checks.sql", checks))
+    for name in SQL_ENTRYPOINTS:
+        body = artifacts[name]
+        write(name, "-- Generated by scripts/demo/export_demo_sql.py; do not edit. PostgreSQL psql.\n"
+              + body.replace("\\ir _context.sql", context).replace("\\ir _checks.sql", checks))
     for name in ("_dataset.sql", "_checks.sql", "_context.sql"):
-        (output / name).unlink()
+        del artifacts[name]
     write("expected.json", json.dumps({k: v for k, v in d.items() if k != "tables"}, ensure_ascii=False, indent=2))
+    write_artifacts(output, artifacts)
     return d
 
 

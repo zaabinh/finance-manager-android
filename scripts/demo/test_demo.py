@@ -1,5 +1,7 @@
 """Offline checks for dates, actual ledger postings and exact demo money totals."""
 import json
+import hashlib
+import os
 import tempfile
 import unittest
 from collections import defaultdict
@@ -10,6 +12,53 @@ from export_demo_sql import export
 
 
 class DatasetTests(unittest.TestCase):
+    def test_dataset_matches_pre_refactor_full_and_staging_snapshots(self):
+        snapshots = {
+            date(2026, 12, 10): "fe89c4678e0e8eb2238ae52ba4e3785a21521e54816f79210958477ddf3c1185",
+            AS_OF: "4fcbb90915fa1ec3113de5c1afbc5915dd282c6e775436d5899b4925b5b5fd8a",
+        }
+        for cutoff, digest in snapshots.items():
+            with self.subTest(cutoff=cutoff):
+                payload = json.dumps(build(as_of=cutoff), sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+                self.assertEqual(hashlib.sha256(payload.encode()).hexdigest(), digest)
+
+    def test_export_rejects_parent_traversal(self):
+        with tempfile.TemporaryDirectory() as folder:
+            destination = Path(folder) / "safe" / ".." / "escaped"
+            with self.assertRaises(ValueError):
+                export(output=destination)
+            self.assertFalse((Path(folder) / "escaped").exists())
+
+    def test_export_cannot_overwrite_an_unrelated_hard_link(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            output = root / "output"
+            output.mkdir()
+            sentinel = root / "unrelated.sql"
+            sentinel.write_text("keep this unrelated file", encoding="utf-8")
+            os.link(sentinel, output / "seed_demo.sql")
+            export(output=output)
+            self.assertEqual(sentinel.read_text(encoding="utf-8"), "keep this unrelated file")
+
+    def test_export_rejects_symlink_artifacts_and_directories(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            output = root / "output"
+            output.mkdir()
+            sentinel_file = root / "unrelated.sql"
+            sentinel_file.write_text("keep unrelated data", encoding="utf-8")
+            try:
+                (output / "seed_demo.sql").symlink_to(sentinel_file)
+            except OSError as error:
+                self.skipTest(f"OS does not allow this user to create symbolic links: {error}")
+            with self.assertRaises(ValueError):
+                export(output=output)
+            self.assertEqual(sentinel_file.read_text(encoding="utf-8"), "keep unrelated data")
+            linked_directory = root / "linked"
+            linked_directory.symlink_to(output, target_is_directory=True)
+            with self.assertRaises(ValueError):
+                export(output=linked_directory)
+
     def test_staging_cutoff_omits_future_postings_without_rescaling_history(self):
         full, partial = build(), build(as_of=date(2026, 12, 10))
         expected = [t for t in full["tables"]["transactions"] if t["occurred_at"][:10] <= "2026-12-10"]
@@ -77,8 +126,9 @@ class DatasetTests(unittest.TestCase):
         self.assertEqual(risks[12], {"SAFE", "WARNING", "EXCEEDED"})
 
     def test_generation_is_stable_namespaced_and_has_no_ai_usage_data(self):
-        self.assertEqual(build(), build())
-        first, other = build(), build("integration-example")
+        first, repeated = build(), build()
+        self.assertEqual(first, repeated)
+        other = build("integration-example")
         self.assertNotEqual(first["accounts"]["main"]["id"], other["accounts"]["main"]["id"])
         self.assertEqual(len(first["accounts"]), 13)
         self.assertNotIn("ai_usage_events", first["tables"])
