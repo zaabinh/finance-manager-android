@@ -23,7 +23,7 @@ Video/
 | Android | Login, onboarding account riêng, Home/4 ví, thu/chi/chuyển, categories, ngân sách, Inbox/tray, report/Story, AI tự thao tác trên phone | Một luồng đầy đủ; kiểm tra số dư và confirmation; không nhầm forecast local với report snapshot |
 | Deployment | SHA, config đã che secrets, build/pull, services/network, migrations, health, truy cập VPS, restart/persistence và rollback | Backend thực sự trên cloud/VPS; không chỉ quay localhost |
 | API validation | Positive/negative auth, validation, ownership/RBAC, idempotency, insufficient balance, CRUD/void | Status/errorCode và DB/balance thay đổi đúng; không lưu trùng |
-| Reproducibility | Checkout SHA trên server riêng, cài prerequisite, build, seed SQL, tests, health, login, restart | Người khác có thể làm lại bằng hướng dẫn, không cần account hạ tầng của nhóm |
+| Reproducibility | Checkout SHA trên server riêng, cài prerequisite, chạy bootstrap_demo.py, tests, health, login, restart | Một lệnh tự build, tạo database/schema và nạp dữ liệu chốt29/12; reviewer không cần account hạ tầng của nhóm |
 
 ## Hai tài liệu thao tác chính
 

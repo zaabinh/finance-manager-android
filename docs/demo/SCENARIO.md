@@ -3,10 +3,10 @@
 ## Chuẩn bị
 
 1. Nạp SQL, chạy verifier trước mọi thao tác live; đối chiếu [EXPECTED_RESULTS.md](EXPECTED_RESULTS.md).
-2. Đăng nhập `demo_student_2026_main` bằng mật khẩu đã nhập khi seed.
+2. Đăng nhập main `demouser123` / `Demo@123`. Nếu app còn phiên cũ, đăng xuất rồi đăng nhập lại.
 3. Kiểm tra đúng môi trường. Điện thoại dùng APK staging hiện tại sẽ vào API staging của dự án, không tự trỏ đến local SQL database.
 4. Để Android dev emulator vào stack local/server reviewer, dùng port8080 theo [REPRODUCIBILITY_SERVER.md](REPRODUCIBILITY_SERVER.md). Không mặc định rằng adb reverse đổi được BASE_URL.
-5. Nếu local đang trước 29/12, nói rõ dataset forecast; quay Report/Story tháng 11 để thể hiện tháng hoàn chỉnh.
+5. Nếu đang trước 29/12 (local hoặc staging), nói rõ dataset đã nạp trước đến29/12; quay Report/Story tháng11 để thể hiện tháng hoàn chỉnh. Report tháng12 vẫn có cutoff thời gian thực.
 6. Chờ producer xử lý baseline trước khi thử cảnh báo. FCM/Resend/AI cần cấu hình runtime riêng; stack reviewer mặc định không có các credential đó.
 
 ## Android

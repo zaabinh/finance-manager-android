@@ -1,6 +1,28 @@
 # Bằng chứng kiểm thử bộ demo sinh viên
 
-Ngày kiểm thử: **10/12/2026**. Source nền: develop `4aa003514901d8c71721d55d16f1b395bd33f8e7`, cùng bộ file demo đi kèm. Khi bàn giao reviewer, dùng `git rev-parse HEAD` để ghi SHA đầy đủ của commit chứa bộ demo; SHA nền không thay thế SHA bàn giao.
+## Cập nhật đăng nhập demo — 11/12/2026
+
+- **13 unit tests PASS**: thêm kiểm tra BCrypt `Demo@123`, username chỉ đổi ở namespace mặc định và snapshot còn nguyên sau khi chuẩn hóa riêng username cũ.
+- PostgreSQL DB kiểm thử riêng: seed mới tạo `demouser123` với đúng mật khẩu;12 tài khoản phụ giữ password runtime. Migration từ tên cũ, collision rollback, chạy lại và verify baseline: PASS. DB kiểm thử đã được dọn sau khi hoàn tất.
+- Đã đổi main trên staging và local hiện hữu, có backup trước khi đổi; toàn bộ dữ liệu tài chính và các tài khoản khác được đối chiếu giữ nguyên. Login/logout và Dashboard qua API hai môi trường: PASS. Tên cũ bị từ chối trên staging; fresh/CRUD vẫn đăng nhập bằng password riêng.
+- Local từng lỗi PostgreSQL password không khớp cấu hình container; đã đồng bộ role DB theo password riêng đang có trong cấu hình PostgreSQL/backend, không đổi sang password demo của ứng dụng. Backend/Admin local đã chạy lại.
+
+## Cập nhật 11/12/2026 — tự dựng DB và bổ sung đến29/12
+
+Nền develop `7f88e74`, cùng các thay đổi của nhánh `fix/demo-dec29-repro`. Ghi SHA đầy đủ của commit bàn giao sau khi publish, không dùng SHA nền thay thế.
+
+- **12 unit tests PASS**, gồm snapshot nguyên vẹn, ledger, kiểm tra filesystem export, SQL extension và readiness retry khi socket backend chưa sẵn sàng.
+- Chạy `bootstrap_demo.bootstrap()` với Compose project kiểm thử riêng trên **volume PostgreSQL mới**: build backend/Web Admin, tạo DB từ POSTGRES_DB, Flyway V1–V18, nạp seed29/12, tạo ADMIN và verifier PASS. Chạy lại giữ dữ liệu/mật khẩu: PASS.
+- Chạy integration PostgreSQL/API thật: bản10/12 → extension29/12 → chạy lại; từ chối và rollback khi note baseline đã sửa; giữ password. Thêm giao dịch app ngoài fixture rồi chạy extension: giữ dòng mới và Inbox cảnh báo thật.
+- Dashboard, Report theo snapshotAt, SAFE/WARNING/EXCEEDED, Admin API, hai cảnh báo live 10.000/50.000, reset/reseed namespace test và sentinel ngoài nhóm: PASS.
+- Staging: kiểm tra bản10/12 nguyên vẹn, tạo backup mới và kiểm tra pg_restore --list; guard future từ chối khi thiếu xác nhận, extension chạy thử ROLLBACK không thay dòng cũ: PASS. Kết quả nạp chính thức/API ở [STAGING_STATUS.md](STAGING_STATUS.md).
+- Không thay migration/schema hoặc logic tính tiền. Không kiểm thử lại UI điện thoại/FCM/email/provider AI trong lượt này. Quy trình build mới kiểm thử bằng Docker Desktop; chưa chạy trên VPS Ubuntu trống của reviewer.
+
+Các stack kiểm thử dùng project `dong-demo-dec29-check` / `dong-demo-dec29-final-check`, cổng loopback riêng của bộ demo. Các container có trước và volume `dong-demo-student` cũ không bị sửa.
+
+## Lịch sử kiểm thử ban đầu — 10/12/2026
+
+Source nền lúc đó: develop `4aa003514901d8c71721d55d16f1b395bd33f8e7`, cùng bộ file demo đi kèm. Các số lượng dưới đây mô tả lần kiểm thử ban đầu.
 
 ## Môi trường thực tế
 

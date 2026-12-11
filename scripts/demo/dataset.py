@@ -7,7 +7,9 @@ from zoneinfo import ZoneInfo
 
 ZONE = ZoneInfo("Asia/Ho_Chi_Minh")
 AS_OF = date(2026, 12, 29)
+MAX_AS_OF = date(2026, 12, 31)
 NAMESPACE = "student-2026"
+MAIN_USERNAME = "demouser123"
 FOOD = "Ăn uống"
 SHOPPING = "Mua sắm"
 BILLS = "Hóa đơn định kì"
@@ -64,8 +66,9 @@ class AccountSeed:
     def __init__(self, namespace, index, key, ident, tables):
         self.index, self.key, self.ident, self.tables = index, key, ident, tables
         self.user = ident("user:" + key)
-        username = "demo_" + namespace.replace("-", "_") + "_" + key
-        self.account = {"id": self.user, "username": username, "email": username + "@example.com"}
+        legacy_name = "demo_" + namespace.replace("-", "_") + "_" + key
+        username = MAIN_USERNAME if namespace == NAMESPACE and key == "main" else legacy_name
+        self.account = {"id": self.user, "username": username, "email": legacy_name + "@example.com"}
         self.categories = {}
         self.wallets = {}
 
@@ -228,8 +231,8 @@ def expected_results(tables, main):
 def build(namespace=NAMESPACE, as_of=AS_OF):
     if not re.fullmatch(r"[a-z][a-z0-9-]{0,27}", namespace):
         raise ValueError("namespace must be 1-28 lowercase letters/digits/hyphens")
-    if not date(2026, 12, 1) <= as_of <= AS_OF:
-        raise ValueError("as_of must be between 2026-12-01 and 2026-12-29")
+    if not date(2026, 12, 1) <= as_of <= MAX_AS_OF:
+        raise ValueError("as_of must be between 2026-12-01 and 2026-12-31")
     owner = uuid.uuid5(uuid.NAMESPACE_URL, "dong-demo:" + namespace)
 
     def ident(key):
@@ -242,6 +245,11 @@ def build(namespace=NAMESPACE, as_of=AS_OF):
     for index, key in enumerate(keys):
         account = AccountSeed(namespace, index, key, ident, tables)
         account.seed()
+        # Preserve the deployed Dec29 ledger exactly; append the final two days.
+        if key == "main" and as_of > AS_OF:
+            for day in range(30, as_of.day + 1):
+                account.post(f"12:extension-food:{day}", "EXPENSE", 25_000, date(2026, 12, day), FOOD,
+                             wallet="cash", payee="Căn tin trường", note="Bữa ăn cuối năm", hour=8)
         accounts[key] = account.account
     apply_cutoff(tables, as_of)
     return {"version": 2, "namespace": namespace, "as_of": as_of.isoformat(), "accounts": accounts,

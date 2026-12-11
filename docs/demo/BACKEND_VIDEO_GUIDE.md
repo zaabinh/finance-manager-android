@@ -12,7 +12,7 @@ Bàn giao hai clip: **Deployment** và **API validation**. Thao tác theo các b
 | 4. Khởi động | docker compose ps và health | Container chạy; readiness API và web health UP |
 | 5. Database | SELECT version/description/success từ flyway_schema_history | Migration thành công, DB/Redis không public |
 | 6. Truy cập | Curl/Swagger, Admin qua HTTPS hoặc tunnel đã mô tả | Request vào backend trên VPS, không nhầm backend localhost |
-| 7. Dữ liệu | Nạp SQL trên môi trường đã chọn và verify | Main có 4 ví, totals và 3 trạng thái ngân sách |
+| 7. Dữ liệu | Server reviewer chạy bootstrap_demo.py tự tạo DB/schema/nạp SQL; staging dùng extension sau backup | Main có 4 ví, totals và 3 trạng thái ngân sách |
 | 8. Bền vững | Restart backend rồi login lại | Dữ liệu còn, ứng dụng sẵn sàng |
 | 9. Phục hồi | Chỉ ra backup, rollback image, secret mount | Không down -v/truncate staging để chữa lỗi |
 
@@ -24,51 +24,60 @@ Deploy script staging nhận `<service> <40-char-sha>` với service `ai-service
 
 ## A1. Nạp SQL vào staging sau khi đã kiểm thử local
 
-**Trạng thái thực tế:** staging đã nạp bản cutoff10/12 theo [STAGING_STATUS.md](STAGING_STATUS.md). Các số liệu đầy đủ29/12 bên dưới thuộc bản forecast local. Không nạp đè bản đầy đủ lên cùng namespace đang được sử dụng.
+**Trạng thái thực tế:** staging được bổ sung từ bản10/12 lên đủ **29/12/2026** theo quyết định mới của Bình; xem [STAGING_STATUS.md](STAGING_STATUS.md). Dùng `extend_demo.sql` cho bộ đã có, không reset rồi seed lại.
 
-Bản cuối dành cho **29/12/2026 sau 00:01 Asia/Ho_Chi_Minh**. Script staging từ chối các transaction tương lai; không bỏ guard chỉ để nạp sớm. Có thể nạp lại không đổi gì nếu baseline vẫn nguyên vẹn.
+Trước 29/12, phải truyền rõ `DEMO_ALLOW_FUTURE=DEMO_2026_12_29`. Ngoại lệ này chỉ dành cho namespace `student-2026` với cutoff29/12; các bộ staging khác vẫn bị chặn future. Report vẫn cắt tại `snapshotAt` thật, còn Dashboard/ngân sách tính các dòng POSTED tương lai đã nạp.
 
-Trên máy quản trị, lấy file seed_demo.sql và verify_demo.sql từ **đúng SHA đã kiểm thử**; mỗi file độc lập. Copy vào thư mục làm việc riêng của người quản trị trên VPS. SQL yêu cầu schema V1–V18, nếu staging đã nâng schema thì phải đối chiếu lại trước.
+Trên máy quản trị, lấy `extend_demo.sql`, `verify_demo.sql`, `expected.json` từ **đúng SHA đã kiểm thử**; mỗi SQL độc lập. Copy vào `$HOME/dong-demo` trên VPS. SQL yêu cầu schema V1–V18; nếu staging đã nâng schema thì đối chiếu tương thích trước. Server reviewer mới chỉ cần chạy bootstrap theo [REPRODUCIBILITY_SERVER.md](REPRODUCIBILITY_SERVER.md); các lệnh `/srv/dong` dưới đây chỉ cho staging hiện hữu.
 
 Từ /srv/dong, backup trước khi nạp:
 
 ~~~bash
 umask 077
 mkdir -p "$HOME/dong-demo-backups"
+DEMO_BACKUP_DIR="$(mktemp -d "$HOME/dong-demo-backups/dec29-XXXXXXXX")"
 docker compose --env-file .env -f compose.yaml exec -T postgres \
   sh -c 'exec pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' \
-  > "$HOME/dong-demo-backups/before-student-demo.dump"
-test -s "$HOME/dong-demo-backups/before-student-demo.dump"
+  > "$DEMO_BACKUP_DIR/before.dump"
+test -s "$DEMO_BACKUP_DIR/before.dump"
+docker compose --env-file .env -f compose.yaml exec -T postgres pg_restore --list \
+  < "$DEMO_BACKUP_DIR/before.dump" > /dev/null
+sha256sum "$DEMO_BACKUP_DIR/before.dump"
 ~~~
 
-Tên file backup ví dụ là cố định; chọn file mới khi đã có backup cũ, không ghi đè bản cần giữ. Đối chiếu tên DB qua lệnh chỉ đọc:
+Mỗi lần chạy tạo thư mục backup mới, không ghi đè bản cũ. Đối chiếu tên DB qua lệnh chỉ đọc:
 
 ~~~bash
 docker compose --env-file .env -f compose.yaml exec -T postgres \
   sh -c 'exec psql -X -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "SELECT current_database()"'
 ~~~
 
-Đặt DEMO_EXPECTED_DATABASE bằng **tên staging chính xác vừa xác minh**, không tự suy từ ví dụ. Script đòi tên có staging và từ chối prod. BCrypt hash được tạo bằng `hash_password.py` trên máy có Python/bcrypt; password được nhập kín. Trên VPS, nhận hash qua kênh quản trị riêng hoặc dùng helper trong checkout; không đưa vào Git/video.
+Đặt DEMO_EXPECTED_DATABASE bằng **tên staging chính xác vừa xác minh**, không tự suy từ ví dụ. Script đòi tên có staging và từ chối prod. Extension không cần mật khẩu/hash vì không tạo hay sửa tài khoản.
 
 ~~~bash
 export DEMO_ENV=staging
 export DEMO_EXPECTED_DATABASE='<TEN_DB_STAGING_DA_XAC_MINH>'
 export DEMO_CONFIRM_STAGING=I_UNDERSTAND_DEMO_DATA
-read -r -s -p 'BCrypt cost-12 hash: ' DEMO_PASSWORD_HASH
-printf '\n'
-export DEMO_PASSWORD_HASH
+export DEMO_ALLOW_FUTURE=DEMO_2026_12_29
+# Với bộ cũ: chạy migration đăng nhập trước khi extension/verifier dùng username mới.
 docker compose --env-file .env -f compose.yaml exec -T \
-  -e DEMO_ENV -e DEMO_EXPECTED_DATABASE -e DEMO_CONFIRM_STAGING -e DEMO_PASSWORD_HASH \
+  -e DEMO_ENV -e DEMO_EXPECTED_DATABASE -e DEMO_CONFIRM_STAGING -e DEMO_ALLOW_FUTURE \
   postgres sh -c 'exec psql -X -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -f -' \
-  < "$HOME/dong-demo/seed_demo.sql"
+  < "$HOME/dong-demo/update_demo_login.sql"
 docker compose --env-file .env -f compose.yaml exec -T \
-  -e DEMO_ENV -e DEMO_EXPECTED_DATABASE -e DEMO_CONFIRM_STAGING \
+  -e DEMO_ENV -e DEMO_EXPECTED_DATABASE -e DEMO_CONFIRM_STAGING -e DEMO_ALLOW_FUTURE \
+  postgres sh -c 'exec psql -X -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -f -' \
+  < "$HOME/dong-demo/extend_demo.sql"
+docker compose --env-file .env -f compose.yaml exec -T \
+  -e DEMO_ENV -e DEMO_EXPECTED_DATABASE -e DEMO_CONFIRM_STAGING -e DEMO_ALLOW_FUTURE \
   postgres sh -c 'exec psql -X -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -f -' \
   < "$HOME/dong-demo/verify_demo.sql"
-unset DEMO_PASSWORD_HASH
+unset DEMO_ALLOW_FUTURE
 ~~~
 
-Nhớ copy SQL vào đúng $HOME/dong-demo trước. Seed chỉ thêm namespace synthetic, không sửa user thật, default categories toàn cục, migration, AI usage, notification sent/delivery states. Nếu identity collision/partial baseline: dừng, giữ backup và dữ liệu hiện tại; chọn namespace mới sau khi review. Reset local/admin_local bị chặn trên staging.
+Extension kiểm tra baseline10/12, khóa bảng trong transaction ngắn rồi chỉ thêm transactions/entries thiếu; không đổi mật khẩu, user thật hoặc các dòng thêm qua app. Nếu dòng baseline đã sửa/thiếu, toàn bộ extension rollback. Có baseline event cho phần fixture mới để tránh phát lại cảnh báo lịch sử, không tạo Inbox/delivery giả. Chạy lại extension là no-op. `verify_demo.sql` kiểm tra baseline chính xác nên sẽ fail nếu có thêm dữ liệu app; extension vẫn có kiểm tra subset và ledger riêng. Không reset staging để làm verifier PASS.
+
+Nếu dựng một staging mới chưa có nhóm demo, dùng `seed_demo.sql` sau khi DB/Flyway đã sẵn sàng, với cùng các xác nhận trên và `DEMO_PASSWORD_HASH` BCrypt cost12 nhập kín từ `hash_password.py`; thêm `-e DEMO_PASSWORD_HASH` vào `compose exec`. Seed từ chối nhóm demo tồn tại khác baseline. Không chạy `admin_local.sql` hoặc reset local trên staging.
 
 Đăng nhập phone bằng main sau khi producer đã baseline; chạy các cảnh live sau bước verify. Chỉ bật gửi tới địa chỉ/thiết bị thực sự do nhóm kiểm soát. @example.com không dùng để thử nhận mail.
 

@@ -5,7 +5,9 @@
 | Docker Compose thiếu DEMO_DB_PASSWORD | Đặt lại process variable trong terminal hiện tại. Mật khẩu của volume cũ không đổi theo biến mới. |
 | Cổng 18092/18093/15449 đã dùng | Kiểm tra process/container; không dừng stack khác tùy tiện. Đổi cả compose và helper nếu dùng cổng khác. |
 | SQL expected V1–V18 | Chờ Flyway readiness. Nếu schema đã lên V19+, đối chiếu tương thích rồi xuất bản seed mới; không sửa migration/repair checksum. |
-| Future transactions trên staging | Bản cuối dành cho 29/12/2026 sau 00:01 giờ Việt Nam. Local preview được phép future; staging bị chặn. |
+| Future transactions trên staging | Bộ student-2026 đến29/12 đã được duyệt nạp sớm: truyền DEMO_ALLOW_FUTURE=DEMO_2026_12_29 cùng các xác nhận staging. Ngoại lệ không áp dụng namespace/cutoff khác. Không đổi clock. |
+| Bootstrap không PASS | Xem Compose logs backend/postgres; bootstrap đợi readiness trước khi seed. Volume mới tự tạo DB qua POSTGRES_DB, schema qua Flyway. Chạy lại giữ dữ liệu/mật khẩu; không down -v để chữa lỗi. |
+| Extension báo previous baseline modified/missing | Dòng đã seed bị sửa/xóa hoặc chưa có bản10/12. Extension rollback, không sửa lại dòng đó. Đối chiếu backup và app edits trước khi tiếp tục; không thay bằng reset staging. |
 | Partial demo / baseline differs | Đã thiếu/thay dữ liệu hoặc đã thao tác app. Seed không sửa lại. Reset đúng local namespace bằng reset_demo.py --confirm; staging dùng namespace mới sau khi review. |
 | Identity collision | Username/email thuộc ID khác; đổi namespace và xuất lại SQL, không adopt user thật. |
 | Report T12 không bằng forecast | Trước 29/12, Report có snapshot cutoff, ví/ngân sách bao gồm future rows. Xem snapshotAt hoặc dùng Report T11. |

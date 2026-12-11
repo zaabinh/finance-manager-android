@@ -50,14 +50,17 @@ Tất cả lệnh từ Git root. Nhập DB password vào prompt, không gõ lite
 python3 -m venv scripts/demo/.venv
 scripts/demo/.venv/bin/python -m pip install -r scripts/demo/requirements.txt
 export DEMO_DB_PASSWORD="$(scripts/demo/.venv/bin/python -c 'import getpass; print(getpass.getpass("Local demo PostgreSQL password: "))')"
-docker compose --env-file scripts/demo/.env.example -p dong-demo-student -f scripts/demo/compose.yaml config --quiet
-docker compose --env-file scripts/demo/.env.example -p dong-demo-student -f scripts/demo/compose.yaml up -d --build
+scripts/demo/.venv/bin/python scripts/demo/bootstrap_demo.py
 docker compose --env-file scripts/demo/.env.example -p dong-demo-student -f scripts/demo/compose.yaml ps
 curl --fail http://127.0.0.1:18092/actuator/health/readiness
 curl --fail http://127.0.0.1:18093/health
 ~~~
 
-Chờ readiness UP; gọi lại curl khi backend đang khởi động. Backend dev tạo JWT key riêng khi khởi động, chạy Flyway V1–V18 và validate schema. Không copy JWT/DB volume staging.
+`bootstrap_demo.py` hỏi thêm mật khẩu tài khoản demo (nhập kín), build và đợi readiness tối đa 5 phút rồi tự nạp SQL đã commit, tạo ADMIN và chạy verifier. Chỉ khi tất cả bước thành công mới in PASS. Không cần tạo database/tables thủ công hay chạy seed riêng.
+
+Trên volume mới, PostgreSQL tạo database `dong_demo_student_2026` từ `POSTGRES_DB`; backend chạy Flyway V1–V18 để tạo schema; `seed_demo.sql` tạo bộ dữ liệu đã chốt **01/11–29/12/2026**, kể cả khi ngày chạy sớm hơn 29/12. SQL seed không tự sao chép DDL: Flyway là nguồn schema duy nhất. Backend dev tạo JWT key riêng khi khởi động. Không copy JWT/DB volume staging.
+
+Chạy lại cùng lệnh bootstrap sẽ giữ mật khẩu và dữ liệu đã có nếu baseline còn nguyên. Nếu đã thao tác app, seed dừng thay vì ghi đè; xem bước reset local ở mục 8. Dùng lại đúng DB password của volume cũ; đổi biến môi trường không tự đổi password PostgreSQL.
 
 | Thành phần | Truy cập trên server | Vai trò |
 |---|---|---|
@@ -69,16 +72,15 @@ Chờ readiness UP; gọi lại curl khi backend đang khởi động. Backend d
 
 Các host port bind loopback. Truy cập từ máy cá nhân qua SSH tunnel ở bước 6, không mở PostgreSQL/Redis ra Internet. Giữ nguyên project name để network và volume nhất quán.
 
-## 4. Nạp dataset và admin reviewer
+## 4. Tài khoản được tạo tự động
 
 ~~~bash
-scripts/demo/.venv/bin/python scripts/demo/seed_demo.py
 scripts/demo/.venv/bin/python scripts/demo/verify_demo.py
 ~~~
 
-Nhập password cho các USER synthetic khi được hỏi. Main `demo_student_2026_main`, onboarding `demo_student_2026_fresh`, CRUD `demo_student_2026_crud`. Xem ID còn lại trong `scripts/demo/sql/expected.json`. Tất cả dữ liệu này là fixture synthetic; không chứng minh quy trình nhận OTP.
+Bootstrap ở bước3 đã tạo13 USER và1 ADMIN riêng. Main đăng nhập **`demouser123` / `Demo@123`**. Onboarding `demo_student_2026_fresh`, CRUD `demo_student_2026_crud`, ADMIN `demo_student_2026_admin` dùng mật khẩu tài khoản phụ đã nhập ở bootstrap khi tạo mới; chạy lại giữ mật khẩu phụ cũ. Main cũ được đổi tên/mật khẩu tự động, giữ cùng ID và dữ liệu tài chính. Xem ID còn lại trong `scripts/demo/sql/expected.json`. Tất cả dữ liệu này là fixture synthetic; không chứng minh quy trình nhận OTP.
 
-Reviewer tạo ADMIN riêng **chỉ trong dedicated local/demo DB này**:
+Nếu cần nạp SQL thủ công thay cho bootstrap, đoạn dưới minh họa tạo ADMIN riêng **chỉ trong dedicated local/demo DB này**:
 
 ~~~bash
 export DEMO_ENV=local
@@ -91,7 +93,7 @@ docker compose --env-file scripts/demo/.env.example -p dong-demo-student -f scri
 unset DEMO_PASSWORD_HASH
 ~~~
 
-Login Web Admin: `demo_student_2026_admin`, password vừa nhập cho ADMIN. Seed admin chạy lại giữ password cũ. Không promote main/CRUD, không chạy admin_local.sql trên staging.
+Login Web Admin bằng ADMIN ở trên. Cách thủ công cho phép đặt password ADMIN riêng. Không promote main/CRUD, không chạy admin_local.sql trên staging.
 
 SQL là entry point độc lập. Nếu không muốn dùng Python runner để nạp, thay admin_local.sql bằng seed_demo.sql trong lệnh psql trên, với BCrypt cost12 lấy từ hash_password.py. Không đặt plaintext password vào SQL.
 
@@ -189,4 +191,4 @@ Không dùng staging deploy script trên reviewer server: nó gắn với /srv/d
 
 ## Tiêu chí đạt cho video Reproducibility
 
-Reviewer thấy SHA → build từ source → migration DB mới → readiness → nạp SQL → verifier/integration PASS → login Admin/Android → restart vẫn có data. Ghi rõ AI/OTP/FCM đã kiểm chứng bằng credential thật hay đang chưa cấu hình. Nhóm tự thuyết minh bằng giọng thật và tự làm subtitles.
+Reviewer thấy SHA → một lệnh `bootstrap_demo.py` → build từ source → database mới → Flyway → readiness → SQL tự nạp → verifier PASS → login Admin/Android → restart vẫn có data. Chạy integration riêng để kiểm chứng API/live notification. Ghi rõ AI/OTP/FCM đã kiểm chứng bằng credential thật hay đang chưa cấu hình. Nhóm tự thuyết minh bằng giọng thật và tự làm subtitles.

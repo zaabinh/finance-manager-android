@@ -4,14 +4,44 @@ import hashlib
 import os
 import tempfile
 import unittest
+from http.client import RemoteDisconnected
+from unittest.mock import patch, MagicMock
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from dataset import build, AS_OF, EXPENSES
 from export_demo_sql import export
+from bootstrap_demo import wait_ready
+from export_demo_sql import MAIN_PASSWORD_HASH
+import bcrypt
 
 
 class DatasetTests(unittest.TestCase):
+    def test_submission_extends_dec29_without_changing_existing_rows(self):
+        baseline, submission = build(), build(as_of=date(2026, 12, 31))
+        for table, rows in baseline["tables"].items():
+            by_id = {row.get("id", row.get("user_id")): row for row in submission["tables"][table]}
+            self.assertTrue(all(by_id[row.get("id", row.get("user_id"))] == row for row in rows))
+        # Transactions are grouped by account, so compare by identity for appended main rows.
+        old_ids = {t["id"] for t in baseline["tables"]["transactions"]}
+        extra = [t for t in submission["tables"]["transactions"] if t["id"] not in old_ids]
+        self.assertEqual({t["occurred_at"][:10] for t in extra}, {"2026-12-30", "2026-12-31"})
+        self.assertEqual(sum(t["amount_minor"] for t in extra), 50_000)
+        self.assertEqual(submission["expected"]["total_assets"], 9_700_000)
+        self.assertEqual(submission["expected"]["available"], 5_300_000)
+        self.assertEqual(submission["expected"]["main_transactions"], 167)
+        with self.assertRaises(ValueError):
+            build(as_of=date(2027, 1, 1))
+
+    def test_bootstrap_waits_for_backend_socket_to_be_ready(self):
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b'{"status":"UP"}'
+        with patch("bootstrap_demo.urlopen", side_effect=[RemoteDisconnected(), response]), patch("bootstrap_demo.time.sleep"):
+            wait_ready(timeout=5)
+        with patch("bootstrap_demo.time.monotonic", side_effect=[0, 6]):
+            with self.assertRaises(TimeoutError):
+                wait_ready(timeout=5)
+
     def test_dataset_matches_pre_refactor_full_and_staging_snapshots(self):
         snapshots = {
             date(2026, 12, 10): "fe89c4678e0e8eb2238ae52ba4e3785a21521e54816f79210958477ddf3c1185",
@@ -19,8 +49,17 @@ class DatasetTests(unittest.TestCase):
         }
         for cutoff, digest in snapshots.items():
             with self.subTest(cutoff=cutoff):
-                payload = json.dumps(build(as_of=cutoff), sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+                data = build(as_of=cutoff)
+                self.assertEqual(data["accounts"]["main"]["username"], "demouser123")
+                # Only the public login changed; every prior financial/profile value is preserved.
+                data["accounts"]["main"]["username"] = "demo_student_2026_main"
+                next(u for u in data["tables"]["users"] if u["id"] == data["accounts"]["main"]["id"])["username"] = "demo_student_2026_main"
+                payload = json.dumps(data, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
                 self.assertEqual(hashlib.sha256(payload.encode()).hexdigest(), digest)
+
+    def test_public_main_credential_is_scoped_to_default_fixture(self):
+        self.assertTrue(bcrypt.checkpw(b"Demo@123", MAIN_PASSWORD_HASH.encode()))
+        self.assertNotEqual(build("integration-other")["accounts"]["main"]["username"], "demouser123")
 
     def test_export_rejects_parent_traversal(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -136,7 +175,7 @@ class DatasetTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build("unsafe'; DROP TABLE users;--")
 
-    def test_export_is_portable_standalone_and_contains_no_credentials(self):
+    def test_export_is_standalone_with_public_main_and_runtime_auxiliary_credentials(self):
         with tempfile.TemporaryDirectory() as folder:
             export(output=folder)
             text = (Path(folder) / "seed_demo.sql").read_text(encoding="utf-8")
@@ -145,11 +184,25 @@ class DatasetTests(unittest.TestCase):
             self.assertIn("SET CONSTRAINTS ALL IMMEDIATE", text)
             self.assertIn("DEMO_PASSWORD_HASH", text)
             self.assertIn("staging_confirmation", text)
-            self.assertIn("Future transactions allowed only", text)
-            self.assertNotIn("$2b$12$", text)
+            self.assertIn("Future transactions require explicit", text)
+            self.assertIn(MAIN_PASSWORD_HASH, text)
             before = {p.name: p.read_bytes() for p in Path(folder).iterdir()}
             export(output=folder)
             self.assertEqual(before, {p.name: p.read_bytes() for p in Path(folder).iterdir()})
+
+    def test_extension_only_appends_and_validates_previous_cutoff(self):
+        with tempfile.TemporaryDirectory() as folder:
+            export(output=folder)
+            text = (Path(folder) / "extend_demo.sql").read_text(encoding="utf-8")
+            self.assertNotIn("\\ir ", text)
+            self.assertNotIn("UPDATE fintrack.", text)
+            self.assertNotIn("DELETE FROM fintrack.", text)
+            self.assertNotIn("DEMO_PASSWORD_HASH", text)
+            self.assertIn("Previous demo transactions missing or modified", text)
+            self.assertIn("baseline_reset", text)
+            full, old = build(), build(as_of=date(2026, 12, 10))
+            self.assertEqual(len(full["tables"]["transactions"]) - len(old["tables"]["transactions"]), 49)
+            self.assertEqual(len(full["tables"]["transaction_entries"]) - len(old["tables"]["transaction_entries"]), 50)
 
 
 if __name__ == "__main__":

@@ -24,7 +24,7 @@ def compose(*args, **kwargs):
 
 
 def password():
-    value = os.environ.get("DEMO_PASSWORD") or getpass.getpass("Demo account password: ")
+    value = os.environ.get("DEMO_PASSWORD") or getpass.getpass("Auxiliary demo accounts password (default main uses Demo@123): ")
     if not (8 <= len(value) <= 64 and len(value.encode()) <= 72 and re.search("[a-z]", value)
             and re.search("[A-Z]", value) and re.search(r"\d", value, re.ASCII)
             and any(not c.isalnum() and not c.isspace() for c in value) and all(c.isprintable() for c in value)):

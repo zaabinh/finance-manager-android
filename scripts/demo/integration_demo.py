@@ -6,14 +6,14 @@ import subprocess
 import tempfile
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import urlopen
 import bcrypt
 from common import Api, DATABASE, HERE, compose, run_sql, sql
 from dataset import build
-from export_demo_sql import export
+from export_demo_sql import export, EXTEND_SQL
 
 SEED_SQL = "seed_demo.sql"
 NOTIFICATIONS_PATH = "/api/v1/notifications"
@@ -46,6 +46,23 @@ def wait_for(check):
         time.sleep(0.25)
 
 
+def seed_partial_then_extend(namespace, folder, encoded):
+    partial_folder = folder / "dec10"
+    previous = export(namespace, partial_folder, date(2026, 12, 10))
+    run_sql(SEED_SQL, encoded, partial_folder, capture=True)
+    row = previous["tables"]["transactions"][0]
+    sql("UPDATE fintrack.transactions SET note='interactive extension check' WHERE id=%s", (row["id"],))
+    must_fail(EXTEND_SQL, folder)
+    assert sql("SELECT count(*) FROM fintrack.transactions WHERE user_id IN(SELECT id FROM fintrack.users WHERE username LIKE %s)",
+               ("demo_" + namespace.replace("-", "_") + "_%",))[0][0] == 160
+    sql("UPDATE fintrack.transactions SET note=%s WHERE id=%s", (row["note"], row["id"]))
+    original = sql("SELECT password_hash FROM fintrack.users WHERE id=%s", (row["user_id"],))[0][0]
+    for _ in range(2):
+        run_sql(EXTEND_SQL, sql_dir=folder, capture=True)
+    assert sql("SELECT password_hash FROM fintrack.users WHERE id=%s", (row["user_id"],))[0][0] == original
+    run_sql("verify_demo.sql", sql_dir=folder, capture=True)
+
+
 def run():
     recover_local_database_password()
     deadline = time.monotonic() + 180
@@ -72,6 +89,8 @@ def run():
         main = data["accounts"]["main"]["id"]
         admin_id = str(uuid.uuid5(uuid.uuid5(uuid.NAMESPACE_URL, "dong-demo:" + namespace), "user:admin"))
         try:
+            seed_partial_then_extend(namespace, folder, encoded)
+            checks += ["Dec10 to Dec29 append/idempotency, modified baseline refusal and password preservation"]
             run_sql(SEED_SQL, encoded, folder, capture=True)
             original = sql("SELECT id,password_hash FROM fintrack.users WHERE id=%s", (main,))[0]
             different = bcrypt.hashpw(secret.encode(), bcrypt.gensalt(rounds=12)).decode()
@@ -137,6 +156,11 @@ def run():
                     items = live.request("GET", NOTIFICATIONS_PATH)["items"]
                     assert sorted(n["type"] for n in items) == ["BUDGET_EXCEEDED", "BUDGET_WARNING"]
                     assert all(n["target"]["screen"] == "BUDGET_DETAIL" for n in items)
+                    count = sql("SELECT count(*) FROM fintrack.transactions WHERE user_id=%s", (main,))[0][0]
+                    run_sql(EXTEND_SQL, sql_dir=folder, capture=True)
+                    assert sql("SELECT count(*) FROM fintrack.transactions WHERE user_id=%s", (main,))[0][0] == count
+                    assert live.request("GET", NOTIFICATIONS_PATH)["items"] == items
+                    checks += ["extension rerun preserves extra app transactions and real Inbox alerts"]
                     checks += ["live expense crossing creates one warning then one exceeded in Inbox"]
                 else:
                     checks += ["live December notification crossing skipped outside December 2026"]
