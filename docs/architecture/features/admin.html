@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web Admin — Kiến trúc Đồng</title>
+<link rel="icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="features/admin.html" data-root="../">
+<a class="skip" href="#main">Đến nội dung chính</a>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="../index.html"><img src="../assets/logo.png" alt="">đồng<span>Tài liệu kiến trúc</span></a><div class="actions"><button class="btn" id="print" type="button">In / Lưu PDF</button></div></div></header>
+<div class="shell"><nav class="sidebar" id="sidebar" aria-label="Các trang tài liệu"></nav>
+<main id="main">
+
+<header class="page-head">
+  <p class="crumb">Tính năng</p>
+  <h1>Web Admin</h1>
+  <p class="lead">Trang quản trị cho người vận hành: xem thống kê, tra cứu người dùng, sửa bộ danh mục mặc định và gửi thông báo hệ thống. Quyền ADMIN được kiểm tra ở Core API; trang web chỉ ẩn những gì người không có quyền không cần thấy.</p>
+  <dl class="stats"><div><dt>Route</dt><dd>9</dd></div><div><dt>Endpoint</dt><dd>12</dd></div><div><dt>Bảng riêng</dt><dd>1</dd></div><div><dt>Stack</dt><dd>React 19, Vite</dd></div></dl>
+</header>
+
+<section>
+  <div class="sec-head"><div><h2>Các tầng tham gia</h2><p>Bấm vào một khối để xem file source.</p></div>
+  <div class="legend"><span><i class="l-admin"></i>Web Admin</span><span><i class="l-core"></i>Core API</span><span><i class="l-data"></i>Dữ liệu</span></div></div>
+  <figure class="fig" data-refs>
+    <div class="fig-bar"><h3>Kiến trúc tầng<span class="fig-kind">flowchart</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart TB
+  subgraph WEB["Web Admin · React + TypeScript"]
+    direction LR
+    Routes["AppRoutes<br/>ProtectedRoute"]:::admin
+    Pages["Pages<br/>Dashboard, Users, Categories,<br/>Notifications, Settings"]:::admin
+    Hooks["Hooks · TanStack Query<br/>useDashboard, useUsers, ..."]:::admin
+    Apis["api/*Api.ts"]:::admin
+    Axios["axiosClient<br/>Bearer, tự làm mới token"]:::admin
+    Routes --> Pages --> Hooks --> Apis --> Axios
+  end
+  subgraph CORE["Core API"]
+    direction LR
+    Sec["SecurityConfig<br/>/api/v1/admin/** cần ROLE_ADMIN"]:::core
+    Dash["AdminDashboardController"]:::core
+    Users["AdminUserController"]:::core
+    Cats["AdminDefaultCategoryController"]:::core
+    Notif["AdminNotificationController"]:::core
+    Sec --> Dash
+    Sec --> Users
+    Sec --> Cats
+    Sec --> Notif
+  end
+  subgraph DATA["PostgreSQL"]
+    direction LR
+    T1[("users, transactions,<br/>wallets, categories")]:::data
+    T2[("ai_usage_events")]:::data
+    T3[("default_categories")]:::data
+    T4[("admin_notifications<br/>notifications")]:::data
+  end
+  Axios -->|"Nginx proxy /api"| Sec
+  Dash --> T1
+  Dash --> T2
+  Users --> T1
+  Cats --> T3
+  Notif --> T4
+</pre></div></div>
+    <figcaption>Mỗi controller đi qua service và repository JDBC riêng trong package admin. Người quản trị không xem được giao dịch của từng người dùng; trang chi tiết chỉ có hồ sơ và hoạt động.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Các trang</h2><p>Mọi trang sau đăng nhập nằm trong AdminLayout và được ProtectedRoute bảo vệ.</p></div></div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>Bản đồ route<span class="fig-kind">flowchart</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart LR
+  L["/login"]:::admin --> G{"ProtectedRoute<br/>role ADMIN, status ACTIVE?"}
+  FP["/forgot-password"]:::admin
+  G -->|"không"| L
+  G -->|"có"| D["/dashboard<br/>thống kê, biểu đồ giao dịch, AI"]:::admin
+  G --> U["/users"]:::admin --> UD["/users/:id<br/>hồ sơ, hoạt động"]:::admin
+  G --> C["/categories<br/>danh mục mặc định"]:::admin
+  G --> N["/notifications"]:::admin --> NC["/notifications/create"]:::admin
+  G --> S["/settings<br/>hồ sơ, đổi mật khẩu"]:::admin
+</pre></div></div>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Gửi thông báo hệ thống</h2><p>Bấm Gửi hai lần hoặc mạng chập chờn không tạo hai đợt gửi: cùng nội dung dùng lại cùng Idempotency-Key.</p></div></div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>POST /api/v1/admin/notifications<span class="fig-kind">sequence</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+sequenceDiagram
+  actor Ad as Quản trị viên
+  participant W as CreateNotificationPage
+  participant S as AdminNotificationService
+  participant P as PostgreSQL
+  Ad->>W: Nhập tiêu đề, nội dung, người nhận
+  W->>W: Fingerprint nội dung → UUID (giữ trong useRef)
+  W->>S: POST, header Idempotency-Key
+  S->>S: Tiêu đề 1–300, nội dung 1–500, ALL hoặc SPECIFIC ≤ 1000 người
+  S->>S: requestHash = SHA-256 các trường
+  S->>P: Khóa (người gửi, key), tìm bản ghi cũ
+  alt Cùng key, cùng hash
+    S-->>W: Trả lại kết quả cũ, không tạo thêm
+  else Cùng key, khác hash
+    S-->>W: 409 key đã dùng cho yêu cầu khác
+  else Mới
+    S->>P: Tìm người nhận USER đang ACTIVE, khóa họ
+    S->>P: INSERT admin_notifications
+    S->>P: INSERT notifications type SYSTEM, theo lô 1000
+    P->>P: Trigger tạo push outbox cho thiết bị hợp lệ
+    S-->>W: 201, số người nhận
+  end
+</pre></div></div>
+    <figcaption>Tin hệ thống luôn vào hộp thư; push chỉ gửi khi người dùng bật thông báo và bật mục "thông báo khác". Không gửi email cho loại SYSTEM.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Phiên đăng nhập và dữ liệu</h2></div></div>
+  <div class="grid-2">
+    <figure class="fig">
+      <div class="fig-bar"><h3>axiosClient gặp 401<span class="fig-kind">flowchart</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart TD
+  R["Response 401"]:::admin --> Q{"Đang có lần làm mới<br/>cùng phiên bản token?"}
+  Q -->|"có"| W["Chờ chung một promise"]:::admin
+  Q -->|"không"| F["POST /auth/refresh"]:::core
+  F --> W
+  W -->|"thành công"| S["Lưu token mới vào tokenStore<br/>gửi lại request"]:::admin
+  W -->|"thất bại"| O["Đăng xuất, về /login"]:::bad
+</pre></div></div>
+      <figcaption>Nhiều request cùng lỗi 401 chỉ gây ra một lần làm mới.</figcaption>
+    </figure>
+    <figure class="fig">
+      <div class="fig-bar"><h3>Bảng liên quan<span class="fig-kind">ER</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+erDiagram
+  USERS ||--o{ ADMIN_NOTIFICATIONS : "gửi"
+  ADMIN_NOTIFICATIONS ||--|{ NOTIFICATIONS : "một dòng mỗi người nhận"
+  ADMIN_NOTIFICATIONS {
+    uuid id PK
+    uuid sender_id FK
+    varchar title "tối đa 300"
+    varchar body "tối đa 500"
+    text target_type "ALL SPECIFIC"
+    int recipient_count
+    uuid idempotency_key
+    varchar request_hash
+    timestamptz deleted_at
+  }
+  NOTIFICATIONS {
+    uuid id PK
+    uuid user_id FK
+    uuid admin_notification_id FK
+    text type "SYSTEM"
+  }
+</pre></div></div>
+      <figcaption>UNIQUE (sender_id, idempotency_key).</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Màn hình</h2></div></div>
+  <div class="shots">
+    <figure class="shot wide" data-src="assets/screens/admin-dashboard.png"><div class="frame"></div><figcaption>Dashboard</figcaption></figure>
+    <figure class="shot wide" data-src="assets/screens/admin-users.png"><div class="frame"></div><figcaption>Người dùng</figcaption></figure>
+    <figure class="shot wide" data-src="assets/screens/admin-categories.png"><div class="frame"></div><figcaption>Danh mục mặc định</figcaption></figure>
+    <figure class="shot wide" data-src="assets/screens/admin-notification-create.png"><div class="frame"></div><figcaption>Gửi thông báo</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <details class="tech"><summary>Chi tiết kỹ thuật</summary>
+    <table>
+      <thead><tr><th>Endpoint</th><th>Việc làm</th></tr></thead>
+      <tbody>
+        <tr><td><span class="verb GET">GET</span> <code>/api/v1/admin/dashboard</code></td><td>Thống kê người dùng, giao dịch, AI</td></tr>
+        <tr><td><span class="verb GET">GET</span> <code>/api/v1/admin/users</code>, <code>/{id}</code>, <code>/{id}/activities</code></td><td>Danh sách, chi tiết, hoạt động</td></tr>
+        <tr><td><span class="verb GET">GET</span> <span class="verb POST">POST</span> <code>/api/v1/admin/default-categories</code></td><td>Xem và thêm danh mục mặc định</td></tr>
+        <tr><td><span class="verb PUT">PUT</span> <span class="verb DELETE">DELETE</span> <code>/api/v1/admin/default-categories/{id}</code></td><td>Sửa, lưu trữ</td></tr>
+        <tr><td><span class="verb GET">GET</span> <span class="verb POST">POST</span> <code>/api/v1/admin/notifications</code></td><td>Lịch sử (lọc keyword, targetType, period) và gửi mới</td></tr>
+        <tr><td><span class="verb GET">GET</span> <span class="verb DELETE">DELETE</span> <code>/api/v1/admin/notifications/{id}</code></td><td>Chi tiết, ẩn khỏi lịch sử</td></tr>
+      </tbody>
+    </table>
+    <p class="hint">Thư viện: React 19, React Router 7, TanStack Query, Axios, Recharts, Tailwind CSS 4, Vite 8.</p>
+  </details>
+</section>
+
+<nav class="pager" id="pager" aria-label="Trang trước và sau"></nav>
+<footer class="footer">Đồng Finance, NT118. Đối chiếu source tại commit efae930, ngày 11/12/2026.</footer>
+</main></div>
+<script src="../assets/vendor/mermaid.min.js"></script>
+<script>
+window.REFS = {
+  Routes: [["W:routes/AppRoutes.tsx", "W:routes/ProtectedRoute.tsx"]],
+  Pages: [["W:pages/dashboard/DashboardPage.tsx", "W:pages/users/UserManagementPage.tsx", "W:pages/categories/DefaultCategoryPage.tsx", "W:pages/notifications/CreateNotificationPage.tsx"]],
+  Hooks: [["W:hooks/useDashboard.ts", "W:hooks/useUsers.ts", "W:hooks/useDefaultCategories.ts", "W:hooks/useNotifications.ts"]],
+  Apis: [["W:api/dashboardApi.ts", "W:api/userApi.ts", "W:api/defaultCategoryApi.ts", "W:api/notificationApi.ts"]],
+  Axios: [["W:api/axiosClient.ts", "W:auth/tokenStore.ts"]],
+  Sec: ["B:config/SecurityConfig"],
+  Dash: [["B:controller/admin/AdminDashboardController", "B:service/admin/AdminDashboardService", "B:repository/admin/AdminDashboardRepository"]],
+  Users: [["B:controller/admin/AdminUserController", "B:service/admin/AdminUserService"]],
+  Cats: [["B:controller/admin/AdminDefaultCategoryController", "B:service/admin/AdminDefaultCategoryService"]],
+  Notif: [["B:controller/admin/AdminNotificationController", "B:service/admin/AdminNotificationService", "B:repository/admin/AdminNotificationRepository"]],
+  T4: [["M:V14__admin_notifications", "M:V15__admin_notification_idempotency"]],
+  T3: ["M:V13__default_categories"],
+  T2: ["M:V17__ai_usage_events"]
+};
+</script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

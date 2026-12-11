@@ -109,6 +109,7 @@
                         android:layout_gravity="center"
                         android:background="@drawable/bg_voice_mic_button"
                         android:clickable="true"
+                        android:contentDescription="@string/voice_state_idle"
                         android:elevation="8dp"
                         android:focusable="true">
 
@@ -117,7 +118,7 @@
                             android:layout_width="44dp"
                             android:layout_height="44dp"
                             android:layout_gravity="center"
-                            android:contentDescription="@string/voice_input_title"
+                            android:importantForAccessibility="no"
                             android:src="@drawable/ic_mic"
                             app:tint="@color/text_on_primary" />
 
@@ -158,6 +159,17 @@
                     android:textColor="@color/text_primary"
                     android:visibility="gone"
                     tools:text="&quot;Ăn trưa 45 nghìn&quot;"
+                    tools:visibility="visible" />
+
+                <!-- Stop speaking and send immediately -->
+                <Button
+                    android:id="@+id/btnStopAndSend"
+                    style="@style/Widget.App.Button.Primary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_16"
+                    android:text="@string/voice_btn_stop_and_send"
+                    android:visibility="gone"
                     tools:visibility="visible" />
 
                 <!-- Error fallback actions container (Shown on recognition error) -->

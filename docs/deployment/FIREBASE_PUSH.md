@@ -1,6 +1,6 @@
 # Firebase push (FCM) cho staging - cảnh báo ngân sách
 
-Phạm vi: chỉ `BUDGET_WARNING` và `BUDGET_EXCEEDED`. Admin SYSTEM và nhắc nhở hằng ngày không đi qua push (nhắc nhở vẫn là thông báo cục bộ trên máy). Không có secret nào được commit vào Git; backend dùng Firebase HTTP v1 với service account, Android dùng cấu hình build, **không** dùng `google-services.json`.
+Phạm vi: `BUDGET_WARNING`, `BUDGET_EXCEEDED` và admin `SYSTEM` (từ migration V18). Nhắc nhở hằng ngày vẫn là thông báo cục bộ trên máy. Không có secret nào được commit vào Git; backend dùng Firebase HTTP v1 với service account, Android dùng cấu hình build, **không** dùng `google-services.json`.
 
 ## a) Tạo Firebase project staging (người phụ trách làm)
 
@@ -12,6 +12,8 @@ Phạm vi: chỉ `BUDGET_WARNING` và `BUDGET_EXCEEDED`. Admin SYSTEM và nhắc
 6. Từ Project settings > General > ứng dụng Android, ghi lại: Project ID, Project number (sender ID), App ID (`mobilesdk_app_id`), Web API key.
 
 ## b) Server
+
+Migration V17 dành cho AI usage events (PR #45); SYSTEM dùng `V18__system_notification_push.sql` (PR #46). Merge PR #45 trước PR #46 và triển khai đủ cả hai migration để giữ đúng thứ tự Flyway.
 
 ```bash
 install -d -o root -g 10001 -m 750 /srv/dong/firebase-secrets
@@ -54,6 +56,10 @@ Build: `cd android && ./gradlew assembleStagingDebug` (Windows: `gradlew.bat ass
 5. Kịch bản bổ sung: tắt master/type preference, đọc/xóa thông báo trước khi gửi (phải CANCELLED), warning bị exceeded thay thế (CANCELLED/STALE), đăng xuất tài khoản A rồi đăng nhập B (A không hiển thị cho B), nhiều thiết bị, token xoay (UNREGISTERED token cũ không vô hiệu token mới), force stop/offline (không cam kết realtime).
 6. Ghi timestamp (đã bỏ thông tin nhạy cảm): commit giao dịch, `notifications.created_at`, claim/`sent_at` của outbox, thời điểm hiện tray. Mục tiêu p95 <= 15 giây trên thiết bị online, không phải SLA. Theo dõi gauge `fintrack.notification.push.backlog` và `...oldest.pending.seconds`.
 
+### Kiểm tra thêm SYSTEM
+
+Kiểm tra SYSTEM: triển khai backend để Flyway áp dụng V18 và cài APK có receiver SYSTEM; bật thông báo tổng và “Thông báo khác” cho tài khoản test, đăng nhập để đăng ký thiết bị. Từ webadmin gửi SYSTEM tới tài khoản đó khi app ở nền: Inbox phải có nội dung admin, outbox chuyển SENT và tray hiện “Thông báo từ Đồng” với nội dung chung. Chạm để mở Inbox sau xác thực. Kiểm tra không gửi trùng khi đồng bộ Inbox; tắt một trong hai cài đặt, đọc/xóa thông báo trước khi worker chạy, đăng xuất hoặc đổi tài khoản phải chặn push cũ. Không phát lại SYSTEM được tạo trước migration V18 hoặc trước khi đăng ký thiết bị. Không cần bật finance producers hoặc cấu hình email để gửi SYSTEM.
+
 ## e) Rollback
 
-Đặt `NOTIFICATION_PUSH_ENABLED=false` rồi recreate backend. Inbox, email và nhắc nhở cục bộ không bị ảnh hưởng. Các dòng outbox còn chờ hết hạn trong 1 giờ (không bị phát lại mù khi bật lại: worker kiểm tra lại binding/freshness/expiry). Không có down migration; V16 và dữ liệu được giữ nguyên. Nếu một database local dùng riêng cho thử nghiệm đã áp dụng bản V15 FCM chưa phát hành trước đó, chạy lại trên database thử nghiệm mới. Không dùng `flyway repair` để bỏ qua checksum và không reset database staging/production.
+Đặt `NOTIFICATION_PUSH_ENABLED=false` rồi recreate backend. Inbox, email và nhắc nhở cục bộ không bị ảnh hưởng. Các dòng outbox còn chờ hết hạn trong 1 giờ (không bị phát lại mù khi bật lại: worker kiểm tra lại binding/freshness/expiry). Không có down migration; V16/V18 và dữ liệu được giữ nguyên. Nếu một database local dùng riêng cho thử nghiệm đã áp dụng bản V15 FCM chưa phát hành trước đó, chạy lại trên database thử nghiệm mới. Không dùng `flyway repair` để bỏ qua checksum và không reset database staging/production.

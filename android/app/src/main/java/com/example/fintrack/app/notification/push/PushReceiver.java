@@ -51,7 +51,8 @@ public final class PushReceiver {
             long expires = NotificationTimeFormatter.parseUtcMillis(data.get("expiresAt"));
             if (expires < 0 || expires <= clock.getAsLong()) return false;
         } catch (RuntimeException invalid) { return false; }
-        if (!("BUDGET_WARNING".equals(message.type) || "BUDGET_EXCEEDED".equals(message.type))) return false;
+        if (!("BUDGET_WARNING".equals(message.type) || "BUDGET_EXCEEDED".equals(message.type)
+                || "SYSTEM".equals(message.type))) return false;
         if (!message.accountBindingId.equals(binding.apply(origin))) return false;
         boolean posted = post.test(message);
         accepted.accept(message); // foreground inbox/badge still update when OS permission/channel blocks the tray

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thiết lập lần đầu — Kiến trúc Đồng</title>
+<link rel="icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="features/setup.html" data-root="../">
+<a class="skip" href="#main">Đến nội dung chính</a>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="../index.html"><img src="../assets/logo.png" alt="">đồng<span>Tài liệu kiến trúc</span></a><div class="actions"><button class="btn" id="print" type="button">In / Lưu PDF</button></div></div></header>
+<div class="shell"><nav class="sidebar" id="sidebar" aria-label="Các trang tài liệu"></nav>
+<main id="main">
+
+<header class="page-head">
+  <p class="crumb">Tính năng</p>
+  <h1>Thiết lập lần đầu</h1>
+  <p class="lead">Sau lần đăng nhập đầu tiên, người dùng đặt tên hiển thị, giờ nhắc ghi chép và các ví đang có. Toàn bộ được gửi trong một yêu cầu và lưu trong một transaction, nên không có trạng thái thiết lập dở dang.</p>
+  <dl class="stats"><div><dt>Màn hình Android</dt><dd>5</dd></div><div><dt>Endpoint</dt><dd>1</dd></div><div><dt>Bảng ghi vào</dt><dd>4</dd></div><div><dt>Số lần gửi</dt><dd>1</dd></div></dl>
+</header>
+
+<section>
+  <div class="sec-head"><div><h2>Các bước trên ứng dụng</h2><p>Dữ liệu được giữ trong bộ nhớ qua các màn hình; chỉ màn Ví mới gọi API.</p></div>
+  <div class="legend"><span><i class="l-android"></i>Android</span><span><i class="l-core"></i>Core API</span></div></div>
+  <figure class="fig" data-refs>
+    <div class="fig-bar"><h3>Luồng màn hình<span class="fig-kind">flowchart</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart LR
+  Splash["SplashActivity"]:::android -->|"đã đăng nhập,<br/>chưa thiết lập"| W
+  Login["LoginActivity"]:::android -->|"onboardingCompleted = false"| W
+  W["SetupWelcome"]:::android --> B["SetupBasicInfo<br/>tên hiển thị"]:::android
+  B --> N["SetupNotification<br/>giờ nhắc"]:::android
+  N --> WL["SetupWallet<br/>danh sách ví"]:::android
+  WL -->|"POST first-setup"| API["UserController<br/>/users/me/first-setup"]:::core
+  API -->|"200"| Done["SetupComplete"]:::android
+  Done --> Main["MainActivity<br/>xóa back stack"]:::android
+</pre></div></div>
+    <figcaption>Tên hiển thị và giờ nhắc đi qua Intent extras; danh sách ví nằm trong PendingWalletList cho tới khi gửi.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Lưu thiết lập</h2><p>Khóa dòng user để hai lần bấm liên tiếp không tạo ví hai lần.</p></div></div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>POST /api/v1/users/me/first-setup<span class="fig-kind">sequence</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+sequenceDiagram
+  participant A as SetupWalletActivity
+  participant V as UserViewModel
+  participant S as UserService
+  participant P as PostgreSQL
+  A->>V: completeFirstSetup(profile, notificationSettings, wallets)
+  V->>S: POST /users/me/first-setup
+  S->>S: displayName rỗng thì 400 VALIDATION_ERROR
+  S->>P: Khóa users, đọc onboarding_completed
+  S->>P: Upsert user_preferences (display_name, time_zone)
+  opt Lần đầu và có danh sách ví
+    loop Mỗi ví
+      S->>P: WalletService.create
+    end
+  end
+  S->>P: Cập nhật hoặc tạo notification_settings
+  S->>P: users.onboarding_completed = true
+  S-->>V: 200 FirstSetupResponse
+  V->>A: SessionStore.completeSetup, mở SetupComplete
+</pre></div></div>
+    <figcaption>Danh mục không được tạo ở bước này: chúng đã được sao chép từ danh mục mặc định ngay lúc đăng ký.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Dữ liệu được ghi</h2><p>Bốn bảng trong cùng một transaction.</p></div></div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>Bảng liên quan<span class="fig-kind">ER</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+erDiagram
+  USERS ||--|| USER_PREFERENCES : "có"
+  USERS ||--|| NOTIFICATION_SETTINGS : "có"
+  USERS ||--o{ WALLETS : "sở hữu"
+  USERS {
+    uuid id PK
+    boolean onboarding_completed
+  }
+  USER_PREFERENCES {
+    uuid user_id PK
+    text display_name
+    text currency_code "VND"
+    text time_zone "Asia/Ho_Chi_Minh"
+    boolean categories_initialized
+  }
+  NOTIFICATION_SETTINGS {
+    uuid user_id PK
+    boolean notifications_enabled
+    time daily_reminder_time
+    int budget_alert_threshold_percent "mặc định 80"
+  }
+  WALLETS {
+    uuid id PK
+    text name
+    text wallet_type "CASH BANK SAVINGS"
+    bigint opening_balance_minor
+  }
+</pre></div></div>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Màn hình</h2></div></div>
+  <div class="shots">
+    <figure class="shot" data-src="assets/screens/setup-welcome.png"><div class="frame"></div><figcaption>Chào mừng</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/setup-basic-info.png"><div class="frame"></div><figcaption>Tên hiển thị</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/setup-notification.png"><div class="frame"></div><figcaption>Giờ nhắc</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/setup-wallet.png"><div class="frame"></div><figcaption>Thêm ví</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/setup-complete.png"><div class="frame"></div><figcaption>Hoàn tất</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <details class="tech"><summary>Chi tiết kỹ thuật</summary>
+    <table>
+      <thead><tr><th>Endpoint</th><th>Việc làm</th></tr></thead>
+      <tbody>
+        <tr><td><span class="verb POST">POST</span> <code>/api/v1/users/me/first-setup</code></td><td>Lưu hồ sơ, ví, cài đặt thông báo; đánh dấu đã thiết lập</td></tr>
+        <tr><td><span class="verb GET">GET</span> <span class="verb PATCH">PATCH</span> <code>/api/v1/users/me</code></td><td>Hồ sơ</td></tr>
+        <tr><td><span class="verb GET">GET</span> <span class="verb PATCH">PATCH</span> <code>/api/v1/users/me/preferences</code></td><td>Múi giờ (kiểm tra bằng ZoneId)</td></tr>
+        <tr><td><span class="verb GET">GET</span> <code>/api/v1/users/me/settings</code></td><td>Gộp hồ sơ và cài đặt cho màn Cài đặt</td></tr>
+        <tr><td><span class="verb DELETE">DELETE</span> <code>/api/v1/users/me</code></td><td>Vô hiệu hóa tài khoản, cần mật khẩu hiện tại, thu hồi mọi phiên</td></tr>
+      </tbody>
+    </table>
+    <p class="hint">Màn Cài đặt (SettingUserActivity, SettingNotificationActivity, SettingSecurityActivity) dùng lại các endpoint trên sau khi thiết lập xong.</p>
+  </details>
+</section>
+
+<nav class="pager" id="pager" aria-label="Trang trước và sau"></nav>
+<footer class="footer">Đồng Finance, NT118. Đối chiếu source tại commit efae930, ngày 11/12/2026.</footer>
+</main></div>
+<script src="../assets/vendor/mermaid.min.js"></script>
+<script>
+window.REFS = {
+  Splash: ["A:auth/ui/SplashActivity"],
+  Login: ["A:auth/ui/LoginActivity"],
+  W: ["A:setup/ui/SetupWelcomeActivity"],
+  B: ["A:setup/ui/SetupBasicInfoActivity"],
+  N: ["A:setup/ui/SetupNotificationActivity"],
+  WL: [["A:setup/ui/SetupWalletActivity", "A:setup/model/PendingWalletList", "A:user/viewmodel/UserViewModel"]],
+  API: [["B:controller/UserController", "B:service/user/UserService"]],
+  Done: ["A:setup/ui/SetupCompleteActivity"],
+  Main: ["A:main/ui/MainActivity"]
+};
+</script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

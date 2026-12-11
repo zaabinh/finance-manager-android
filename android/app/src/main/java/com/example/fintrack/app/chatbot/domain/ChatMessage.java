@@ -3,7 +3,6 @@ package com.example.fintrack.app.chatbot.domain;
 import com.example.fintrack.app.ai.remote.TransactionDraft;
 import com.example.fintrack.app.finance.domain.TransactionType;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;

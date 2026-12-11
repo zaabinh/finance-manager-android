@@ -123,12 +123,15 @@ public class NotificationPushWorker {
               AND u.status='ACTIVE' AND u.email_verified
               AND n.read_at IS NULL AND n.deleted_at IS NULL AND p.notifications_enabled
               AND CASE n.type WHEN 'BUDGET_WARNING' THEN p.budget_alert_enabled
-                WHEN 'BUDGET_EXCEEDED' THEN p.budget_exceed_alert_enabled ELSE false END
+                WHEN 'BUDGET_EXCEEDED' THEN p.budget_exceed_alert_enabled
+                WHEN 'SYSTEM' THEN p.other_notifications_enabled ELSE false END
               AND EXISTS(SELECT 1 FROM fintrack.refresh_sessions s WHERE s.user_id=d.user_id AND s.family_id=d.family_id
                 AND s.revoked_at IS NULL AND s.expires_at>?)
             """,c.id,c.claim,Timestamp.from(clock.instant()),Timestamp.from(clock.instant()),Timestamp.from(clock.instant().minus(Duration.ofDays(30))),Timestamp.from(clock.instant()));
         if(rows.isEmpty()) {finish(c,"CANCELLED","INELIGIBLE",null);return null;}
         var row=rows.getFirst();
+        // SYSTEM has no budget payload; its eligibility is fully checked by the query above.
+        if("SYSTEM".equals(row.get("type"))) return row;
         // Reuse the producer's freshness (preferences, cycle/context, superseded severity, archived/deleted budget or month).
         boolean fresh;
         try {fresh=producer.fresh(c.user,(String)row.get("type"),NotificationJson.read(row.get("payload").toString()));}

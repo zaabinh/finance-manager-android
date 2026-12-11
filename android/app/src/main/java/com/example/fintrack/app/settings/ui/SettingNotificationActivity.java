@@ -23,6 +23,7 @@ import com.example.fintrack.databinding.ActivitySettingNotificationBinding;
 import com.example.fintrack.app.FintrackApplication;
 import com.example.fintrack.app.core.network.Resource;
 import com.example.fintrack.app.notification.system.DailyReminderScheduler;
+import com.example.fintrack.app.notification.system.SystemNotificationHelper;
 import com.example.fintrack.app.user.remote.NotificationSettingsResponse;
 import com.example.fintrack.app.user.remote.UpdateNotificationSettingsRequest;
 import com.example.fintrack.app.user.viewmodel.UserViewModel;
@@ -140,6 +141,7 @@ public class SettingNotificationActivity extends AppCompatActivity {
         });
         layoutTimePickerRow.setOnClickListener(v -> showTimePicker());
         rowBudgetThreshold.setOnClickListener(v -> showThresholdPicker());
+        binding.btnGrantSystemPermission.setOnClickListener(v -> requestOrOpenSystemPermission());
     }
 
     private void setupObservers() {
@@ -287,11 +289,44 @@ public class SettingNotificationActivity extends AppCompatActivity {
         switchEmailFinance.setEnabled(enabled);
         setEnabled(layoutTimePickerRow, enabled && switchDailyReminder.isChecked());
         setEnabled(rowBudgetThreshold, enabled && switchLimitWarning.isChecked());
+        updateSystemPermissionBanner();
+    }
+
+    private void updateSystemPermissionBanner() {
+        boolean showWarning = switchNotifications.isChecked()
+                && !SystemNotificationHelper.canPostNotifications(this);
+        binding.layoutSystemPermissionWarning.setVisibility(showWarning ? View.VISIBLE : View.GONE);
+    }
+
+    private void requestOrOpenSystemPermission() {
+        if (SystemNotificationHelper.shouldRequestPostNotifications(this)) {
+            boolean canShowRationale = ActivityCompat.shouldShowRequestPermissionRationale(
+                    this, Manifest.permission.POST_NOTIFICATIONS);
+            if (!canShowRationale && SystemNotificationHelper.hasAskedRuntimePermission(this)) {
+                SystemNotificationHelper.openAppNotificationSettings(this);
+                return;
+            }
+            SystemNotificationHelper.markRuntimePermissionAsked(this);
+            ActivityCompat.requestPermissions(this,
+                    new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIF_PERMISSION_CODE);
+            return;
+        }
+        SystemNotificationHelper.openAppNotificationSettings(this);
     }
 
     private static void setEnabled(View view, boolean enabled) {
         view.setEnabled(enabled);
         view.setAlpha(enabled ? 1f : 0.4f);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        updateSystemPermissionBanner();
+        if (settingsLoaded && switchNotifications.isChecked()
+                && SystemNotificationHelper.canPostNotifications(this)) {
+            SystemNotificationHelper.onPermissionGranted(this);
+        }
     }
 
     @Override
@@ -323,6 +358,7 @@ public class SettingNotificationActivity extends AppCompatActivity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {
+            SystemNotificationHelper.markRuntimePermissionAsked(this);
             ActivityCompat.requestPermissions(this,
                     new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIF_PERMISSION_CODE);
         }
@@ -333,7 +369,12 @@ public class SettingNotificationActivity extends AppCompatActivity {
                                            @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == NOTIF_PERMISSION_CODE) {
-            int message = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED
+            boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            if (granted) {
+                SystemNotificationHelper.onPermissionGranted(this);
+            }
+            updateSystemPermissionBanner();
+            int message = granted
                     ? R.string.notif_permission_granted
                     : R.string.notif_permission_denied;
             Toast.makeText(this, message, Toast.LENGTH_LONG).show();

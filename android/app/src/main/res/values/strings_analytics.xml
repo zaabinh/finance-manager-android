@@ -3,8 +3,6 @@
 
     <!-- Shared Analytics -->
     <string name="select_report_month">Chọn tháng báo cáo</string>
-    <string name="analytics_not_connected_title">Chưa kết nối dữ liệu phân tích</string>
-    <string name="analytics_not_connected_body">Tính năng này sẽ hiển thị số liệu thật khi được kết nối với máy chủ.</string>
 
     <!-- Financial Report: General -->
     <string name="financial_report_title">Báo cáo tài chính</string>

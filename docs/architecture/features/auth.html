@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xác thực &amp; phiên — Kiến trúc Đồng</title>
+<link rel="icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="features/auth.html" data-root="../">
+<a class="skip" href="#main">Đến nội dung chính</a>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="../index.html"><img src="../assets/logo.png" alt="">đồng<span>Tài liệu kiến trúc</span></a><div class="actions"><button class="btn" id="print" type="button">In / Lưu PDF</button></div></div></header>
+<div class="shell"><nav class="sidebar" id="sidebar" aria-label="Các trang tài liệu"></nav>
+<main id="main">
+
+<header class="page-head">
+  <p class="crumb">Tính năng</p>
+  <h1>Xác thực &amp; phiên</h1>
+  <p class="lead">Đăng ký bằng email, xác minh bằng mã OTP 4 số, đăng nhập nhận access token ngắn hạn và refresh token xoay vòng. Mọi giới hạn tần suất và kiểm tra trạng thái tài khoản nằm ở Core API; ứng dụng chỉ giữ token đã mã hóa.</p>
+  <dl class="stats"><div><dt>Màn hình Android</dt><dd>6</dd></div><div><dt>Endpoint</dt><dd>9</dd></div><div><dt>Bảng dữ liệu</dt><dd>3</dd></div><div><dt>Access token</dt><dd>15 phút</dd></div><div><dt>Refresh token</dt><dd>30 ngày</dd></div></dl>
+</header>
+
+<section>
+  <div class="sec-head"><div><h2>Các tầng tham gia</h2><p>Bấm vào một khối để xem file source.</p></div>
+  <div class="legend"><span><i class="l-android"></i>Android</span><span><i class="l-core"></i>Core API</span><span><i class="l-data"></i>Dữ liệu</span><span><i class="l-ext"></i>Bên ngoài</span></div></div>
+  <figure class="fig" data-refs>
+    <div class="fig-bar"><h3>Kiến trúc tầng<span class="fig-kind">flowchart</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart TB
+  subgraph AND["Android"]
+    direction LR
+    Screens["Login / Register / VerifyEmail<br/>ForgotPassword / ChangePassword"]:::android
+    AVM["AuthViewModel"]:::android
+    ARepo["AuthRepository"]:::android
+    AApi["AuthApiService"]:::android
+    Store["SessionStore<br/>EncryptedSessionStorage"]:::android
+    Net["SessionAuthInterceptor<br/>TokenAuthenticator"]:::android
+    Screens --> AVM --> ARepo --> AApi
+    ARepo --> Store
+    Store -.-> Net
+  end
+  subgraph CORE["Core API"]
+    direction LR
+    Filter["JwtAuthenticationFilter"]:::core
+    ACtl["AuthController<br/>/api/v1/auth"]:::core
+    Rate["RateLimitingService"]:::core
+    ASvc["AuthService"]:::core
+    Otp["EmailVerificationService"]:::core
+    Rot["RefreshTokenRotatingService"]:::core
+    Tok["TokenService<br/>JWT RS256"]:::core
+    ACtl --> Rate
+    ACtl --> ASvc
+    ASvc --> Otp
+    ASvc --> Rot --> Tok
+    Filter --> Tok
+  end
+  subgraph DATA["Dữ liệu"]
+    direction LR
+    U[("users")]:::data
+    RS[("refresh_sessions")]:::data
+    VC[("verification_challenges")]:::data
+    R[("Redis<br/>bộ đếm giới hạn")]:::data
+  end
+  Mail["Resend<br/>email OTP"]:::ext
+  AApi -->|"HTTPS"| ACtl
+  Net -->|"Bearer access token"| Filter
+  ASvc --> U
+  Rot --> RS
+  Otp --> VC
+  Rate --> R
+  Otp -->|"sau commit"| Mail
+</pre></div></div>
+    <figcaption>SessionAuthInterceptor gắn token cho request; TokenAuthenticator tự làm mới token khi gặp 401. Mỗi request, JwtAuthenticationFilter đọc lại user và từ chối nếu tài khoản bị khóa hoặc chưa xác minh.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Đăng ký và xác minh email</h2><p>Mã OTP chỉ được gửi sau khi dữ liệu đã commit. Sai quá 5 lần thì phải xin mã mới.</p></div></div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>register → verify-email<span class="fig-kind">sequence</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+sequenceDiagram
+  actor U as Người dùng
+  participant A as Android
+  participant C as AuthService
+  participant P as PostgreSQL
+  participant M as Resend
+  U->>A: Nhập username, email, mật khẩu
+  A->>C: POST /auth/register
+  C->>C: Giới hạn 10 lần/giờ theo IP, kiểm tra PasswordPolicy
+  C->>P: Kiểm tra trùng email, username
+  alt Trùng
+    C-->>A: 409 AUTH_EMAIL_ALREADY_EXISTS / AUTH_USERNAME_ALREADY_EXISTS
+  else Hợp lệ
+    C->>P: INSERT users (ACTIVE, email_verified = false)
+    C->>P: CategorySeedService tạo danh mục mặc định
+    C->>P: Lưu hash OTP vào verification_challenges
+    C-->>A: 201
+    C--)M: Gửi email OTP sau commit
+  end
+  U->>A: Nhập mã 4 số
+  A->>C: POST /auth/verify-email
+  C->>P: Khóa challenge mới nhất
+  alt Hết hạn (10 phút)
+    C-->>A: 410 AUTH_OTP_EXPIRED
+  else Sai mã, lần thứ 5
+    C-->>A: 429 AUTH_OTP_ATTEMPTS_EXCEEDED
+  else Đúng mã
+    C->>P: Đánh dấu consumed, email_verified = true
+    C-->>A: 204
+  end
+</pre></div></div>
+    <figcaption>PasswordPolicy: 8–64 ký tự, có chữ hoa, chữ thường, số và ký tự đặc biệt. Quên mật khẩu và gửi lại mã luôn trả 202 để không lộ email nào đã đăng ký.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Đăng nhập và làm mới phiên</h2><p>Mỗi lần đăng nhập mở một họ token mới. Dùng lại refresh token cũ ngoài 20 giây ân hạn sẽ thu hồi cả họ.</p></div></div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>login → refresh<span class="fig-kind">sequence</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+sequenceDiagram
+  participant A as Android
+  participant C as AuthService
+  participant R as Redis
+  participant P as PostgreSQL
+  A->>C: POST /auth/login
+  C->>R: 5 lần/15 phút theo tài khoản + IP
+  alt Vượt giới hạn
+    C-->>A: 429 AUTH_RATE_LIMITED
+  end
+  C->>P: Xác thực mật khẩu, khóa dòng user
+  alt Chưa xác minh / bị khóa
+    C-->>A: 403 AUTH_EMAIL_NOT_VERIFIED / AUTH_USER_LOCKED
+  else Hợp lệ
+    C->>P: Tạo refresh_sessions (họ mới, lưu SHA-256)
+    C-->>A: 200 accessToken, refreshToken, onboardingCompleted
+  end
+  Note over A: 15 phút sau, API trả 401
+  A->>C: POST /auth/refresh (TokenAuthenticator)
+  C->>P: Khóa user rồi khóa session theo token_hash
+  alt Token đã xoay, quá 20 giây ân hạn
+    C->>P: Thu hồi cả họ (REUSE_DETECTED)
+    C-->>A: 401, Android xóa phiên
+  else Token hợp lệ
+    C->>P: Đánh dấu ROTATED, tạo token kế tiếp cùng họ
+    C-->>A: 200 cặp token mới
+  end
+</pre></div></div>
+    <figcaption>Không chọn "Ghi nhớ đăng nhập" thì họ token sống tối đa 1 ngày và phiên trên máy bị xóa khi mở lại ứng dụng.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Trạng thái và quyết định</h2><p>Tài khoản có ba trạng thái; xác minh email là một cờ riêng. Phía ứng dụng, một lỗi 401 được xử lý theo cây quyết định dưới đây.</p></div></div>
+  <div class="grid-2">
+    <figure class="fig">
+      <div class="fig-bar"><h3>Phiên refresh<span class="fig-kind">state</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+stateDiagram-v2
+  [*] --> Active: login / change-password
+  Active --> Rotated: refresh
+  Rotated --> Active: token kế tiếp
+  Active --> Revoked: logout, đổi / đặt lại mật khẩu
+  Rotated --> Revoked: dùng lại token cũ
+  Active --> Expired: quá expires_at
+  Revoked --> [*]
+  Expired --> [*]
+</pre></div></div>
+      <figcaption>Lý do thu hồi: ROTATED, LOGOUT, REUSE_DETECTED, PASSWORD_CHANGED, PASSWORD_RESET.</figcaption>
+    </figure>
+    <figure class="fig">
+      <div class="fig-bar"><h3>TokenAuthenticator gặp 401<span class="fig-kind">flowchart</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart TD
+  S["Response 401"]:::android --> Q1{"Endpoint auth hoặc<br/>request của phiên cũ?"}
+  Q1 -->|"có"| N["Bỏ qua"]:::rule
+  Q1 -->|"không"| Q2{"Luồng khác đã<br/>làm mới token?"}
+  Q2 -->|"có"| Retry["Gửi lại với token mới"]:::android
+  Q2 -->|"không"| Call["POST /auth/refresh"]:::core
+  Call -->|"200"| Save["updateTokens rồi gửi lại"]:::android
+  Call -->|"401 / 403"| Clear["Xóa phiên, về màn đăng nhập"]:::bad
+  Call -->|"lỗi mạng, 429, 5xx"| Keep["Giữ phiên, báo lỗi"]:::rule
+</pre></div></div>
+      <figcaption>SessionSnapshot mang số generation; response của tài khoản cũ sau khi đổi tài khoản bị bỏ qua.</figcaption>
+    </figure>
+  </div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>Bảng liên quan<span class="fig-kind">ER</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+erDiagram
+  USERS ||--o{ REFRESH_SESSIONS : "có"
+  USERS ||--o{ VERIFICATION_CHALLENGES : "nhận"
+  REFRESH_SESSIONS |o--o| REFRESH_SESSIONS : "replaced_by"
+  USERS {
+    uuid id PK
+    citext username UK
+    citext email UK
+    text password_hash
+    text role "USER ADMIN"
+    text status "ACTIVE LOCKED DISABLED"
+    boolean email_verified
+    boolean onboarding_completed
+  }
+  REFRESH_SESSIONS {
+    uuid id PK
+    uuid user_id FK
+    char token_hash UK "SHA-256"
+    uuid family_id
+    text revoke_reason
+    boolean remember_me
+    timestamptz expires_at
+  }
+  VERIFICATION_CHALLENGES {
+    uuid id PK
+    uuid user_id FK
+    text purpose "EMAIL_VERIFICATION PASSWORD_RESET"
+    text code_hash
+    int attempt_count "0 đến 5"
+    timestamptz expires_at
+  }
+</pre></div></div>
+    <figcaption>Chỉ lưu hash của refresh token và mã OTP. Khóa JWT RS256 lấy từ biến môi trường AUTH_JWT_PRIVATE_KEY / AUTH_JWT_PUBLIC_KEY.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Màn hình</h2><p>Splash quyết định đi đâu: đã đăng nhập thì vào Trang chủ hoặc Thiết lập lần đầu, chưa thì vào Đăng nhập.</p></div></div>
+  <div class="shots">
+    <figure class="shot" data-src="assets/screens/auth-splash.png"><div class="frame"></div><figcaption>Splash</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/auth-login.png"><div class="frame"></div><figcaption>Đăng nhập</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/auth-register.png"><div class="frame"></div><figcaption>Đăng ký</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/auth-verify-email.png"><div class="frame"></div><figcaption>Nhập mã OTP</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/auth-forgot-password.png"><div class="frame"></div><figcaption>Quên mật khẩu</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/auth-change-password.png"><div class="frame"></div><figcaption>Đổi mật khẩu</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <details class="tech"><summary>Chi tiết kỹ thuật</summary>
+    <table>
+      <thead><tr><th>Endpoint</th><th>Kết quả</th><th>Giới hạn / lỗi chính</th></tr></thead>
+      <tbody>
+        <tr><td><span class="verb POST">POST</span> <code>/api/v1/auth/register</code></td><td>201</td><td>10/giờ theo IP; AUTH_EMAIL_ALREADY_EXISTS</td></tr>
+        <tr><td><span class="verb POST">POST</span> <code>/api/v1/auth/verify-email</code></td><td>204</td><td>AUTH_OTP_INVALID, AUTH_OTP_EXPIRED, AUTH_OTP_ATTEMPTS_EXCEEDED</td></tr>
+        <tr><td><span class="verb POST">POST</span> <code>/api/v1/auth/resend-verification</code></td><td>202</td><td>luôn 202</td></tr>
+        <tr><td><span class="verb POST">POST</span> <code>/api/v1/auth/login</code></td><td>200 LoginResponse</td><td>100/15 phút theo IP; 5/15 phút theo tài khoản + IP</td></tr>
+        <tr><td><span class="verb POST">POST</span> <code>/api/v1/auth/refresh</code></td><td>200 TokenResponse</td><td>20/phút theo IP; AUTH_REFRESH_TOKEN_INVALID</td></tr>
+        <tr><td><span class="verb POST">POST</span> <code>/api/v1/auth/logout</code></td><td>204</td><td>thu hồi cả họ token, lặp lại vẫn 204</td></tr>
+        <tr><td><span class="verb POST">POST</span> <code>/api/v1/auth/forgot-password</code></td><td>202</td><td>luôn 202</td></tr>
+        <tr><td><span class="verb POST">POST</span> <code>/api/v1/auth/reset-password</code></td><td>204</td><td>thu hồi mọi phiên (PASSWORD_RESET)</td></tr>
+        <tr><td><span class="verb POST">POST</span> <code>/api/v1/auth/change-password</code></td><td>200 cặp token mới</td><td>cần JWT; thu hồi phiên khác (PASSWORD_CHANGED)</td></tr>
+      </tbody>
+    </table>
+    <p class="hint">Khi Redis lỗi, giới hạn tần suất chuyển sang bộ nhớ trong của từng instance (tối đa 100.000 khóa); đầy thì trả 503 AUTH_RATE_LIMIT_UNAVAILABLE.</p>
+  </details>
+</section>
+
+<nav class="pager" id="pager" aria-label="Trang trước và sau"></nav>
+<footer class="footer">Đồng Finance, NT118. Đối chiếu source tại commit efae930, ngày 11/12/2026.</footer>
+</main></div>
+<script src="../assets/vendor/mermaid.min.js"></script>
+<script>
+window.REFS = {
+  Screens: [["A:auth/ui/LoginActivity", "A:auth/ui/RegisterActivity", "A:auth/ui/VerifyEmailActivity", "A:auth/ui/SplashActivity"]],
+  AVM: ["A:auth/viewmodel/AuthViewModel", "LoginDestination HOME hoặc SETUP theo onboardingCompleted."],
+  ARepo: ["A:auth/repository/AuthRepository"],
+  AApi: ["A:auth/remote/AuthApiService"],
+  Store: [["A:core/session/SessionStore", "A:core/session/EncryptedSessionStorage"], "EncryptedSharedPreferences với MasterKey AES256_GCM; mỗi thay đổi dùng compare-and-set theo snapshot."],
+  Net: [["A:core/network/SessionAuthInterceptor", "A:core/network/TokenAuthenticator"]],
+  Filter: ["B:security/JwtAuthenticationFilter"],
+  ACtl: ["B:controller/AuthController"],
+  Rate: ["B:service/auth/RateLimitingService", "Lua fixed-window trên Redis; key = prefix + scope + sha256(identifier)."],
+  ASvc: ["B:service/auth/AuthService"],
+  Otp: ["B:service/auth/EmailVerificationService"],
+  Rot: ["B:service/auth/RefreshTokenRotatingService"],
+  Tok: ["B:service/auth/TokenService"],
+  U: [["M:V2__create_core_tables", "M:V4__add_authentication_support"]],
+  RS: [["M:V5__refresh_token_families", "M:V12__refresh_session_remember_me"]],
+  VC: ["M:V4__add_authentication_support"],
+  R: ["backend/src/main/resources/application.yml"],
+  Mail: ["B:service/notification/ResendEmailSenderService"]
+};
+</script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

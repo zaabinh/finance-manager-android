@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triển khai — Kiến trúc Đồng</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="deploy.html" data-root="">
+<a class="skip" href="#main">Đến nội dung chính</a>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="index.html"><img src="assets/logo.png" alt="">đồng<span>Tài liệu kiến trúc</span></a><div class="actions"><button class="btn" id="print" type="button">In / Lưu PDF</button></div></div></header>
+<div class="shell"><nav class="sidebar" id="sidebar" aria-label="Các trang tài liệu"></nav>
+<main id="main">
+
+<header class="page-head">
+  <p class="crumb">Hệ thống</p>
+  <h1>Triển khai</h1>
+  <p class="lead">Mỗi thành phần được kiểm thử riêng trên GitHub Actions, đóng gói thành image gắn mã commit, rồi đưa lên VPS bằng Docker Compose. Nếu dịch vụ mới không khỏe, script triển khai tự quay về image trước đó.</p>
+  <dl class="stats"><div><dt>Workflow CI/CD</dt><dd>6</dd></div><div><dt>Dịch vụ Compose</dt><dd>6</dd></div><div><dt>Cổng public</dt><dd>chỉ Nginx host</dd></div></dl>
+</header>
+
+<section>
+  <div class="sec-head"><div><h2>Môi trường chạy staging</h2><p>Chỉ Nginx của máy chủ mở cổng 80/443. Mọi dịch vụ khác chỉ nghe trên 127.0.0.1 hoặc trong mạng Docker.</p></div>
+  <div class="legend"><span><i class="l-android"></i>Client</span><span><i class="l-ext"></i>Cửa vào</span><span><i class="l-core"></i>Ứng dụng</span><span><i class="l-ai"></i>AI</span><span><i class="l-data"></i>Dữ liệu</span></div></div>
+  <figure class="fig" data-refs>
+    <div class="fig-bar"><h3>Topology<span class="fig-kind">flowchart</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart LR
+  A["Android"]:::android --> CF["Cloudflare<br/>HTTPS"]:::ext
+  Br["Trình duyệt quản trị"]:::admin --> CF
+  CF --> N["Nginx trên host<br/>:443"]:::ext
+  subgraph VPS["VPS Vultr, /srv/dong, Docker Compose"]
+    direction LR
+    Cd["caddy<br/>127.0.0.1:18080"]:::ext
+    WA["web-admin<br/>Nginx, 127.0.0.1:18081"]:::admin
+    Be["backend<br/>:8080"]:::core
+    Ai["ai-service<br/>expose 8000"]:::ai
+    Pg[("postgres 17<br/>127.0.0.1:15432")]:::data
+    Rd[("redis 7.4")]:::data
+    Cd --> Be
+    WA -->|"/api"| Be
+    Be --> Pg
+    Be --> Rd
+    Be -->|"X-Internal-Token"| Ai
+  end
+  N -->|"api-staging"| Cd
+  N -->|"admin"| WA
+  Ai --> LLM["LLM provider"]:::ext
+  Be --> FCM["FCM, Resend"]:::ext
+</pre></div></div>
+    <figcaption>Volume postgres_data và redis_data giữ dữ liệu qua các lần triển khai. Cổng PostgreSQL chỉ mở trên localhost của VPS, không ra Internet.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Kiểm thử theo thành phần</h2><p>Mỗi pull request chỉ chạy workflow của phần đã thay đổi.</p></div></div>
+  <figure class="fig" data-refs>
+    <div class="fig-bar"><h3>Workflow CI<span class="fig-kind">flowchart</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart LR
+  PR["Pull request"]:::rule --> BCI["Backend CI<br/>mvnw test, package"]:::core
+  PR --> ACI["Android CI<br/>build + unit test 4 biến thể,<br/>lint bản mock"]:::android
+  PR --> WCI["Web Admin CI<br/>lint, build, integration test"]:::admin
+  PR --> PCI["AI Service CI<br/>pytest, kiểm dữ liệu đánh giá"]:::ai
+  PR --> DCI["Staging Deployment Checks<br/>kiểm deploy.sh"]:::ext
+</pre></div></div>
+    <figcaption>Backend có JUnit, MockMvc và Testcontainers; AI service chạy với provider giả nên không tốn tiền gọi model.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Đưa lên staging</h2><p>Chạy khi có push vào develop. Image được đánh nhãn bằng SHA đầy đủ của commit.</p></div></div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>Deploy Staging<span class="fig-kind">sequence</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+sequenceDiagram
+  participant G as GitHub Actions
+  participant R as GHCR
+  participant V as VPS
+  participant D as deploy.sh
+  G->>G: test: backend, AI (mock), dữ liệu đánh giá, Web Admin
+  G->>R: image: build và push backend, ai-service, web-admin :SHA
+  G->>V: SSH khóa riêng, host key đã ghim
+  loop ai-service, rồi backend, rồi web-admin
+    V->>D: sudo deploy.sh dịch vụ SHA
+    D->>R: Pull image, kiểm nhãn revision = SHA
+    D->>D: Đổi tag của riêng dịch vụ đó, compose up --no-deps
+    D->>D: Chờ readiness
+  end
+  G->>V: curl /actuator/health/readiness công khai, phải UP
+</pre></div></div>
+    <figcaption>Người dùng deploy trên VPS chỉ được phép chạy deploy.sh qua sudo, không có shell đầy đủ.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Tự quay về bản trước</h2><p>Rollback được chuẩn bị trước khi thay đổi bất cứ thứ gì, nên một lỗi giữa chừng không bỏ qua được bước quay về.</p></div></div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>deploy.sh<span class="fig-kind">state</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+stateDiagram-v2
+  state "Kéo image" as Pull
+  state "Kiểm revision" as Verify
+  state "Chạy bản mới" as Up
+  state "Chờ readiness" as Wait
+  state "Quay về tag cũ" as Rollback
+  [*] --> Pull
+  Pull --> Verify
+  Verify --> [*]: nhãn khác SHA, dừng (exit 4)
+  Verify --> Up: khớp
+  Up --> Wait
+  Wait --> [*]: khỏe, xong
+  Wait --> Rollback: không khỏe
+  Rollback --> [*]: rollback ok
+  Rollback --> [*]: rollback lỗi, cần xử lý tay
+</pre></div></div>
+    <figcaption>Readiness: backend /actuator/health/readiness, ai-service /health, web-admin /health.</figcaption>
+  </figure>
+  <p class="callout">Trang này mô tả kiến trúc theo source, không phải bảng giám sát trực tiếp. AI, FCM và Resend cần credential riêng cho từng môi trường; có code tích hợp không có nghĩa mọi kênh đang bật ở mọi nơi.</p>
+</section>
+
+<nav class="pager" id="pager" aria-label="Trang trước và sau"></nav>
+<footer class="footer">Đồng Finance, NT118. Đối chiếu source tại commit efae930, ngày 11/12/2026.</footer>
+</main></div>
+<script src="assets/vendor/mermaid.min.js"></script>
+<script>
+window.REFS = {
+  Cd: ["deploy/staging/compose.yaml"],
+  WA: ["deploy/staging/compose.yaml"],
+  Be: ["deploy/staging/compose.yaml"],
+  Ai: ["deploy/staging/compose.yaml"],
+  Pg: ["deploy/staging/compose.yaml"],
+  Rd: ["deploy/staging/compose.yaml"],
+  N: ["docs/deployment/VULTR_STAGING_GUIDE.md"],
+  BCI: [".github/workflows/backend-ci.yml"],
+  ACI: [".github/workflows/android-ci.yml"],
+  WCI: [".github/workflows/web-admin-ci.yml"],
+  PCI: [".github/workflows/ai-service-ci.yml"],
+  DCI: [[".github/workflows/deploy-staging-checks.yml", ".github/workflows/deploy-staging.yml", "deploy/staging/deploy.sh"]]
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

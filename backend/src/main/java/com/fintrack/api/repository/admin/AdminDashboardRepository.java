@@ -4,6 +4,7 @@ package com.fintrack.api.repository.admin;
 import com.fintrack.api.dto.response.admin.AdminDashboardResponse.Statistics;
 import com.fintrack.api.dto.response.admin.AdminDashboardResponse.TransactionChartData;
 import com.fintrack.api.dto.response.admin.AdminDashboardResponse.RecentUser;
+import com.fintrack.api.dto.response.admin.AdminDashboardResponse.AiUsageStatistics;
 
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -198,4 +199,45 @@ public class AdminDashboardRepository {
         );
     }
 
+    public List<AiUsageStatistics> getAiUsageStatistics(
+        Instant start,
+        Instant end
+) {
+    return jdbc.query("""
+            SELECT
+                f.feature,
+                COUNT(e.id) AS total,
+                COUNT(e.id) FILTER (
+                    WHERE e.outcome = 'SUCCESS'
+                ) AS successful,
+                COUNT(e.id) FILTER (
+                    WHERE e.outcome = 'NO_RESULT'
+                ) AS no_result,
+                COUNT(e.id) FILTER (
+                    WHERE e.outcome = 'ERROR'
+                ) AS failed
+            FROM (
+                VALUES
+                    ('VOICE', 1),
+                    ('OCR', 2),
+                    ('CHAT', 3)
+            ) AS f(feature, sort_order)
+            LEFT JOIN fintrack.ai_usage_events e
+                ON e.feature = f.feature
+                AND e.created_at >= ?
+                AND e.created_at < ?
+            GROUP BY f.feature, f.sort_order
+            ORDER BY f.sort_order
+            """,
+            (rs, rowNum) -> new AiUsageStatistics(
+                    rs.getString("feature"),
+                    rs.getLong("total"),
+                    rs.getLong("successful"),
+                    rs.getLong("no_result"),
+                    rs.getLong("failed")
+            ),
+            Timestamp.from(start),
+            Timestamp.from(end)
+    );
+    }
 }

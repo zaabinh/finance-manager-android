@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ví — Kiến trúc Đồng</title>
+<link rel="icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="features/wallet.html" data-root="../">
+<a class="skip" href="#main">Đến nội dung chính</a>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="../index.html"><img src="../assets/logo.png" alt="">đồng<span>Tài liệu kiến trúc</span></a><div class="actions"><button class="btn" id="print" type="button">In / Lưu PDF</button></div></div></header>
+<div class="shell"><nav class="sidebar" id="sidebar" aria-label="Các trang tài liệu"></nav>
+<main id="main">
+
+<header class="page-head">
+  <p class="crumb">Tính năng</p>
+  <h1>Ví</h1>
+  <p class="lead">Ví là nơi tiền thực sự nằm: tiền mặt, tài khoản ngân hàng hay tiết kiệm. Số dư của ví không được lưu mà tính từ số dư đầu cộng các bút toán đã ghi. Ví không bị xóa, chỉ được lưu trữ để giữ lịch sử.</p>
+  <dl class="stats"><div><dt>Màn hình Android</dt><dd>5</dd></div><div><dt>Endpoint</dt><dd>6</dd></div><div><dt>Loại ví</dt><dd>3</dd></div><div><dt>Bảng dữ liệu</dt><dd>1 + 1 view</dd></div></dl>
+</header>
+
+<section>
+  <div class="sec-head"><div><h2>Các tầng tham gia</h2><p>Bấm vào một khối để xem file source.</p></div>
+  <div class="legend"><span><i class="l-android"></i>Android</span><span><i class="l-core"></i>Core API</span><span><i class="l-data"></i>Dữ liệu</span></div></div>
+  <figure class="fig" data-refs>
+    <div class="fig-bar"><h3>Kiến trúc tầng<span class="fig-kind">flowchart</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart TB
+  subgraph AND["Android"]
+    direction LR
+    WList["WalletListActivity"]:::android
+    WForm["WalletAdd / WalletEdit<br/>WalletFormActivity"]:::android
+    WDet["WalletDetailActivity"]:::android
+    FVM["FinanceViewModel"]:::android
+    FRepo["FinanceRepository"]:::android
+    WApi["WalletApiService"]:::android
+    WList --> FVM
+    WForm --> FVM
+    WDet --> FVM
+    FVM --> FRepo --> WApi
+  end
+  subgraph CORE["Core API"]
+    direction LR
+    WCtl["WalletController<br/>/api/v1/wallets"]:::core
+    WSvc["WalletService"]:::core
+    WRepo["WalletRepository"]:::core
+    FS["FinanceSupport<br/>kiểm tên, tiền"]:::core
+    WCtl --> WSvc --> WRepo
+    WSvc --> FS
+  end
+  subgraph DATA["PostgreSQL"]
+    direction LR
+    W[("wallets")]:::data
+    WB[("wallet_balances<br/>view")]:::data
+  end
+  WApi -->|"HTTPS + JWT"| WCtl
+  WRepo --> W
+  WRepo --> WB
+</pre></div></div>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Tạo và sửa ví</h2><p>Đổi số dư đầu kỳ chỉ được phép khi số dư hiện tại không bị âm sau khi đổi.</p></div></div>
+  <div class="grid-2">
+    <figure class="fig">
+      <div class="fig-bar"><h3>Tạo ví<span class="fig-kind">sequence</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+sequenceDiagram
+  participant A as Android
+  participant S as WalletService
+  participant P as PostgreSQL
+  A->>S: POST /wallets
+  S->>S: Cắt khoảng trắng tên, kiểm walletType
+  S->>S: openingBalanceMinor từ 0 tới 999.999.999.999
+  S->>P: INSERT wallets
+  alt Trùng tên với ví đang dùng
+    S-->>A: 409 WALLET_NAME_CONFLICT
+  else
+    S->>P: Đọc lại kèm balance_minor
+    S-->>A: 201 WalletResponse
+  end
+</pre></div></div>
+    </figure>
+    <figure class="fig">
+      <div class="fig-bar"><h3>Sửa ví<span class="fig-kind">flowchart</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart TD
+  P["PUT /wallets/{id}"]:::android --> L["Khóa dòng ví FOR UPDATE"]:::core
+  L --> A{"Ví đã lưu trữ?"}
+  A -->|"có"| E1["409 WALLET_ARCHIVED<br/>kích hoạt lại trước khi sửa"]:::bad
+  A -->|"không"| C["Số dư mới = số dư hiện tại<br/>− số dư đầu cũ + số dư đầu mới"]:::rule
+  C --> N{"Số dư mới &lt; 0?"}
+  N -->|"có"| E2["409 WALLET_INSUFFICIENT_FUNDS"]:::bad
+  N -->|"không"| OK["Lưu, trả 200"]:::core
+</pre></div></div>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Vòng đời và dữ liệu</h2><p>Giao dịch mới không thể dùng ví đã lưu trữ, nhưng lịch sử của ví vẫn được giữ và vẫn tính vào báo cáo cũ.</p></div></div>
+  <div class="grid-2">
+    <figure class="fig">
+      <div class="fig-bar"><h3>Trạng thái ví<span class="fig-kind">state</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+stateDiagram-v2
+  state "Đang dùng" as Active
+  state "Đã lưu trữ" as Archived
+  [*] --> Active: POST
+  Active --> Archived: DELETE hoặc PATCH status active=false
+  Archived --> Active: PATCH status active=true
+  note right of Archived
+    Kích hoạt lại có thể bị
+    WALLET_NAME_CONFLICT
+  end note
+</pre></div></div>
+      <figcaption>Tên ví là duy nhất trong các ví đang dùng (không phân biệt hoa thường).</figcaption>
+    </figure>
+    <figure class="fig">
+      <div class="fig-bar"><h3>Số dư được tính<span class="fig-kind">flowchart</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart LR
+  O["opening_balance_minor"]:::data --> Sum["balance_minor"]:::core
+  E["Σ delta_minor<br/>giao dịch POSTED"]:::data --> Sum
+  Sum --> T["Tổng tài sản<br/>ví có include_in_assets"]:::rule
+  Sum --> Av["Tiền khả dụng<br/>trừ ví SAVINGS"]:::rule
+</pre></div></div>
+      <figcaption>Ví SAVINGS vẫn tính vào tổng tài sản nhưng không tính vào tiền khả dụng để cấp ngân sách.</figcaption>
+    </figure>
+  </div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>Bảng liên quan<span class="fig-kind">ER</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+erDiagram
+  USERS ||--o{ WALLETS : "sở hữu"
+  WALLETS ||--o{ TRANSACTION_ENTRIES : "nhận delta"
+  WALLETS {
+    uuid id PK
+    uuid user_id FK
+    varchar name "tối đa 100"
+    text wallet_type "CASH BANK SAVINGS"
+    text currency_code "VND"
+    bigint opening_balance_minor "từ 0"
+    boolean include_in_assets
+    int sort_order
+    timestamptz archived_at
+    bigint version
+  }
+  TRANSACTION_ENTRIES {
+    uuid wallet_id FK
+    bigint delta_minor
+  }
+</pre></div></div>
+    <figcaption>Index duy nhất ux_wallets_user_name_active trên (user_id, lower(name)) khi archived_at IS NULL.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Màn hình</h2></div></div>
+  <div class="shots">
+    <figure class="shot" data-src="assets/screens/wallet-list.png"><div class="frame"></div><figcaption>Danh sách ví</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/wallet-detail.png"><div class="frame"></div><figcaption>Chi tiết ví</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/wallet-form.png"><div class="frame"></div><figcaption>Thêm / sửa ví</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <details class="tech"><summary>Chi tiết kỹ thuật</summary>
+    <table>
+      <thead><tr><th>Endpoint</th><th>Việc làm</th><th>Lỗi chính</th></tr></thead>
+      <tbody>
+        <tr><td><span class="verb GET">GET</span> <code>/api/v1/wallets?status=ACTIVE|ARCHIVED|ALL</code></td><td>Danh sách kèm số dư</td><td></td></tr>
+        <tr><td><span class="verb GET">GET</span> <code>/api/v1/wallets/{id}</code></td><td>Chi tiết</td><td>404</td></tr>
+        <tr><td><span class="verb POST">POST</span> <code>/api/v1/wallets</code></td><td>Tạo, 201</td><td>WALLET_NAME_CONFLICT, 422</td></tr>
+        <tr><td><span class="verb PUT">PUT</span> <code>/api/v1/wallets/{id}</code></td><td>Sửa tên, loại, số dư đầu</td><td>WALLET_ARCHIVED, WALLET_INSUFFICIENT_FUNDS</td></tr>
+        <tr><td><span class="verb PATCH">PATCH</span> <code>/api/v1/wallets/{id}/status</code></td><td>Lưu trữ / kích hoạt lại</td><td>WALLET_NAME_CONFLICT</td></tr>
+        <tr><td><span class="verb DELETE">DELETE</span> <code>/api/v1/wallets/{id}</code></td><td>Lưu trữ, 204</td><td></td></tr>
+      </tbody>
+    </table>
+  </details>
+</section>
+
+<nav class="pager" id="pager" aria-label="Trang trước và sau"></nav>
+<footer class="footer">Đồng Finance, NT118. Đối chiếu source tại commit efae930, ngày 11/12/2026.</footer>
+</main></div>
+<script src="../assets/vendor/mermaid.min.js"></script>
+<script>
+window.REFS = {
+  WList: ["A:wallet/ui/WalletListActivity"],
+  WForm: [["A:wallet/ui/WalletAddActivity", "A:wallet/ui/WalletEditActivity", "A:wallet/ui/WalletFormActivity"]],
+  WDet: ["A:wallet/ui/WalletDetailActivity"],
+  FVM: ["A:finance/ui/FinanceViewModel"],
+  FRepo: [["A:finance/data/FinanceRepository", "A:finance/remote/FinanceApiBundle"]],
+  WApi: ["A:wallet/remote/WalletApiService"],
+  WCtl: ["B:controller/WalletController"],
+  WSvc: ["B:service/wallet/WalletService"],
+  WRepo: ["B:repository/WalletRepository"],
+  FS: ["B:service/finance/FinanceSupport"],
+  W: [["M:V2__create_core_tables", "M:V3__rename_accounts_to_wallets", "M:V7__wallet_crud"]],
+  WB: [["M:V2__create_core_tables", "M:V3__rename_accounts_to_wallets"]]
+};
+</script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

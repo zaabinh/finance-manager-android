@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luồng xử lý — Kiến trúc Đồng</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+/* Trình chiếu từng bước (giữ từ bản trước). */
+.player{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px}
+.player-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.tabs{display:flex;background:#EEF3EC;border-radius:var(--r-md);padding:4px;gap:3px}
+.tab{border:0;background:transparent;padding:7px 12px;font-size:13px;border-radius:var(--r-sm);color:var(--muted)}
+.tab[aria-selected=true]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 4px #122d1614}
+.status{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;counter-reset:s}
+.step{border:1px solid var(--line);border-radius:var(--r-md);padding:12px;background:#fff;text-align:left;min-height:96px;position:relative}
+.step b{display:grid;place-items:center;width:24px;height:24px;border-radius:6px;background:var(--brand-soft);font-size:12px;margin-bottom:8px}
+.step strong{display:block;font-size:13px;line-height:1.4;color:var(--ink)}
+.step[aria-current=step]{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand);background:#F2F7F0}
+.step[aria-current=step] b{background:var(--brand);color:#fff}
+.detail{padding:18px 2px 14px;min-height:110px}
+.detail h3{margin-bottom:6px}.detail p{color:var(--muted);font-size:14px;max-width:75ch}
+.controls{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding-top:14px;font-size:13px;color:var(--muted)}
+.controls div{display:flex;gap:6px}
+@media (max-width:620px){.steps{grid-template-columns:repeat(5,130px);overflow-x:auto}}
+@media print{.player{display:none}}
+</style>
+</head>
+<body data-page="flows.html" data-root="">
+<a class="skip" href="#main">Đến nội dung chính</a>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="index.html"><img src="assets/logo.png" alt="">đồng<span>Tài liệu kiến trúc</span></a><div class="actions"><button class="btn" id="print" type="button">In / Lưu PDF</button></div></div></header>
+<div class="shell"><nav class="sidebar" id="sidebar" aria-label="Các trang tài liệu"></nav>
+<main id="main">
+
+<header class="page-head">
+  <p class="crumb">Hệ thống</p>
+  <h1>Luồng xử lý</h1>
+  <p class="lead">Ba thao tác cho thấy cách các thành phần phối hợp: ghi một giao dịch, để AI tạo bản nháp, và gửi một thông báo. Dùng phần trình chiếu khi thuyết trình; sơ đồ tuần tự bên dưới cho thấy toàn bộ luồng cùng lúc.</p>
+</header>
+
+<section>
+  <div class="player">
+    <div class="player-top">
+      <div class="tabs" role="tablist" aria-label="Chọn luồng">
+        <button class="tab" role="tab" data-flow="transaction" aria-selected="true">Giao dịch</button>
+        <button class="tab" role="tab" data-flow="ai" aria-selected="false" tabindex="-1">AI tạo nháp</button>
+        <button class="tab" role="tab" data-flow="notification" aria-selected="false" tabindex="-1">Thông báo</button>
+      </div>
+      <span class="status" id="status"></span>
+    </div>
+    <div class="steps" id="steps"></div>
+    <div class="detail" aria-live="polite"><h3 id="d-title">Bước 1</h3><p id="d-text"></p></div>
+    <div class="controls"><span>Mô phỏng kiến trúc, không gửi request thật. Phím ← → để chuyển bước.</span><div><button class="btn" id="prev" type="button">Bước trước</button><button class="btn primary" id="next" type="button">Bước sau</button></div></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Ghi một giao dịch</h2><p>Chi tiết đầy đủ ở trang <a href="features/transaction.html">Giao dịch</a>.</p></div></div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>Toàn luồng<span class="fig-kind">sequence</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+sequenceDiagram
+  actor U as Người dùng
+  participant A as Android
+  participant C as Core API
+  participant P as PostgreSQL
+  U->>A: Xác nhận giao dịch
+  A->>C: POST /transactions, Bearer, clientRequestId
+  C->>C: JWT, quyền sở hữu ví và danh mục, số tiền
+  C->>P: Khóa yêu cầu và các ví
+  C->>P: INSERT giao dịch + bút toán, một commit
+  C-->>A: 201, hoặc 200 nếu là yêu cầu gửi lại
+  A->>C: Tải lại Trang chủ / Lịch sử
+  C->>P: Đọc số dư từ wallet_balances
+</pre></div></div>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>AI tạo bản nháp</h2><p>Chi tiết đầy đủ ở trang <a href="features/ai.html">Trợ lý AI</a>.</p></div></div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>Toàn luồng<span class="fig-kind">sequence</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+sequenceDiagram
+  actor U as Người dùng
+  participant A as Android
+  participant C as Core API
+  participant S as AI service
+  participant L as LLM
+  U->>A: Nói, chụp hóa đơn hoặc nhắn
+  A->>C: /api/v1/ai/...
+  C->>C: Quota, kiểm tra đầu vào, dựng ngữ cảnh
+  C->>S: /internal/v1/..., X-Internal-Token
+  S->>L: Prompt + schema
+  L-->>S: JSON
+  S-->>C: Gợi ý đã kiểm schema
+  C->>C: Tra id ví/danh mục, tính trường thiếu
+  C-->>A: Bản nháp
+  U->>A: Xem lại, sửa, bấm Lưu
+  A->>C: POST /transactions như nhập tay
+</pre></div></div>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Gửi một thông báo</h2><p>Chi tiết đầy đủ ở trang <a href="features/notification.html">Thông báo</a>.</p></div></div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>Toàn luồng<span class="fig-kind">sequence</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+sequenceDiagram
+  participant P as PostgreSQL
+  participant Pr as Producer
+  participant W as Workers
+  participant X as FCM / Resend
+  participant A as Android
+  P->>P: Trigger ghi sự kiện tài chính
+  Pr->>P: Đánh giá ngưỡng, cài đặt, đồng ý nhận
+  Pr->>P: Hộp thư + outbox trong một transaction
+  W->>P: Nhận việc, kiểm tra lại điều kiện
+  W->>X: Gửi, có thử lại
+  X->>A: Push chỉ có mã định danh
+  A->>A: Kiểm binding và phiên
+  A->>P: GET /notifications/{id} qua Core API
+</pre></div></div>
+  </figure>
+</section>
+
+<nav class="pager" id="pager" aria-label="Trang trước và sau"></nav>
+<footer class="footer">Đồng Finance, NT118. Đối chiếu source tại commit efae930, ngày 11/12/2026.</footer>
+</main></div>
+<script src="assets/vendor/mermaid.min.js"></script>
+<script>
+const FLOWS = {
+  transaction: [
+    ["Xác nhận trên Android", "Người dùng xem lại và xác nhận", "App gửi POST /api/v1/transactions kèm Bearer token và clientRequestId mới cho mỗi lần thêm."],
+    ["Kiểm quyền và dữ liệu", "Core kiểm danh tính, chủ sở hữu và nội dung", "Backend kiểm JWT, ví và danh mục thuộc user, loại giao dịch, số tiền nguyên dương. Client không quyết định số dư."],
+    ["Chống trùng và khóa ví", "Kiểm yêu cầu gửi lại trước khi ghi", "clientRequestId và fingerprint nhận ra yêu cầu gửi lại. Service khóa các ví liên quan theo thứ tự cố định và kiểm số dư không âm."],
+    ["Ghi trong một transaction", "Giao dịch và bút toán được ghi cùng nhau", "Thu/chi tạo một bút toán, chuyển tiền tạo hai bút toán trái dấu. Trigger kiểm bộ bút toán lúc commit."],
+    ["Trả kết quả", "Ứng dụng nhận kết quả Core đã chấp nhận", "Giao dịch mới trả 201; gửi lại hợp lệ trả 200 cùng giao dịch cũ. Trang chủ và báo cáo đọc lại từ sổ."]
+  ],
+  ai: [
+    ["Nhập liệu", "Người dùng nói, chụp hoặc nhắn", "Android gọi endpoint AI của Core; ứng dụng không giữ khóa API của provider."],
+    ["AI Gateway", "Core kiểm quyền và giới hạn trước", "Xác thực, quota trên Redis, kiểm tra đầu vào và dựng ngữ cảnh từ ví, danh mục của chính user."],
+    ["AI service và provider", "FastAPI xử lý và kiểm schema", "Gọi LLM/VLM, kiểm JSON đầu ra, thử lại một lần nếu sai. AI service không có quyền vào database."],
+    ["Tra cứu và kiểm tra", "Core biến gợi ý thành bản nháp an toàn", "Tên ví và danh mục được tra thành id của user; trường thiếu hoặc chưa chắc được đánh dấu."],
+    ["Người dùng lưu", "Chỉ xác nhận mới tạo giao dịch", "Form giao dịch thường mở với dữ liệu điền sẵn. Bản nháp tự nó không làm đổi số dư."]
+  ],
+  notification: [
+    ["Sự kiện tài chính", "Thay đổi nghiệp vụ ghi sự kiện vào DB", "Trigger ghi notification_finance_events khi giao dịch, ngân sách hoặc cài đặt thay đổi."],
+    ["Hộp thư và outbox", "Producer quyết định có báo hay không", "Đánh giá ngưỡng, cài đặt và mức đã báo trong chu kỳ; ghi hộp thư và việc cần gửi trong một transaction."],
+    ["Worker gửi", "Mỗi kênh một worker", "Push worker gọi FCM, email worker gọi Resend; lỗi tạm thời được thử lại có giãn cách."],
+    ["Android kiểm tra", "Push chỉ mang mã định danh", "Ứng dụng kiểm binding tài khoản và phiên trước khi hiện; nội dung được đọc qua API có xác thực."],
+    ["Hiển thị", "Khay thông báo và hộp thư", "Bấm vào thông báo mở đúng màn hình; hộp thư vẫn là nơi đọc và đánh dấu đã đọc."]
+  ]
+};
+let flow = "transaction", step = 0;
+function render(focus) {
+  const s = FLOWS[flow];
+  document.querySelectorAll("[data-flow]").forEach(t => { const on = t.dataset.flow === flow; t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; });
+  document.getElementById("steps").replaceChildren(...s.map((x, i) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "step";
+    if (i === step) b.setAttribute("aria-current", "step");
+    const n = document.createElement("b"); n.textContent = i + 1;
+    const t = document.createElement("strong"); t.textContent = x[0];
+    b.append(n, t); b.addEventListener("click", () => { step = i; render(true); }); return b;
+  }));
+  document.getElementById("status").textContent = "Bước " + (step + 1) + " / " + s.length;
+  document.getElementById("d-title").textContent = s[step][1];
+  document.getElementById("d-text").textContent = s[step][2];
+  document.getElementById("prev").disabled = step === 0;
+  document.getElementById("next").disabled = step === s.length - 1;
+  if (focus) document.querySelector(".step[aria-current]").focus({ preventScroll: true });
+}
+document.querySelectorAll("[data-flow]").forEach(t => t.addEventListener("click", () => { flow = t.dataset.flow; step = 0; render(); }));
+document.getElementById("prev").addEventListener("click", () => { if (step > 0) { step--; render(); } });
+document.getElementById("next").addEventListener("click", () => { if (step < FLOWS[flow].length - 1) { step++; render(); } });
+document.querySelector(".player").addEventListener("keydown", e => {
+  if (e.key === "ArrowRight" && step < FLOWS[flow].length - 1) { step++; render(true); }
+  if (e.key === "ArrowLeft" && step > 0) { step--; render(true); }
+});
+render();
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

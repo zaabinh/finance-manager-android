@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trang chủ — Kiến trúc Đồng</title>
+<link rel="icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="features/home.html" data-root="../">
+<a class="skip" href="#main">Đến nội dung chính</a>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="../index.html"><img src="../assets/logo.png" alt="">đồng<span>Tài liệu kiến trúc</span></a><div class="actions"><button class="btn" id="print" type="button">In / Lưu PDF</button></div></div></header>
+<div class="shell"><nav class="sidebar" id="sidebar" aria-label="Các trang tài liệu"></nav>
+<main id="main">
+
+<header class="page-head">
+  <p class="crumb">Tính năng</p>
+  <h1>Trang chủ</h1>
+  <p class="lead">Trang chủ trả lời nhanh ba câu hỏi: đang có bao nhiêu tiền, tháng này thu chi thế nào, ngân sách nào cần chú ý. Tất cả đến từ một lần gọi API, đọc trên cùng một snapshot dữ liệu để các con số luôn khớp nhau.</p>
+  <dl class="stats"><div><dt>Màn hình Android</dt><dd>1 tab</dd></div><div><dt>Endpoint</dt><dd>1</dd></div><div><dt>Khối dữ liệu</dt><dd>4</dd></div><div><dt>Snapshot</dt><dd>REPEATABLE READ</dd></div></dl>
+</header>
+
+<section>
+  <div class="sec-head"><div><h2>Các tầng tham gia</h2><p>Bấm vào một khối để xem file source.</p></div>
+  <div class="legend"><span><i class="l-android"></i>Android</span><span><i class="l-core"></i>Core API</span><span><i class="l-data"></i>Dữ liệu</span></div></div>
+  <figure class="fig" data-refs>
+    <div class="fig-bar"><h3>Kiến trúc tầng<span class="fig-kind">flowchart</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart TB
+  subgraph AND["Android"]
+    direction LR
+    Frag["HomeDashboardFragment<br/>tab Trang chủ"]:::android
+    DVM["DashboardViewModel<br/>kiểm tra SessionStore"]:::android
+    DRepo["DashboardRepository"]:::android
+    DApi["DashboardApiService"]:::android
+    Frag --> DVM --> DRepo --> DApi
+  end
+  subgraph CORE["Core API"]
+    direction LR
+    DCtl["DashboardController"]:::core
+    DSvc["DashboardService<br/>readOnly, REPEATABLE READ"]:::core
+    DR["DashboardRepository"]:::core
+    BR["BudgetRepository<br/>dashboardActive"]:::core
+    DCtl --> DSvc
+    DSvc --> DR
+    DSvc --> BR
+  end
+  subgraph DATA["PostgreSQL"]
+    direction LR
+    WB[("wallet_balances")]:::data
+    TX[("transactions")]:::data
+    BU[("monthly_budgets<br/>budgets")]:::data
+    UP[("user_preferences")]:::data
+  end
+  DApi -->|"GET /api/v1/dashboard?month="| DCtl
+  DR --> WB
+  DR --> TX
+  DR --> UP
+  BR --> BU
+</pre></div></div>
+    <figcaption>DashboardViewModel bỏ qua response nếu phiên đã đổi trong lúc chờ, để không hiện dữ liệu của tài khoản trước.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Một lần đọc</h2><p>Không truyền month thì dùng tháng hiện tại theo múi giờ của người dùng.</p></div></div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>GET /api/v1/dashboard<span class="fig-kind">sequence</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+sequenceDiagram
+  participant F as HomeDashboardFragment
+  participant V as DashboardViewModel
+  participant S as DashboardService
+  participant P as PostgreSQL
+  F->>V: load()
+  V->>S: GET /dashboard?month=YYYY-MM
+  S->>P: Mở transaction chỉ đọc, REPEATABLE READ
+  S->>P: Hồ sơ: tên, múi giờ, snapshotAt
+  S->>S: Tính đầu và cuối tháng theo múi giờ
+  par Cùng một snapshot
+    S->>P: assets: tổng, khả dụng, tiết kiệm
+  and
+    S->>P: monthlyFlow: thu, chi, chênh lệch
+  and
+    S->>P: recentTransactions trong tháng
+  and
+    S->>P: Ngân sách đang dùng của tháng
+  end
+  S->>S: summarize: worstStatus, số cảnh báo, số vượt
+  S-->>V: DashboardResponse
+  V->>F: LiveData, nếu phiên vẫn như lúc gửi
+</pre></div></div>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Từ response tới giao diện</h2><p>Mỗi khối của DashboardResponse nuôi một phần trên Trang chủ.</p></div></div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>DashboardResponse<span class="fig-kind">flowchart</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart LR
+  R["DashboardResponse<br/>month, timeZone, VND, snapshotAt"]:::core
+  R --> A["assets<br/>totalMinor, availableMinor,<br/>savingsMinor, walletCount"]:::data
+  R --> M["monthlyFlow<br/>incomeMinor, expenseMinor,<br/>netSavingsMinor"]:::data
+  R --> B["budget<br/>limit, spent, remaining,<br/>progressPercent, worstStatus"]:::data
+  R --> T["recentTransactions[]<br/>ví, danh mục, số tiền"]:::data
+  A --> H1["Thẻ số dư"]:::android
+  M --> H2["Thu chi tháng này"]:::android
+  B --> H3["Tiến độ ngân sách<br/>và việc cần chú ý"]:::android
+  T --> H4["Giao dịch gần đây"]:::android
+</pre></div></div>
+    <figcaption>availableMinor không tính ví SAVINGS; savingsMinor chỉ tính ví SAVINGS. worstStatus là NONE khi chưa có ngân sách, nếu có thì lấy mức xấu nhất theo thứ tự EXCEEDED, WARNING, SAFE.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Màn hình</h2></div></div>
+  <div class="shots">
+    <figure class="shot" data-src="assets/screens/home.webp"><div class="frame"></div><figcaption>Trang chủ</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/home-speed-dial.png"><div class="frame"></div><figcaption>Nút + mở 4 cách nhập</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <details class="tech"><summary>Chi tiết kỹ thuật</summary>
+    <table>
+      <thead><tr><th>Endpoint</th><th>Tham số</th><th>Ghi chú</th></tr></thead>
+      <tbody><tr><td><span class="verb GET">GET</span> <code>/api/v1/dashboard</code></td><td><code>month</code> tùy chọn, YYYY-MM</td><td>Sai định dạng trả 400. Khối notifications đang trả available = false.</td></tr></tbody>
+    </table>
+    <p class="hint">Mức đã chi trên Trang chủ là tổng theo từng ngân sách danh mục, nên có thể khác tổng chi của cả tháng (gồm cả danh mục không có ngân sách).</p>
+  </details>
+</section>
+
+<nav class="pager" id="pager" aria-label="Trang trước và sau"></nav>
+<footer class="footer">Đồng Finance, NT118. Đối chiếu source tại commit efae930, ngày 11/12/2026.</footer>
+</main></div>
+<script src="../assets/vendor/mermaid.min.js"></script>
+<script>
+window.REFS = {
+  Frag: [["A:home/ui/HomeDashboardFragment", "A:component/FabSpeedDialHelper"]],
+  DVM: ["A:home/viewmodel/DashboardViewModel"],
+  DRepo: ["A:home/repository/DashboardRepository"],
+  DApi: [["A:home/remote/DashboardApiService", "A:home/remote/DashboardResponse"]],
+  DCtl: ["B:controller/DashboardController"],
+  DSvc: ["B:service/dashboard/DashboardService"],
+  DR: ["B:repository/DashboardRepository"],
+  BR: ["B:repository/BudgetRepository"]
+};
+</script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

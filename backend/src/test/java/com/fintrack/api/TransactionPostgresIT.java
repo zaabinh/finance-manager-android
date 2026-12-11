@@ -8,6 +8,8 @@ import com.fintrack.api.exception.AppException;
 import com.fintrack.api.repository.TransactionRepository;
 import com.fintrack.api.service.finance.FinanceSupport;
 import com.fintrack.api.service.transaction.TransactionService;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -220,6 +222,46 @@ class TransactionPostgresIT {
         jdbc.update("UPDATE fintrack.user_preferences SET time_zone = 'UTC' WHERE user_id = ?", user);
         assertThat(service.list(user, 0, 50, "2026-11-01", "2026-11-30", null, null, null, null, null).items())
                 .extracting(t -> t.occurredAt().toString()).containsExactly("2026-11-30T17:00:00Z", "2026-11-30T16:59:59Z");
+    }
+
+    @Test void historyExcludesFutureTransactionsFromItemsPageCountsAndDateFilters() {
+        var now = jdbc.queryForObject("SELECT statement_timestamp()", OffsetDateTime.class);
+        TransactionRequest older = income(10); older.occurredAt = now.minusDays(1).toString();
+        TransactionRequest recent = income(20); recent.occurredAt = now.minusMinutes(1).toString();
+        TransactionRequest upcoming = income(2_000); upcoming.occurredAt = now.plusHours(1).toString();
+        TransactionRequest future = income(1_000); future.occurredAt = now.plusDays(1).toString();
+        var olderId = create(older).transactionId();
+        var recentId = create(recent).transactionId();
+        create(upcoming);
+        var futureId = create(future).transactionId();
+
+        assertThat(service.list(user, 0, 50, null, null, null, null, null, null, null).items())
+                .extracting(TransactionResponse::transactionId).containsExactly(recentId, olderId);
+        var first = service.list(user, 0, 1, null, null, wallet, incomeCategory, "INCOME", null, "amountMinor,desc");
+        assertThat(first.items()).extracting(TransactionResponse::transactionId).containsExactly(recentId);
+        assertThat(first.totalPages()).isEqualTo(2);
+        var second = service.list(user, 1, 1, null, null, null, null, null, null, "amountMinor,desc");
+        assertThat(second.items()).extracting(TransactionResponse::transactionId).containsExactly(olderId);
+        assertThat(second.totalPages()).isEqualTo(2);
+        var beyond = service.list(user, 2, 1, null, null, null, null, null, null, null);
+        assertThat(beyond.items()).isEmpty();
+        assertThat(beyond.totalPages()).isEqualTo(2);
+
+        var zone = ZoneId.of("Asia/Ho_Chi_Minh");
+        String futureDay = now.plusDays(1).atZoneSameInstant(zone).toLocalDate().toString();
+        var futureOnly = service.list(user, 0, 50, futureDay, futureDay, null, null, null, null, null);
+        assertThat(futureOnly.items()).isEmpty();
+        assertThat(futureOnly.totalPages()).isZero();
+        assertThat(service.detail(user, futureId).transactionId()).isEqualTo(futureId);
+    }
+
+    @Test void historyUsesQueryTimeRatherThanTheStartOfTheSurroundingTransaction() {
+        tx.executeWithoutResult(status -> {
+            var created = service.create(user, income(10)).body();
+            jdbc.update("UPDATE fintrack.transactions SET occurred_at = statement_timestamp() WHERE id = ?", created.transactionId());
+            assertThat(service.list(user, 0, 50, null, null, null, null, null, null, null).items())
+                    .extracting(TransactionResponse::transactionId).containsExactly(created.transactionId());
+        });
     }
 
     @Test void searchIsLiteralAndListPagesOnlyPosted() {

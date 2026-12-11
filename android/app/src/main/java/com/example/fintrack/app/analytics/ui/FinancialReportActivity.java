@@ -9,6 +9,7 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.NumberPicker;
 
+import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.ColorUtils;
 import androidx.lifecycle.ViewModelProvider;
@@ -75,6 +76,7 @@ public class FinancialReportActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
 
         origin = FintrackApplication.container(this).sessionStore().current();
@@ -82,7 +84,7 @@ public class FinancialReportActivity extends AppCompatActivity {
 
         binding = ActivityFinancialReportBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-        FinanceUi.insets(binding.getRoot());
+        FinanceUi.edgeToEdgeInsets(binding.getRoot());
 
         binding.toolbarFinancialReport.setNavigationOnClickListener(v -> finish());
 

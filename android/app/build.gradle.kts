@@ -3,13 +3,21 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
-// Public Firebase app settings only. Server service-account credentials never belong in an APK.
-val firebaseLocal = Properties().apply {
+// Public app & Firebase settings from Gradle properties or local.properties.
+// Server service-account credentials and release keystores never belong in an APK or Git.
+val localProperties = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
+fun localSetting(key: String, defaultValue: String = ""): String =
+    providers.gradleProperty(key).orNull
+        ?: localProperties.getProperty(key, defaultValue)
 fun firebaseSetting(flavor: String, key: String): String =
-    providers.gradleProperty("firebase.$flavor.$key").orNull
-        ?: firebaseLocal.getProperty("firebase.$flavor.$key", "")
+    localSetting("firebase.$flavor.$key")
+fun apiBaseUrl(flavor: String, defaultUrl: String): String {
+    val raw = localSetting("api.$flavor.baseUrl", defaultUrl).trim()
+    val url = raw.ifEmpty { defaultUrl }
+    return if (url.endsWith("/")) url else "$url/"
+}
 fun quoted(value: String) = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
 android {
@@ -45,7 +53,7 @@ android {
             buildConfigField(
                 "String",
                 "BASE_URL",
-                "\"http://10.0.2.2:8080/\""
+                quoted(apiBaseUrl("mock", "http://10.0.2.2:8080/"))
             )
         }
 
@@ -61,7 +69,7 @@ android {
             buildConfigField(
                 "String",
                 "BASE_URL",
-                "\"http://10.0.2.2:8080/\""
+                quoted(apiBaseUrl("dev", "http://10.0.2.2:8080/"))
             )
         }
 
@@ -77,7 +85,7 @@ android {
             buildConfigField(
                 "String",
                 "BASE_URL",
-                "\"https://api-staging-dongfinance.zaabinh.id.vn/\""
+                quoted(apiBaseUrl("staging", "https://api-staging.example.com/"))
             )
         }
 
@@ -91,7 +99,7 @@ android {
             buildConfigField(
                 "String",
                 "BASE_URL",
-                "\"https://api-dongfinance.zaabinh.id.vn/\""
+                quoted(apiBaseUrl("prod", "https://api.example.com/"))
             )
         }
     }

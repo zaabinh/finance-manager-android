@@ -72,6 +72,13 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
         return list;
     }
 
+    /** Normalizes newlines/extra spaces so the list card shows a compact 1-2 line preview with ellipsis. */
+    public static String previewBody(String body) {
+        if (body == null) return null;
+        String collapsed = body.trim().replaceAll("\\s+", " ");
+        return collapsed.isEmpty() ? null : collapsed;
+    }
+
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -111,9 +118,10 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
             tvNotifTitle.setText(item.getTitle());
             tvNotifTime.setText(item.getTime());
 
-            if (item.getBody() != null && !item.getBody().trim().isEmpty()) {
+            String preview = previewBody(item.getBody());
+            if (preview != null) {
                 tvNotifBody.setVisibility(View.VISIBLE);
-                tvNotifBody.setText(item.getBody());
+                tvNotifBody.setText(preview);
             } else {
                 tvNotifBody.setVisibility(View.GONE);
             }

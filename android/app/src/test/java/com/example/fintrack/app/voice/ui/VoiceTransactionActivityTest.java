@@ -20,4 +20,10 @@ public class VoiceTransactionActivityTest {
         String longText = String.join("", Collections.nCopies(600, "a"));
         assertEquals(500, VoiceTransactionActivity.clean(Collections.singletonList(longText)).get(0).length());
     }
+
+    @Test
+    public void cleanHandlesNullAndBlankInput() {
+        assertEquals(Collections.emptyList(), VoiceTransactionActivity.clean(null));
+        assertEquals(Collections.emptyList(), VoiceTransactionActivity.clean(Arrays.asList(null, "", "   ")));
+    }
 }

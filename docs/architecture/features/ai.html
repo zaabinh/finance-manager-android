@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trợ lý AI — Kiến trúc Đồng</title>
+<link rel="icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="features/ai.html" data-root="../">
+<a class="skip" href="#main">Đến nội dung chính</a>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="../index.html"><img src="../assets/logo.png" alt="">đồng<span>Tài liệu kiến trúc</span></a><div class="actions"><button class="btn" id="print" type="button">In / Lưu PDF</button></div></div></header>
+<div class="shell"><nav class="sidebar" id="sidebar" aria-label="Các trang tài liệu"></nav>
+<main id="main">
+
+<header class="page-head">
+  <p class="crumb">Tính năng</p>
+  <h1>Trợ lý AI</h1>
+  <p class="lead">Người dùng có thể nói, chụp hóa đơn hoặc nhắn tin để ghi giao dịch nhanh hơn. AI chỉ tạo bản nháp; người dùng xem lại trong form giao dịch thường và tự bấm Lưu. Dịch vụ AI chạy riêng, không có quyền đọc hay ghi database tài chính.</p>
+  <dl class="stats"><div><dt>Cách nhập</dt><dd>3</dd></div><div><dt>Endpoint Core</dt><dd>3</dd></div><div><dt>Endpoint nội bộ</dt><dd>3 + health</dd></div><div><dt>Tự động lưu</dt><dd>Không</dd></div></dl>
+</header>
+
+<section>
+  <div class="sec-head"><div><h2>Các tầng tham gia</h2><p>Core API đứng giữa mọi lời gọi AI. Bấm vào một khối để xem file source.</p></div>
+  <div class="legend"><span><i class="l-android"></i>Android</span><span><i class="l-core"></i>Core API</span><span><i class="l-ai"></i>AI service</span><span><i class="l-data"></i>Dữ liệu</span><span><i class="l-ext"></i>Bên ngoài</span></div></div>
+  <figure class="fig" data-refs>
+    <div class="fig-bar"><h3>Kiến trúc tầng<span class="fig-kind">flowchart</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart TB
+  subgraph AND["Android"]
+    direction LR
+    Voice["VoiceTransactionActivity<br/>SpeechRecognizer vi-VN"]:::android
+    Ocr["OcrCameraActivity<br/>TransactionReviewActivity"]:::android
+    Chat["ChatbotActivity"]:::android
+    ARepo["AiRepository"]:::android
+    AApi["AiApiService"]:::android
+    Form["TransactionFormActivity<br/>người dùng xem lại"]:::android
+    Voice --> ARepo
+    Ocr --> ARepo
+    Chat --> ARepo
+    ARepo --> AApi
+  end
+  subgraph CORE["Core API · AI Gateway"]
+    direction LR
+    Ctl["AiController<br/>/api/v1/ai"]:::core
+    GW["AiGatewayService<br/>quota, kiểm tra ảnh"]:::core
+    Tools["ChatToolExecutor<br/>3 công cụ được phép"]:::core
+    Res["DraftResolver<br/>DraftValidator"]:::core
+    Cli["AiServiceClient<br/>X-Internal-Token"]:::core
+    Use["AiUsageService"]:::core
+    Ctl --> GW
+    GW --> Cli
+    GW --> Tools
+    GW --> Res
+    Ctl --> Use
+  end
+  subgraph AI["AI service · FastAPI"]
+    direction LR
+    Main["/internal/v1<br/>voice, receipts, chat/turn"]:::ai
+    Pipe["pipelines<br/>voice, receipt, chat"]:::ai
+    Prov["providers<br/>openai_compat, mock"]:::ai
+    Main --> Pipe --> Prov
+  end
+  LLM["LLM / VLM provider"]:::ext
+  Redis[("Redis quota")]:::data
+  Usage[("ai_usage_events")]:::data
+  AApi -->|"HTTPS + JWT"| Ctl
+  Cli -->|"mạng nội bộ Docker"| Main
+  Prov --> LLM
+  GW --> Redis
+  Use --> Usage
+  AApi -.->|"bản nháp"| Form
+  Form -->|"POST /transactions"| TxApi["Transaction API"]:::core
+</pre></div></div>
+    <figcaption>Ứng dụng không giữ khóa API của provider. Mọi lời gọi đi qua Core để xác thực, giới hạn và kiểm tra kết quả.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Từ giọng nói tới bản nháp</h2><p>Hóa đơn và chat đi cùng đường; khác nhau ở pipeline và bước kiểm tra riêng.</p></div></div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>POST /api/v1/ai/voice/extract<span class="fig-kind">sequence</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+sequenceDiagram
+  actor U as Người dùng
+  participant A as Android
+  participant G as AiGatewayService
+  participant R as Redis
+  participant S as AI service
+  participant L as LLM
+  U->>A: "Ăn trưa 45 nghìn bằng tiền mặt"
+  A->>G: transcript (1–500 ký tự, tối đa 3 phương án)
+  G->>G: AI có sẵn? Circuit đang mở thì 503 AI_UNAVAILABLE
+  G->>R: Quota: 30 lần / 10 phút
+  alt Hết quota
+    G-->>A: 429 AI_RATE_LIMITED, Retry-After
+  end
+  G->>G: Ngữ cảnh: giờ, múi giờ, tên ví và danh mục đang dùng
+  G->>S: POST /internal/v1/voice/extract, X-Internal-Token
+  S->>L: Prompt + schema
+  L-->>S: JSON
+  S->>S: Kiểm schema, sai thì thử lại 1 lần, vẫn sai thì 502 BAD_OUTPUT
+  S-->>G: Gợi ý: loại, số tiền, tên ví, tên danh mục
+  G->>G: DraftResolver: tên → id, chỉ trong mục của user
+  G->>G: DraftValidator: tính missingFields, uncertainFields
+  G-->>A: draft, warnings
+  A->>U: Mở form giao dịch đã điền sẵn
+  U->>A: Sửa nếu cần, bấm Lưu
+</pre></div></div>
+    <figcaption>Id và thời điểm do model trả về bị bỏ qua; Core tự tra theo tên (bỏ dấu, không phân biệt hoa thường). Nhiều kết quả khớp như nhau thì để trống và đánh dấu chưa chắc chắn.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Chat và ranh giới dữ liệu</h2><p>Model chỉ được gọi ba công cụ đọc, với đúng tham số cho phép. userId luôn lấy từ JWT, không từ model.</p></div></div>
+  <div class="grid-2">
+    <figure class="fig">
+      <div class="fig-bar"><h3>Vòng công cụ của chat<span class="fig-kind">flowchart</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart TD
+  M["Tin nhắn 1–1000 ký tự"]:::android --> T["AI service: chat/turn"]:::ai
+  T --> K{"Loại kết quả"}
+  K -->|"answer"| G["Kiểm tra câu trả lời<br/>sai thì dùng mẫu"]:::core
+  K -->|"draft"| D["REVIEW_DRAFT<br/>mở form giao dịch"]:::core
+  K -->|"tool_calls"| A{"Đúng tên công cụ<br/>và đúng tham số?"}
+  A -->|"không"| B["502 AI_BAD_OUTPUT"]:::bad
+  A -->|"có"| X["get_balance(walletName)<br/>get_monthly_summary(month)<br/>get_budget_status(month)"]:::core
+  X -->|"kết quả, tối đa 3 vòng,<br/>5 lời gọi mỗi vòng"| T
+</pre></div></div>
+    </figure>
+    <figure class="fig">
+      <div class="fig-bar"><h3>Bản nháp hóa đơn<span class="fig-kind">flowchart</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart TD
+  I["Ảnh JPEG / PNG / WebP<br/>≤ 6 MB, ≤ 25 triệu điểm ảnh"]:::android --> V{"documentType"}
+  V -->|"UNREADABLE"| N1["Không có nháp<br/>cảnh báo UNREADABLE"]:::bad
+  V -->|"OTHER"| N2["Không có nháp<br/>NOT_A_RECEIPT"]:::bad
+  V -->|"RECEIPT / TRANSFER_SLIP"| P{"Đã thanh toán<br/>và có tổng tiền hợp lệ?"}
+  P -->|"không"| N3["Không có nháp<br/>UNPAID_DOCUMENT"]:::bad
+  P -->|"có"| D["Bản nháp<br/>+ cảnh báo nếu không phải VND"]:::core
+</pre></div></div>
+      <figcaption>Quota hóa đơn: 10 lần / 10 phút và 50 lần / ngày.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Độ tin cậy</h2><p>AI có thể chậm hoặc lỗi; Core giới hạn để lỗi AI không làm chậm phần còn lại của hệ thống.</p></div></div>
+  <div class="grid-2">
+    <figure class="fig">
+      <div class="fig-bar"><h3>AiServiceClient<span class="fig-kind">state</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+stateDiagram-v2
+  state "Đóng (gọi bình thường)" as Closed
+  state "Mở (từ chối ngay)" as Open
+  [*] --> Closed
+  Closed --> Closed: thành công
+  Closed --> Open: 5 lỗi liên tiếp
+  Open --> Closed: sau 30 giây
+  note right of Closed
+    Tối đa 8 lời gọi đồng thời,
+    chờ chỗ tối đa 2 giây
+  end note
+</pre></div></div>
+      <figcaption>Hết giờ trả AI_TIMEOUT (504); output sai trả AI_BAD_OUTPUT (502); còn lại AI_UNAVAILABLE (503).</figcaption>
+    </figure>
+    <figure class="fig">
+      <div class="fig-bar"><h3>Ghi nhận sử dụng<span class="fig-kind">ER</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+erDiagram
+  AI_USAGE_EVENTS {
+    uuid id PK
+    text feature "VOICE OCR CHAT"
+    text outcome "SUCCESS NO_RESULT ERROR"
+    int latency_ms
+    timestamptz created_at
+  }
+</pre></div></div>
+      <figcaption>Không lưu nội dung người dùng nói hay chụp; Web Admin đọc bảng này để vẽ thống kê sử dụng AI.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Màn hình</h2></div></div>
+  <div class="shots">
+    <figure class="shot" data-src="assets/screens/ai-voice.webp"><div class="frame"></div><figcaption>Nhập bằng giọng nói</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/ai-ocr-camera.webp"><div class="frame"></div><figcaption>Chụp hóa đơn</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/ai-receipt-review.png"><div class="frame"></div><figcaption>Kết quả quét</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/ai-chatbot.webp"><div class="frame"></div><figcaption>Chat</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/ai-draft-form.png"><div class="frame"></div><figcaption>Form đã điền từ bản nháp</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <details class="tech"><summary>Chi tiết kỹ thuật</summary>
+    <table>
+      <thead><tr><th>Endpoint</th><th>Gọi tới</th><th>Quota</th></tr></thead>
+      <tbody>
+        <tr><td><span class="verb POST">POST</span> <code>/api/v1/ai/voice/extract</code></td><td><code>/internal/v1/voice/extract</code></td><td>30 / 10 phút</td></tr>
+        <tr><td><span class="verb POST">POST</span> <code>/api/v1/ai/receipts/extract</code> (multipart)</td><td><code>/internal/v1/receipts/extract</code></td><td>10 / 10 phút, 50 / ngày</td></tr>
+        <tr><td><span class="verb POST">POST</span> <code>/api/v1/ai/chat/messages</code></td><td><code>/internal/v1/chat/turn</code></td><td>30 / 10 phút, 200 / ngày</td></tr>
+      </tbody>
+    </table>
+    <p class="hint">AI service so sánh X-Internal-Token bằng hmac.compare_digest. Token phải dài ít nhất 32 byte, nếu không Core coi AI là không khả dụng. Prompt nằm trong ai-service/app/prompts.</p>
+  </details>
+</section>
+
+<nav class="pager" id="pager" aria-label="Trang trước và sau"></nav>
+<footer class="footer">Đồng Finance, NT118. Đối chiếu source tại commit efae930, ngày 11/12/2026.</footer>
+</main></div>
+<script src="../assets/vendor/mermaid.min.js"></script>
+<script>
+window.REFS = {
+  Voice: ["A:voice/ui/VoiceTransactionActivity"],
+  Ocr: [["A:ocr/ui/OcrCameraActivity", "A:transaction/ui/TransactionReviewActivity", "A:transaction/viewmodel/TransactionReceiptViewModel"]],
+  Chat: [["A:chatbot/ui/ChatbotActivity", "A:chatbot/data/AiChatBackend", "A:chatbot/data/ChatbotRepository"]],
+  ARepo: ["A:ai/data/AiRepository"],
+  AApi: ["A:ai/remote/AiApiService"],
+  Form: [["A:transaction/ui/TransactionFormActivity", "A:ai/ui/AiDrafts"], "AiDrafts.reviewIntent chuyển bản nháp thành extras của form."],
+  Ctl: ["B:controller/AiController"],
+  GW: [["B:service/ai/AiGatewayService", "B:service/ai/ReceiptImageValidator"]],
+  Tools: ["B:service/ai/ChatToolExecutor"],
+  Res: [["B:service/ai/DraftResolver", "B:service/ai/DraftValidator"]],
+  Cli: ["B:service/ai/AiServiceClient"],
+  Use: ["B:service/ai/AiUsageService"],
+  Main: [["P:main", "P:security"]],
+  Pipe: [["P:pipelines/voice", "P:pipelines/receipt", "P:pipelines/chat", "P:pipelines/common"]],
+  Prov: [["P:providers/openai_compat", "P:providers/mock", "P:providers/base"]],
+  Usage: ["M:V17__ai_usage_events"],
+  TxApi: ["B:controller/TransactionController"]
+};
+</script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

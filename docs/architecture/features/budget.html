@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ngân sách — Kiến trúc Đồng</title>
+<link rel="icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="features/budget.html" data-root="../">
+<a class="skip" href="#main">Đến nội dung chính</a>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="../index.html"><img src="../assets/logo.png" alt="">đồng<span>Tài liệu kiến trúc</span></a><div class="actions"><button class="btn" id="print" type="button">In / Lưu PDF</button></div></div></header>
+<div class="shell"><nav class="sidebar" id="sidebar" aria-label="Các trang tài liệu"></nav>
+<main id="main">
+
+<header class="page-head">
+  <p class="crumb">Tính năng</p>
+  <h1>Ngân sách</h1>
+  <p class="lead">Người dùng đặt hạn mức chi cho từng danh mục trong một tháng. Ngân sách tháng là khung chứa; tổng hạn mức của tháng là tổng các hạn mức danh mục, không lưu riêng. Mức đã chi luôn được tính từ giao dịch thật, và tổng hạn mức không được vượt số tiền khả dụng.</p>
+  <dl class="stats"><div><dt>Màn hình Android</dt><dd>5</dd></div><div><dt>Endpoint</dt><dd>9</dd></div><div><dt>Bảng dữ liệu</dt><dd>2</dd></div><div><dt>Ngưỡng cảnh báo</dt><dd>80%</dd></div></dl>
+</header>
+
+<section>
+  <div class="sec-head"><div><h2>Các tầng tham gia</h2><p>Bấm vào một khối để xem file source.</p></div>
+  <div class="legend"><span><i class="l-android"></i>Android</span><span><i class="l-core"></i>Core API</span><span><i class="l-data"></i>Dữ liệu</span></div></div>
+  <figure class="fig" data-refs>
+    <div class="fig-bar"><h3>Kiến trúc tầng<span class="fig-kind">flowchart</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart TB
+  subgraph AND["Android"]
+    direction LR
+    BList["BudgetListFragment<br/>tab Ngân sách"]:::android
+    MForm["MonthlyBudgetFormActivity<br/>tạo tháng"]:::android
+    BForm["BudgetFormActivity<br/>một danh mục"]:::android
+    BDet["BudgetDetailActivity"]:::android
+    FVM["FinanceViewModel"]:::android
+    FRepo["FinanceRepository"]:::android
+    BApi["BudgetApiService"]:::android
+    BList --> FVM
+    MForm --> FVM
+    BForm --> FVM
+    BDet --> FVM
+    FVM --> FRepo --> BApi
+  end
+  subgraph CORE["Core API"]
+    direction LR
+    MCtl["MonthlyBudgetController"]:::core
+    BCtl["BudgetController"]:::core
+    MSvc["MonthlyBudgetService"]:::core
+    BSvc["BudgetService"]:::core
+    MRepo["MonthlyBudgetRepository<br/>tiền khả dụng"]:::core
+    BRepo["BudgetRepository<br/>mức đã chi"]:::core
+    MCtl --> MSvc --> MRepo
+    BCtl --> BSvc --> BRepo
+    MSvc --> BRepo
+  end
+  subgraph DATA["PostgreSQL"]
+    direction LR
+    MB[("monthly_budgets")]:::data
+    B[("budgets")]:::data
+    TX[("transactions<br/>EXPENSE, POSTED")]:::data
+    WB[("wallet_balances")]:::data
+  end
+  BApi -->|"HTTPS + JWT"| MCtl
+  BApi -->|"HTTPS + JWT"| BCtl
+  MRepo --> MB
+  MRepo -->|"trừ ví SAVINGS"| WB
+  BRepo --> B
+  BRepo -->|"tính đã chi"| TX
+</pre></div></div>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Cấu trúc tháng và danh mục</h2><p>Khóa ngoại kép (user_id, monthly_budget_id, period_start) bảo đảm ngân sách danh mục cùng chủ và cùng tháng với khung cha.</p></div></div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>Ví dụ tháng 12/2026<span class="fig-kind">flowchart</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart LR
+  M["Ngân sách tháng 2026-12<br/>tổng hạn mức = Σ con = 5.000.000"]:::core
+  M --> B1["Ăn uống<br/>hạn mức 3.000.000"]:::android
+  M --> B2["Đi lại<br/>hạn mức 1.000.000"]:::android
+  M --> B3["Mua sắm<br/>hạn mức 1.000.000"]:::android
+  B1 --> S1["đã chi 2.550.000<br/>85%, WARNING"]:::rule
+  B2 --> S2["đã chi 400.000<br/>40%, SAFE"]:::rule
+  B3 --> S3["đã chi 1.200.000<br/>120%, EXCEEDED"]:::bad
+  Av["Tiền khả dụng<br/>ví đang dùng, trừ SAVINGS"]:::data -.->|"tổng hạn mức không được vượt"| M
+</pre></div></div>
+    <figcaption>Mỗi danh mục chỉ có một ngân sách đang dùng trong một khoảng ngày (ràng buộc EXCLUDE budgets_no_overlap). Mỗi tháng chỉ có một ngân sách tháng đang dùng.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Tạo ngân sách tháng</h2><p>Tạo khung tháng và tất cả ngân sách danh mục trong một transaction.</p></div></div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>POST /api/v1/monthly-budgets<span class="fig-kind">sequence</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+sequenceDiagram
+  participant A as MonthlyBudgetFormActivity
+  participant S as MonthlyBudgetService
+  participant P as PostgreSQL
+  A->>S: month = YYYY-MM, categories[{categoryId, limitMinor}]
+  S->>S: Danh sách không rỗng, không trùng danh mục, hạn mức lớn hơn 0
+  S->>P: Có ngân sách tháng đang dùng?
+  alt Đã có
+    S-->>A: 409 BUDGET_PERIOD_CONFLICT
+  end
+  S->>P: INSERT monthly_budgets
+  S->>P: Khóa danh mục theo LOCK_ORDER, phải là EXPENSE và đang dùng
+  S->>P: Tiền khả dụng (ví đang dùng, include_in_assets, trừ SAVINGS)
+  alt Tổng hạn mức vượt tiền khả dụng
+    S-->>A: BUDGET_EXCEEDS_AVAILABLE_BALANCE
+  else
+    S->>P: INSERT budgets cho từng danh mục
+    S-->>A: Chi tiết tháng (đọc REPEATABLE READ)
+  end
+</pre></div></div>
+    <figcaption>Giảm hạn mức không bao giờ bị chặn; chỉ phần tăng mới phải đủ tiền khả dụng. Không xóa được ngân sách của tháng hiện tại (BUDGET_MONTH_CURRENT).</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Trạng thái được tính</h2><p>Trạng thái không lưu trong bảng mà được tính lại mỗi lần đọc. Ngưỡng cảnh báo lấy từ cài đặt thông báo của người dùng.</p></div></div>
+  <div class="grid-2">
+    <figure class="fig">
+      <div class="fig-bar"><h3>BudgetResponse.status<span class="fig-kind">flowchart</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart TD
+  S["spent = Σ EXPENSE POSTED<br/>cùng danh mục, trong tháng"]:::data --> A{"limit = 0?"}
+  A -->|"có"| A1{"spent > 0?"}
+  A1 -->|"có"| EX["EXCEEDED"]:::bad
+  A1 -->|"không"| SA["SAFE"]:::android
+  A -->|"không"| B{"spent ≥ limit?"}
+  B -->|"có"| EX
+  B -->|"không"| C{"spent × 100 ≥<br/>limit × ngưỡng?"}
+  C -->|"có"| WA["WARNING"]:::ai
+  C -->|"không"| SA
+</pre></div></div>
+      <figcaption>Ngưỡng mặc định 80%, lưu ở notification_settings.budget_alert_threshold_percent. Chuyển tiền không bao giờ là chi tiêu.</figcaption>
+    </figure>
+    <figure class="fig">
+      <div class="fig-bar"><h3>Vòng đời bản ghi<span class="fig-kind">state</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+stateDiagram-v2
+  state "Đang dùng" as Active
+  state "Đã lưu trữ" as Archived
+  [*] --> Active: POST
+  Active --> Active: PUT hạn mức
+  Active --> Archived: DELETE
+  Archived --> Archived: DELETE lặp lại
+  note right of Archived
+    Lưu trữ tháng thì lưu trữ
+    luôn các danh mục con,
+    cùng một archived_at
+  end note
+</pre></div></div>
+      <figcaption>Ngân sách tháng không có PUT; sửa từng danh mục qua /budgets/{id}.</figcaption>
+    </figure>
+  </div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>Bảng liên quan<span class="fig-kind">ER</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+erDiagram
+  MONTHLY_BUDGETS ||--|{ BUDGETS : "chứa"
+  CATEGORIES ||--o{ BUDGETS : "giới hạn"
+  MONTHLY_BUDGETS {
+    uuid id PK
+    uuid user_id FK
+    date month "ngày 1 của tháng"
+    timestamptz archived_at
+  }
+  BUDGETS {
+    uuid id PK
+    uuid user_id FK
+    uuid monthly_budget_id FK
+    uuid category_id FK
+    date period_start
+    date period_end
+    bigint limit_minor "lớn hơn 0"
+    timestamptz archived_at
+  }
+  CATEGORIES {
+    uuid id PK
+    text category_type "chỉ EXPENSE"
+  }
+</pre></div></div>
+    <figcaption>Index duy nhất ux_monthly_budgets_user_month_active; ràng buộc EXCLUDE USING gist chống chồng khoảng ngày cho cùng danh mục.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Màn hình</h2></div></div>
+  <div class="shots">
+    <figure class="shot" data-src="assets/screens/budget-list.webp"><div class="frame"></div><figcaption>Ngân sách tháng</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/budget-monthly-form.png"><div class="frame"></div><figcaption>Tạo ngân sách tháng</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/budget-form.png"><div class="frame"></div><figcaption>Hạn mức một danh mục</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/budget-detail.png"><div class="frame"></div><figcaption>Chi tiết ngân sách</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <details class="tech"><summary>Chi tiết kỹ thuật</summary>
+    <table>
+      <thead><tr><th>Endpoint</th><th>Việc làm</th><th>Lỗi chính</th></tr></thead>
+      <tbody>
+        <tr><td><span class="verb GET">GET</span> <code>/api/v1/monthly-budgets</code></td><td>Danh sách tháng</td><td></td></tr>
+        <tr><td><span class="verb GET">GET</span> <code>/api/v1/monthly-budgets/{id}</code></td><td>Một tháng kèm các danh mục</td><td></td></tr>
+        <tr><td><span class="verb POST">POST</span> <code>/api/v1/monthly-budgets</code></td><td>Tạo tháng và các danh mục</td><td>BUDGET_PERIOD_CONFLICT, CATEGORY_ARCHIVED</td></tr>
+        <tr><td><span class="verb DELETE">DELETE</span> <code>/api/v1/monthly-budgets/{id}</code></td><td>Lưu trữ tháng và danh mục con</td><td>BUDGET_MONTH_CURRENT</td></tr>
+        <tr><td><span class="verb GET">GET</span> <code>/api/v1/budgets</code></td><td>Danh sách ngân sách danh mục</td><td></td></tr>
+        <tr><td><span class="verb GET">GET</span> <code>/api/v1/budgets/{id}</code></td><td>Chi tiết, kèm usagePercent và status</td><td></td></tr>
+        <tr><td><span class="verb POST">POST</span> <code>/api/v1/budgets</code></td><td>Thêm danh mục vào tháng có sẵn</td><td>BUDGET_MONTH_MISSING</td></tr>
+        <tr><td><span class="verb PUT">PUT</span> <code>/api/v1/budgets/{id}</code></td><td>Sửa hạn mức</td><td>BUDGET_ARCHIVED, BUDGET_PERIOD_CONFLICT</td></tr>
+        <tr><td><span class="verb DELETE">DELETE</span> <code>/api/v1/budgets/{id}</code></td><td>Lưu trữ, lặp lại không lỗi</td><td></td></tr>
+      </tbody>
+    </table>
+  </details>
+</section>
+
+<nav class="pager" id="pager" aria-label="Trang trước và sau"></nav>
+<footer class="footer">Đồng Finance, NT118. Đối chiếu source tại commit efae930, ngày 11/12/2026.</footer>
+</main></div>
+<script src="../assets/vendor/mermaid.min.js"></script>
+<script>
+window.REFS = {
+  BList: ["A:budget/ui/BudgetListFragment"],
+  MForm: ["A:budget/ui/MonthlyBudgetFormActivity"],
+  BForm: [["A:budget/ui/BudgetFormActivity", "A:budget/domain/BudgetFormValidator"]],
+  BDet: ["A:budget/ui/BudgetDetailActivity"],
+  FVM: ["A:finance/ui/FinanceViewModel"],
+  FRepo: ["A:finance/data/FinanceRepository"],
+  BApi: ["A:budget/remote/BudgetApiService"],
+  MCtl: ["B:controller/MonthlyBudgetController"],
+  BCtl: ["B:controller/BudgetController"],
+  MSvc: ["B:service/budget/MonthlyBudgetService"],
+  BSvc: ["B:service/budget/BudgetService"],
+  MRepo: ["B:repository/MonthlyBudgetRepository", "available(): tổng wallet_balances của ví đang dùng, include_in_assets, khác SAVINGS."],
+  BRepo: ["B:repository/BudgetRepository", "Đã chi: EXPENSE, POSTED, cùng danh mục, occurred_at trong [period_start, period_end) theo múi giờ người dùng."],
+  MB: ["M:V10__monthly_budgets"],
+  B: ["M:V10__monthly_budgets"],
+  TX: ["M:V2__create_core_tables"],
+  WB: ["M:V3__rename_accounts_to_wallets"]
+};
+</script>
+<script src="../assets/app.js"></script>
+</body>
+</html>
