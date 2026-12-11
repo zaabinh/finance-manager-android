@@ -115,24 +115,33 @@ function enhanceFigure(fig) {
     catch { say("Trình duyệt không cho bật toàn màn hình."); }
   });
   fig.querySelector(".fig-bar").append(tools);
-  stage.addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); zoom(e.deltaY < 0 ? 1.1 : 0.9); }, { passive: false });
+  stage.addEventListener("wheel", e => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    zoom(e.deltaY < 0 ? 1.1 : 0.9);
+  }, { passive: false });
   let drag = null;
   stage.addEventListener("pointerdown", e => {
     if (e.button !== 0 || e.target.closest(".has-ref")) return;
     drag = { px: e.clientX, py: e.clientY, x, y }; stage.setPointerCapture(e.pointerId); stage.classList.add("dragging");
   });
-  stage.addEventListener("pointermove", e => { if (!drag) return; x = drag.x + e.clientX - drag.px; y = drag.y + e.clientY - drag.py; apply(); });
+  stage.addEventListener("pointermove", e => {
+    if (!drag) return;
+    x = drag.x + e.clientX - drag.px;
+    y = drag.y + e.clientY - drag.py;
+    apply();
+  });
   const end = () => { drag = null; stage.classList.remove("dragging"); };
   stage.addEventListener("pointerup", end);
   stage.addEventListener("pointercancel", end);
 
   // Node có tham chiếu source: bấm để xem file và ghi chú.
   // Chỉ sơ đồ có data-refs mới gắn source, tránh trùng id node giữa các sơ đồ trong một trang.
-  const refs = fig.hasAttribute("data-refs") ? window.REFS || {} : {};
+  const refs = "refs" in fig.dataset ? window.REFS || {} : {};
   const panel = el("div", { class: "ref-panel", hidden: "" });
   const caption = fig.querySelector("figcaption");
   if (caption) caption.before(panel); else fig.append(panel);
-  const links = fig.hasAttribute("data-links") ? window.LINKS || {} : {};
+  const links = "links" in fig.dataset ? window.LINKS || {} : {};
   svg.querySelectorAll("g.node").forEach(node => {
     const id = node.dataset.id || (node.id.match(/flowchart-(.+)-\d+$/) || [])[1];
     if (links[id]) {
@@ -190,12 +199,14 @@ async function renderDiagrams() {
     sequence: { showSequenceNumbers: true, mirrorActors: false, actorMargin: 60, messageFontSize: 13, noteFontSize: 12, wrap: true, width: 190, messageMargin: 30 },
     er: { fontSize: 13 }, state: { padding: 10 }
   });
-  if (document.fonts?.ready) await document.fonts.ready;
-  for (const b of blocks) {
-    try { await mermaid.run({ nodes: [b] }); }
-    catch (err) { b.replaceWith(el("p", { class: "diagram-error", text: "Lỗi sơ đồ: " + (err.message || err) })); console.error(err); }
-  }
+  await document.fonts?.ready;
+  // mermaid.run vẽ lần lượt mọi khối, gom lỗi và ném lỗi đầu tiên sau cùng;
+  // khối lỗi hoặc không có <svg>, hoặc có svg lỗi (aria-roledescription="error").
+  try { await mermaid.run({ nodes: blocks }); }
+  catch (err) { console.error(err); }
+  blocks.filter(b => !b.querySelector("svg:not([aria-roledescription='error'])")).forEach(b => b.replaceWith(el("p", { class: "diagram-error", text: "Lỗi sơ đồ, xem console để biết chi tiết." })));
   document.querySelectorAll("figure.fig").forEach(enhanceFigure);
   body.dataset.diagrams = "ready";
 }
-renderDiagrams();
+// Script thường (không phải module) để trang mở được qua file:// khi offline, nên không dùng top-level await.
+document.addEventListener("DOMContentLoaded", () => { renderDiagrams().catch(err => console.error(err)); });

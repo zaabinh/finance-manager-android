@@ -54,7 +54,7 @@
   <div class="sec-head"><div><h2>Bản đồ thành phần</h2><p>Bấm một thành phần để xem vai trò và ranh giới của nó. Mũi tên là chiều gọi; dữ liệu trả về đi ngược lại.</p></div>
   <div class="legend"><span><i class="l-android"></i>Android</span><span><i class="l-admin"></i>Web Admin</span><span><i class="l-core"></i>Core API</span><span><i class="l-data"></i>Dữ liệu</span><span><i class="l-ai"></i>AI</span><span><i class="l-ext"></i>Bên ngoài</span></div></div>
   <div class="map-card">
-    <div class="map-scroll" tabindex="0" aria-label="Sơ đồ kiến trúc, cuộn ngang được trên màn hình nhỏ">
+    <div class="map-scroll" role="region" aria-label="Sơ đồ kiến trúc, cuộn ngang được trên màn hình nhỏ">
       <div class="map-canvas">
         <div class="map-zone"><span class="zone-label">VPS, mạng Docker nội bộ</span></div>
         <svg class="m-edges" viewBox="0 0 1000 450" aria-hidden="true">
@@ -80,8 +80,8 @@
       </div>
     </div>
     <div class="inspector" aria-live="polite" aria-atomic="true">
-      <div><p class="kicker" id="inspect-kicker"></p><h3 id="inspect-title"></h3><p id="inspect-description"></p></div>
-      <div><ul id="inspect-list"></ul><a id="inspect-source" target="_blank" rel="noopener"></a></div>
+      <div><p class="kicker" id="inspect-kicker"></p><h3 id="inspect-title">Core API</h3><p id="inspect-description"></p></div>
+      <div><ul id="inspect-list"></ul><a id="inspect-source" target="_blank" rel="noopener">Source</a></div>
     </div>
   </div>
 </section>
