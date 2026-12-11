@@ -278,20 +278,21 @@
                         android:textAllCaps="false"
                         android:textColor="@color/white"
                         android:textSize="@dimen/text_size_button"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:visibility="gone" />
 
                     <androidx.appcompat.widget.AppCompatButton
                         android:id="@+id/btnDisable"
                         android:layout_width="0dp"
                         android:layout_height="@dimen/button_height"
-                        android:layout_marginStart="@dimen/spacing_8"
                         android:layout_weight="1"
                         android:background="@drawable/bg_button_outline"
-                        android:text="@string/btn_disable"
                         android:textAllCaps="false"
                         android:textColor="@color/text_primary"
                         android:textSize="@dimen/text_size_button"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:visibility="gone"
+                        tools:text="@string/wallet_archive" />
 
                 </LinearLayout>
 
