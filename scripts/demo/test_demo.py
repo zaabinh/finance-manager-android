@@ -1,0 +1,106 @@
+"""Offline checks for dates, actual ledger postings and exact demo money totals."""
+import json
+import tempfile
+import unittest
+from collections import defaultdict
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from dataset import build, AS_OF, EXPENSES
+from export_demo_sql import export
+
+
+class DatasetTests(unittest.TestCase):
+    def test_staging_cutoff_omits_future_postings_without_rescaling_history(self):
+        full, partial = build(), build(as_of=date(2026, 12, 10))
+        expected = [t for t in full["tables"]["transactions"] if t["occurred_at"][:10] <= "2026-12-10"]
+        self.assertEqual(partial["tables"]["transactions"], expected)
+        ids = {t["id"] for t in expected}
+        self.assertTrue(all(e["transaction_id"] in ids for e in partial["tables"]["transaction_entries"]))
+        self.assertEqual(partial["expected"]["months"]["2026-11"], full["expected"]["months"]["2026-11"])
+        self.assertEqual(partial["expected"]["months"]["2026-12"]["INCOME"], 7_000_000)
+        self.assertLess(partial["expected"]["main_transactions"], full["expected"]["main_transactions"])
+        self.assertEqual(partial["as_of"], "2026-12-10")
+
+    def test_two_months_every_day_and_all_requested_categories_and_income(self):
+        d = build()
+        main = d["accounts"]["main"]["id"]
+        rows = [t for t in d["tables"]["transactions"] if t["user_id"] == main]
+        expenses = [t for t in rows if t["transaction_type"] == "EXPENSE"]
+        days = {datetime.fromisoformat(t["occurred_at"]).date() for t in expenses}
+        expected = {date(2026, 11, 1) + timedelta(days=i) for i in range(59)}
+        self.assertEqual(days, expected)
+        self.assertEqual(max(days), AS_OF)
+        categories = {c["name"]: c for c in d["tables"]["categories"] if c["user_id"] == main}
+        self.assertEqual(set(categories), {*EXPENSES, "Lương", "Thưởng", "Thu nhập khác"})
+        income_categories = {t["category_id"] for t in rows if t["transaction_type"] == "INCOME"}
+        self.assertEqual(income_categories, {categories[n]["id"] for n in ("Lương", "Thưởng", "Thu nhập khác")})
+
+    def test_postings_and_asset_conservation_with_savings_and_transfers(self):
+        d = build()
+        main = d["accounts"]["main"]["id"]
+        entries = defaultdict(list)
+        for e in d["tables"]["transaction_entries"]:
+            entries[e["transaction_id"]].append(e)
+        for t in d["tables"]["transactions"]:
+            legs = entries[t["id"]]
+            if t["transaction_type"] == "TRANSFER":
+                self.assertEqual(len(legs), 2)
+                self.assertNotEqual(legs[0]["wallet_id"], legs[1]["wallet_id"])
+                self.assertEqual(sum(e["delta_minor"] for e in legs), 0)
+            else:
+                self.assertEqual(len(legs), 1)
+                self.assertEqual(legs[0]["delta_minor"], t["amount_minor"] * (1 if t["transaction_type"] == "INCOME" else -1))
+        expected = d["expected"]
+        self.assertEqual(expected["total_assets"], 4_500_000 + 15_000_000 - 9_750_000)
+        self.assertEqual(expected["available"], 5_350_000)
+        self.assertEqual(expected["balances"], {"Tiền mặt": 2_687_000, "Ngân hàng": 2_663_000, "Tiết kiệm": 3_000_000, "Khẩn cấp": 1_400_000})
+        self.assertEqual(sum(t["amount_minor"] for t in d["tables"]["transactions"] if t["user_id"] == main and t["transaction_type"] == "INCOME"), 15_000_000)
+
+    def test_story_peak_and_budget_risk_states(self):
+        d = build()
+        main = d["accounts"]["main"]["id"]
+        weeks, spent = defaultdict(int), defaultdict(int)
+        for t in d["tables"]["transactions"]:
+            if t["user_id"] == main and t["transaction_type"] == "EXPENSE":
+                day = datetime.fromisoformat(t["occurred_at"])
+                spent[day.month, t["category_id"]] += t["amount_minor"]
+                if day.month == 11:
+                    weeks[(day.day - 1) // 7 + 1] += t["amount_minor"]
+        self.assertEqual(max(weeks, key=weeks.get), 2)
+        self.assertGreaterEqual(weeks[2] * 100, 40 * 4_900_000)
+        risks = {}
+        for b in d["tables"]["budgets"]:
+            month = int(b["period_start"][5:7])
+            amount = spent[month, b["category_id"]]
+            status = "EXCEEDED" if amount > b["limit_minor"] else "WARNING" if amount * 100 >= 90 * b["limit_minor"] else "SAFE"
+            risks.setdefault(month, set()).add(status)
+        self.assertEqual(risks[12], {"SAFE", "WARNING", "EXCEEDED"})
+
+    def test_generation_is_stable_namespaced_and_has_no_ai_usage_data(self):
+        self.assertEqual(build(), build())
+        first, other = build(), build("integration-example")
+        self.assertNotEqual(first["accounts"]["main"]["id"], other["accounts"]["main"]["id"])
+        self.assertEqual(len(first["accounts"]), 13)
+        self.assertNotIn("ai_usage_events", first["tables"])
+        self.assertFalse(next(u for u in first["tables"]["users"] if u["id"] == first["accounts"]["fresh"]["id"])["onboarding_completed"])
+        with self.assertRaises(ValueError):
+            build("unsafe'; DROP TABLE users;--")
+
+    def test_export_is_portable_standalone_and_contains_no_credentials(self):
+        with tempfile.TemporaryDirectory() as folder:
+            export(output=folder)
+            text = (Path(folder) / "seed_demo.sql").read_text(encoding="utf-8")
+            self.assertNotIn("\\ir ", text)
+            self.assertIn("BEGIN ISOLATION LEVEL REPEATABLE READ", text)
+            self.assertIn("SET CONSTRAINTS ALL IMMEDIATE", text)
+            self.assertIn("DEMO_PASSWORD_HASH", text)
+            self.assertIn("staging_confirmation", text)
+            self.assertIn("Future transactions allowed only", text)
+            self.assertNotIn("$2b$12$", text)
+            before = {p.name: p.read_bytes() for p in Path(folder).iterdir()}
+            export(output=folder)
+            self.assertEqual(before, {p.name: p.read_bytes() for p in Path(folder).iterdir()})
+
+
+if __name__ == "__main__":
+    unittest.main()

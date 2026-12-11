@@ -48,12 +48,16 @@ public class VoiceTransactionActivity extends FinanceActivity {
     private static final String STATE_CANDIDATES = "voice_candidates";
     private static final String STATE_ANALYZING = "voice_analyzing";
     private static final int MAX_ALTERNATIVES = 3, MAX_CHARS = 500;
+    private static final long STOP_AND_SEND_TIMEOUT_MS = 3000L;
 
     private ActivityVoiceTransactionBinding binding;
     private SpeechRecognizer speechRecognizer;
     private boolean isListening = false;
+    private boolean pendingStopAndSend = false;
+    private boolean retriedBusy = false;
     private int consecutiveErrorCount = 0;
     private ArrayList<String> candidates = new ArrayList<>();
+    private ArrayList<String> latestPartialCandidates = new ArrayList<>();
     private boolean analyzing;
     private float smoothedRmsScale = 1.0f;
     private RequestHandle request = RequestHandle.NONE;
@@ -82,6 +86,24 @@ public class VoiceTransactionActivity extends FinanceActivity {
                 rotatingHintHandler.postDelayed(this, 2500);
             }
         }
+    };
+
+    private final Runnable stopAndSendTimeoutRunnable = () -> {
+        if (isFinishing() || isDestroyed() || binding == null) return;
+        if (!pendingStopAndSend || analyzing) return;
+        pendingStopAndSend = false;
+        destroyRecognizer();
+        showIdleMic();
+        if (!latestPartialCandidates.isEmpty()) {
+            analyze(new ArrayList<>(latestPartialCandidates));
+        } else {
+            showErrorUi(getString(R.string.voice_error_no_match));
+        }
+    };
+
+    private final Runnable busyRetryRunnable = () -> {
+        if (isFinishing() || isDestroyed() || binding == null || analyzing) return;
+        startListening();
     };
 
     // Bộ yêu cầu quyền truy cập Micro
@@ -151,8 +173,9 @@ public class VoiceTransactionActivity extends FinanceActivity {
     private void setupListeners() {
         binding.btnMicTrigger.setOnClickListener(v -> {
             if (analyzing) return;
-            if (isListening) stopListening(); else checkPermissionAndStart();
+            if (isListening) stopSpeakingAndSend(); else checkPermissionAndStart();
         });
+        binding.btnStopAndSend.setOnClickListener(v -> stopSpeakingAndSend());
         binding.btnGrantPermission.setOnClickListener(v -> permissionLauncher.launch(Manifest.permission.RECORD_AUDIO));
         binding.btnRetryOnError.setOnClickListener(v -> {
             binding.layoutVoiceError.setVisibility(View.GONE);
@@ -201,6 +224,7 @@ public class VoiceTransactionActivity extends FinanceActivity {
     }
 
     private void checkPermissionAndStart() {
+        retriedBusy = false;
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             binding.layoutPermissionRationale.setVisibility(View.GONE);
             startListening();
@@ -217,6 +241,8 @@ public class VoiceTransactionActivity extends FinanceActivity {
             return;
         }
         stopListening();
+        latestPartialCandidates.clear();
+        pendingStopAndSend = false;
         try {
             speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
         } catch (Exception e) {
@@ -238,10 +264,12 @@ public class VoiceTransactionActivity extends FinanceActivity {
 
             @Override public void onReadyForSpeech(Bundle params) {
                 if (isUiDestroyed()) return;
+                retriedBusy = false;
                 isListening = true;
                 smoothedRmsScale = 1.0f;
                 binding.tvVoiceStatus.setText(R.string.voice_state_listening);
                 showIdleMic();
+                setListeningActionsVisible(true);
                 startPulseAnimation();
                 startRotatingHints();
                 HapticHelper.tick(VoiceTransactionActivity.this);
@@ -267,6 +295,7 @@ public class VoiceTransactionActivity extends FinanceActivity {
                 isListening = false;
                 stopPulseAnimation();
                 stopRotatingHints();
+                setListeningActionsVisible(false);
                 binding.tvVoiceStatus.setText(R.string.voice_state_processing);
                 showBusyMic();
                 HapticHelper.doubleTick(VoiceTransactionActivity.this);
@@ -274,10 +303,30 @@ public class VoiceTransactionActivity extends FinanceActivity {
 
             @Override public void onError(int error) {
                 if (isUiDestroyed()) return;
+                boolean wasPendingStop = pendingStopAndSend;
+                pendingStopAndSend = false;
+                cancelStopTimeout();
                 isListening = false;
                 stopPulseAnimation();
                 stopRotatingHints();
+                setListeningActionsVisible(false);
                 showIdleMic();
+                destroyRecognizer();
+                if ((wasPendingStop
+                        || error == SpeechRecognizer.ERROR_NO_MATCH
+                        || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)
+                        && !latestPartialCandidates.isEmpty()) {
+                    consecutiveErrorCount = 0;
+                    binding.btnSystemSpeechFromError.setVisibility(View.GONE);
+                    analyze(new ArrayList<>(latestPartialCandidates));
+                    return;
+                }
+                if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY && !retriedBusy) {
+                    retriedBusy = true;
+                    binding.tvVoiceStatus.setText(R.string.voice_state_listening);
+                    rotatingHintHandler.postDelayed(busyRetryRunnable, 250);
+                    return;
+                }
                 consecutiveErrorCount++;
                 binding.btnSystemSpeechFromError.setVisibility(consecutiveErrorCount >= 2 ? View.VISIBLE : View.GONE);
                 showErrorUi(getErrorMessage(error));
@@ -285,14 +334,23 @@ public class VoiceTransactionActivity extends FinanceActivity {
 
             @Override public void onResults(Bundle results) {
                 if (isUiDestroyed()) return;
+                pendingStopAndSend = false;
+                cancelStopTimeout();
                 isListening = false;
                 stopPulseAnimation();
+                setListeningActionsVisible(false);
                 showIdleMic();
-                ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                if (matches != null && !matches.isEmpty()) {
+                destroyRecognizer();
+                ArrayList<String> matches = results != null
+                        ? results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
+                ArrayList<String> cleaned = clean(matches);
+                if (cleaned.isEmpty() && !latestPartialCandidates.isEmpty()) {
+                    cleaned = new ArrayList<>(latestPartialCandidates);
+                }
+                if (!cleaned.isEmpty()) {
                     consecutiveErrorCount = 0;
                     binding.btnSystemSpeechFromError.setVisibility(View.GONE);
-                    analyze(matches);
+                    analyze(cleaned);
                 } else {
                     consecutiveErrorCount++;
                     if (consecutiveErrorCount >= 2) binding.btnSystemSpeechFromError.setVisibility(View.VISIBLE);
@@ -301,13 +359,20 @@ public class VoiceTransactionActivity extends FinanceActivity {
             }
 
             @Override public void onPartialResults(Bundle partialResults) {
-                if (isUiDestroyed()) return;
+                if (isUiDestroyed() || partialResults == null) return;
                 ArrayList<String> partial = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                if (partial != null && !partial.isEmpty()) showTranscript(partial.get(0));
+                ArrayList<String> cleaned = clean(partial);
+                if (!cleaned.isEmpty()) {
+                    latestPartialCandidates = new ArrayList<>(cleaned);
+                    showTranscript(cleaned.get(0));
+                }
             }
 
             @Override public void onEvent(int eventType, Bundle params) { }
         });
+        isListening = true;
+        setListeningActionsVisible(true);
+        binding.tvVoiceStatus.setText(R.string.voice_state_listening);
         speechRecognizer.startListening(intent);
     }
 
@@ -327,6 +392,7 @@ public class VoiceTransactionActivity extends FinanceActivity {
     /** Best result first, then up to three alternatives, each cut to the contract's 500 characters. */
     static ArrayList<String> clean(List<String> matches) {
         ArrayList<String> out = new ArrayList<>();
+        if (matches == null) return out;
         for (String match : matches) {
             if (match == null || match.trim().isEmpty()) continue;
             String text = match.trim();
@@ -356,7 +422,7 @@ public class VoiceTransactionActivity extends FinanceActivity {
         showIdleMic();
         if (result.getStatus() == Resource.Status.SUCCESS) {
             AiApiService.VoiceResponse body = result.getData();
-            if (body.draft != null) {
+            if (body != null && body.draft != null) {
                 startActivity(AiDrafts.reviewIntent(this, body.draft));
                 finish();
             } else {
@@ -415,16 +481,75 @@ public class VoiceTransactionActivity extends FinanceActivity {
         binding.ivMicIcon.setVisibility(View.INVISIBLE);
     }
 
-    private void stopListening() {
+    private void stopSpeakingAndSend() {
+        if (analyzing || !isListening) return;
         isListening = false;
         stopPulseAnimation();
         stopRotatingHints();
+        setListeningActionsVisible(false);
+        HapticHelper.doubleTick(this);
+
+        if (!latestPartialCandidates.isEmpty()) {
+            ArrayList<String> toSend = new ArrayList<>(latestPartialCandidates);
+            destroyRecognizer();
+            analyze(toSend);
+            return;
+        }
+
+        if (speechRecognizer != null) {
+            pendingStopAndSend = true;
+            binding.tvVoiceStatus.setText(R.string.voice_state_processing);
+            showBusyMic();
+            cancelStopTimeout();
+            rotatingHintHandler.postDelayed(stopAndSendTimeoutRunnable, STOP_AND_SEND_TIMEOUT_MS);
+            try {
+                speechRecognizer.stopListening();
+            } catch (Exception e) {
+                pendingStopAndSend = false;
+                cancelStopTimeout();
+                destroyRecognizer();
+                showIdleMic();
+                showErrorUi(getString(R.string.voice_error_no_match));
+            }
+        } else {
+            showIdleMic();
+            showErrorUi(getString(R.string.voice_error_no_match));
+        }
+    }
+
+    private void setListeningActionsVisible(boolean visible) {
+        if (binding == null) return;
+        binding.btnStopAndSend.setVisibility(visible ? View.VISIBLE : View.GONE);
+        binding.btnMicTrigger.setContentDescription(getString(
+                visible ? R.string.voice_btn_stop_and_send : R.string.voice_state_idle));
+    }
+
+    private void cancelStopTimeout() {
+        rotatingHintHandler.removeCallbacks(stopAndSendTimeoutRunnable);
+        rotatingHintHandler.removeCallbacks(busyRetryRunnable);
+    }
+
+    private void destroyRecognizer() {
         if (speechRecognizer != null) {
             try {
                 speechRecognizer.cancel();
                 speechRecognizer.destroy();
             } catch (Exception ignored) { }
             speechRecognizer = null;
+        }
+    }
+
+    private void stopListening() {
+        pendingStopAndSend = false;
+        cancelStopTimeout();
+        isListening = false;
+        stopPulseAnimation();
+        stopRotatingHints();
+        setListeningActionsVisible(false);
+        destroyRecognizer();
+        if (!analyzing && binding != null
+                && getString(R.string.voice_state_listening).contentEquals(binding.tvVoiceStatus.getText())) {
+            binding.tvVoiceStatus.setText(R.string.voice_state_idle);
         }
     }
 

@@ -17,6 +17,7 @@
     <string name="voice_btn_confirm">Xác nhận &amp; Lưu giao dịch</string>
     <string name="voice_btn_edit_more">Chỉnh sửa chi tiết</string>
     <string name="voice_btn_retry">Nói lại</string>
+    <string name="voice_btn_stop_and_send">Nói xong, gửi ngay</string>
     <string name="voice_btn_manual">Nhập thủ công</string>
     <string name="quick_action_voice">Giọng nói</string>
     <string name="voice_error_no_match">Không nghe rõ giọng nói. Vui lòng nói to và rõ hơn!</string>
