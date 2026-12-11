@@ -1,0 +1,4 @@
+# Ảnh chụp gốc từ điện thoại (.jpg) chưa xử lý: còn thanh trạng thái, hóa đơn chưa làm mờ thông tin cá nhân.
+# Trang chỉ dùng bản .webp đã cắt và làm mờ.
+assets/screens/*.jpg
+assets/screens/*.jpeg
