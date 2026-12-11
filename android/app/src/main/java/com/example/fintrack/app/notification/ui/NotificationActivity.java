@@ -6,6 +6,7 @@ import android.view.View;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
@@ -32,6 +33,8 @@ import com.example.fintrack.app.notification.viewmodel.NotificationViewModel;
 import com.example.fintrack.app.settings.ui.SettingNotificationActivity;
 import com.example.fintrack.app.user.viewmodel.UserViewModel;
 import com.example.fintrack.databinding.ActivityNotificationBinding;
+import com.example.fintrack.databinding.SheetNotificationDetailBinding;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.ArrayList;
@@ -53,6 +56,7 @@ public class NotificationActivity extends AppCompatActivity {
     private SessionStore sessionStore;
     private SessionSnapshot origin;
     private String userTimeZone = TimeZone.getDefault().getID();
+    private BottomSheetDialog detailDialog;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -88,6 +92,17 @@ public class NotificationActivity extends AppCompatActivity {
             if (savedInstanceState == null && pushId != null) viewModel.openDetail(pushId);
             userViewModel.fetchProfile();
             viewModel.refresh();
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (viewModel != null && intent != null) {
+            String pushId = intent.getStringExtra(EXTRA_PUSH_NOTIFICATION_ID);
+            intent.removeExtra(EXTRA_PUSH_NOTIFICATION_ID);
+            if (pushId != null) viewModel.openDetail(pushId);
         }
     }
 
@@ -170,7 +185,11 @@ public class NotificationActivity extends AppCompatActivity {
                 SystemNotificationHelper.cancelNotification(this, dto.notificationId);
             }
             Intent targetIntent = NotificationTargetNavigator.intentFor(this, dto.target);
-            if (targetIntent != null) startActivity(targetIntent);
+            if (targetIntent != null) {
+                startActivity(targetIntent);
+            } else {
+                showNotificationDetail(toNotificationItem(dto, System.currentTimeMillis()));
+            }
         });
     }
 
@@ -213,26 +232,7 @@ public class NotificationActivity extends AppCompatActivity {
             long createdMillis = NotificationTimeFormatter.parseUtcMillis(dto.createdAt);
             NotificationTimeFormatter.Bucket bucket =
                     NotificationTimeFormatter.bucket(createdMillis, nowMillis, userTimeZone);
-            String timeText = NotificationTimeFormatter.formatTime(createdMillis, nowMillis, userTimeZone);
-            String amountText = dto.amountMinor != null ? FinanceUi.money(dto.amountMinor) : null;
-            int iconRes = "DAILY_REMINDER".equals(dto.type) ? R.drawable.ic_transactions : R.drawable.ic_receipt;
-            String section = bucket == NotificationTimeFormatter.Bucket.TODAY
-                    ? getString(R.string.section_today)
-                    : bucket == NotificationTimeFormatter.Bucket.YESTERDAY
-                    ? getString(R.string.section_yesterday)
-                    : getString(R.string.section_earlier);
-
-            NotificationItem item = new NotificationItem(
-                    dto.notificationId,
-                    dto.type,
-                    dto.title,
-                    dto.body,
-                    timeText,
-                    amountText,
-                    section,
-                    iconRes,
-                    dto.readAt != null,
-                    dto.target);
+            NotificationItem item = toNotificationItem(dto, nowMillis);
 
             if (bucket == NotificationTimeFormatter.Bucket.TODAY) today.add(item);
             else if (bucket == NotificationTimeFormatter.Bucket.YESTERDAY) yesterday.add(item);
@@ -244,6 +244,32 @@ public class NotificationActivity extends AppCompatActivity {
         binding.btnLoadMore.setEnabled(!state.loadingMore);
     }
 
+    private NotificationItem toNotificationItem(NotificationDto dto, long nowMillis) {
+        long createdMillis = NotificationTimeFormatter.parseUtcMillis(dto.createdAt);
+        NotificationTimeFormatter.Bucket bucket =
+                NotificationTimeFormatter.bucket(createdMillis, nowMillis, userTimeZone);
+        String timeText = NotificationTimeFormatter.formatTime(createdMillis, nowMillis, userTimeZone);
+        String amountText = dto.amountMinor != null ? FinanceUi.money(dto.amountMinor) : null;
+        int iconRes = "DAILY_REMINDER".equals(dto.type) ? R.drawable.ic_transactions : R.drawable.ic_receipt;
+        String section = bucket == NotificationTimeFormatter.Bucket.TODAY
+                ? getString(R.string.section_today)
+                : bucket == NotificationTimeFormatter.Bucket.YESTERDAY
+                ? getString(R.string.section_yesterday)
+                : getString(R.string.section_earlier);
+
+        return new NotificationItem(
+                dto.notificationId,
+                dto.type,
+                dto.title,
+                dto.body,
+                timeText,
+                amountText,
+                section,
+                iconRes,
+                dto.readAt != null,
+                dto.target);
+    }
+
     private void onItemClick(NotificationItem item) {
         if (provider != null) {
             provider.markRead(item.getId());
@@ -251,7 +277,7 @@ public class NotificationActivity extends AppCompatActivity {
             loadMockNotifications();
             Intent targetIntent = NotificationTargetNavigator.intentFor(this, item.getTarget());
             if (targetIntent != null) startActivity(targetIntent);
-            else Toast.makeText(this, getString(R.string.notification_selected, item.getTitle()), Toast.LENGTH_SHORT).show();
+            else showNotificationDetail(item);
             return;
         }
         if (viewModel != null) {
@@ -261,7 +287,56 @@ public class NotificationActivity extends AppCompatActivity {
             }
             Intent targetIntent = NotificationTargetNavigator.intentFor(this, item.getTarget());
             if (targetIntent != null) startActivity(targetIntent);
+            else showNotificationDetail(item);
         }
+    }
+
+    private void showNotificationDetail(NotificationItem item) {
+        if (item == null || isFinishing() || isDestroyed()) return;
+        if (detailDialog != null && detailDialog.isShowing()) {
+            detailDialog.dismiss();
+        }
+        SheetNotificationDetailBinding sheet = SheetNotificationDetailBinding.inflate(getLayoutInflater());
+        sheet.tvDetailTitle.setText(item.getTitle());
+
+        String time = item.getTime();
+        if (time != null && !time.trim().isEmpty()) {
+            sheet.tvDetailTime.setVisibility(View.VISIBLE);
+            sheet.tvDetailTime.setText(time);
+        } else {
+            sheet.tvDetailTime.setVisibility(View.GONE);
+        }
+
+        String amount = item.getAmount();
+        if (amount != null && !amount.trim().isEmpty()) {
+            sheet.tvDetailAmount.setVisibility(View.VISIBLE);
+            sheet.tvDetailAmount.setText(amount);
+        } else {
+            sheet.tvDetailAmount.setVisibility(View.GONE);
+        }
+
+        String body = item.getBody();
+        if (body != null && !body.trim().isEmpty()) {
+            sheet.tvDetailBody.setText(body.trim());
+        } else {
+            sheet.tvDetailBody.setText(item.getTitle());
+        }
+
+        if (item.getIconResId() != 0) {
+            sheet.ivDetailIcon.setImageResource(item.getIconResId());
+        }
+        String type = item.getType();
+        int tintRes = R.color.status_error;
+        if ("DAILY_REMINDER".equals(type)) tintRes = R.color.color_brand_fg;
+        else if ("BUDGET_WARNING".equals(type)) tintRes = R.color.status_warning;
+        sheet.ivDetailIcon.setColorFilter(ContextCompat.getColor(this, tintRes));
+
+        BottomSheetDialog dialog = new BottomSheetDialog(this);
+        dialog.setContentView(sheet.getRoot());
+        sheet.btnDetailClose.setOnClickListener(v -> dialog.dismiss());
+        sheet.btnDetailDone.setOnClickListener(v -> dialog.dismiss());
+        detailDialog = dialog;
+        dialog.show();
     }
 
     private void confirmDelete(NotificationItem item) {
@@ -381,5 +456,14 @@ public class NotificationActivity extends AppCompatActivity {
 
         binding.btnOpenSettings.setOnClickListener(v ->
                 startActivity(new Intent(this, SettingNotificationActivity.class)));
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (detailDialog != null && detailDialog.isShowing()) {
+            detailDialog.dismiss();
+        }
+        detailDialog = null;
+        super.onDestroy();
     }
 }
