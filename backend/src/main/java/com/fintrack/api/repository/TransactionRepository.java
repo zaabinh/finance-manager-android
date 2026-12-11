@@ -128,10 +128,10 @@ public class TransactionRepository {
                 + "WHERE user_id = ? AND id = ? AND status = 'POSTED'", user, id);
     }
 
-    /** Count and page come from one statement, hence one snapshot. sort must already be allowlisted. */
+    /** Count, page and the current-time cutoff share one statement snapshot. sort must already be allowlisted. */
     public Page page(UUID user, Instant from, Instant to, UUID wallet, UUID category, String type, String q,
             String sort, int size, long offset) {
-        StringBuilder where = new StringBuilder(" AND t.status = 'POSTED'");
+        StringBuilder where = new StringBuilder(" AND t.status = 'POSTED' AND t.occurred_at < statement_timestamp()");
         List<Object> args = new ArrayList<>(); args.add(user);
         if (from != null) { where.append(" AND t.occurred_at >= ?"); args.add(utc(from)); }
         if (to != null) { where.append(" AND t.occurred_at < ?"); args.add(utc(to)); }
