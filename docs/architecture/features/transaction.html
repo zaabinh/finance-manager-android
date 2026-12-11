@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giao dịch — Kiến trúc Đồng</title>
+<link rel="icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="features/transaction.html" data-root="../">
+<a class="skip" href="#main">Đến nội dung chính</a>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="../index.html"><img src="../assets/logo.png" alt="">đồng<span>Tài liệu kiến trúc</span></a><div class="actions"><button class="btn" id="print" type="button">In / Lưu PDF</button></div></div></header>
+<div class="shell"><nav class="sidebar" id="sidebar" aria-label="Các trang tài liệu"></nav>
+<main id="main">
+
+<header class="page-head">
+  <p class="crumb">Tính năng</p>
+  <h1>Giao dịch</h1>
+  <p class="lead">Ghi thu, chi và chuyển tiền giữa các ví. Ứng dụng chỉ gửi yêu cầu; Core API kiểm tra, khóa ví và ghi giao dịch cùng các bút toán vào sổ trong một lần commit. Số dư luôn được tính lại từ sổ, không lưu sẵn.</p>
+  <dl class="stats"><div><dt>Màn hình Android</dt><dd>5</dd></div><div><dt>Endpoint</dt><dd>5</dd></div><div><dt>Bảng dữ liệu</dt><dd>2 + 1 view</dd></div><div><dt>Loại giao dịch</dt><dd>3</dd></div></dl>
+</header>
+
+<section>
+  <div class="sec-head"><div><h2>Các tầng tham gia</h2><p>Từ màn hình nhập tới bảng trong PostgreSQL. Bấm vào một khối để xem file source.</p></div>
+  <div class="legend"><span><i class="l-android"></i>Android</span><span><i class="l-core"></i>Core API</span><span><i class="l-data"></i>Dữ liệu</span></div></div>
+  <figure class="fig" data-refs>
+    <div class="fig-bar"><h3>Kiến trúc tầng<span class="fig-kind">flowchart</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart TB
+  subgraph AND["Android"]
+    direction LR
+    Form["TransactionFormActivity<br/>Thêm / sửa"]:::android
+    List["TransactionListFragment<br/>Lịch sử"]:::android
+    VM["FinanceViewModel"]:::android
+    LVM["TransactionListViewModel"]:::android
+    Repo["FinanceRepository"]:::android
+    Api["TransactionApiService<br/>Retrofit"]:::android
+    Form --> VM --> Repo --> Api
+    List --> LVM --> Api
+  end
+  subgraph CORE["Core API · Spring Boot"]
+    direction LR
+    Ctl["TransactionController<br/>/api/v1/transactions"]:::core
+    Svc["TransactionService<br/>@Transactional"]:::core
+    Sup["FinanceSupport<br/>khóa ví, kiểm tra tiền"]:::core
+    TRepo["TransactionRepository<br/>JdbcTemplate"]:::core
+    Ctl --> Svc --> TRepo
+    Svc --> Sup
+  end
+  subgraph DB["PostgreSQL"]
+    direction LR
+    T[("transactions")]:::data
+    E[("transaction_entries")]:::data
+    WB[("wallet_balances<br/>view")]:::data
+  end
+  Api -->|"HTTPS + Bearer JWT"| Ctl
+  TRepo --> T
+  TRepo --> E
+  Sup -->|"đọc số dư"| WB
+</pre></div></div>
+    <figcaption>Ở bản build thường, FinanceRepository gọi API thật. Bản mock dùng FinanceBook để mô phỏng cùng quy tắc, và lỗi server không bao giờ rơi về sổ mock.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Tạo một giao dịch</h2><p>Từ lúc bấm Lưu tới khi ứng dụng nhận kết quả. Gửi lại cùng yêu cầu không tạo giao dịch thứ hai.</p></div></div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>POST /api/v1/transactions<span class="fig-kind">sequence</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+sequenceDiagram
+  actor U as Người dùng
+  participant A as Android
+  participant C as TransactionService
+  participant P as PostgreSQL
+  U->>A: Nhập số tiền, ví, danh mục, bấm Lưu
+  A->>C: POST /transactions (clientRequestId mới)
+  C->>C: Kiểm tra loại, số tiền > 0, ví, danh mục
+  C->>P: pg_advisory_xact_lock(user, clientRequestId)
+  C->>P: Tìm giao dịch cùng clientRequestId
+  alt Đã có, cùng fingerprint
+    C-->>A: 200, trả lại giao dịch cũ
+  else Đã có, khác fingerprint
+    C-->>A: 409 TRANSACTION_REQUEST_CONFLICT
+  else Yêu cầu mới
+    C->>P: Khóa các ví theo LOCK_ORDER
+    C->>P: Đọc số dư ứng viên từ wallet_balances
+    alt Ví bị âm
+      C-->>A: 409 WALLET_INSUFFICIENT_FUNDS
+    else Đủ tiền
+      C->>P: INSERT transactions + transaction_entries
+      P-->>C: Trigger kiểm bộ bút toán lúc commit
+      C-->>A: 201, chi tiết giao dịch
+    end
+  end
+  A-->>U: Cập nhật lịch sử và số dư
+</pre></div></div>
+    <figcaption>Fingerprint là SHA-256 của các trường chuẩn hóa, lưu ở cột request_fingerprint. Ví bị lưu trữ trả 409 WALLET_ARCHIVED, danh mục bị lưu trữ trả CATEGORY_ARCHIVED.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Quy tắc nghiệp vụ</h2><p>Mỗi loại giao dịch ghi một bộ bút toán khác nhau. Chuyển tiền giữa ví của mình không phải thu nhập hay chi tiêu.</p></div></div>
+  <div class="grid-2">
+    <figure class="fig">
+      <div class="fig-bar"><h3>Kiểm tra theo loại<span class="fig-kind">flowchart</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart TD
+  In["Yêu cầu: type, walletId, amountMinor"]:::rule --> Q{"type?"}
+  Q -->|"EXPENSE / INCOME"| EI["Bắt buộc categoryId<br/>Không có destinationWalletId"]:::rule
+  Q -->|"TRANSFER"| TR["Bắt buộc destinationWalletId<br/>Không có categoryId<br/>Ví nguồn ≠ ví đích"]:::rule
+  Q -->|"khác"| X["422 TRANSACTION_TYPE_UNSUPPORTED"]:::bad
+  EI --> Ok["amountMinor > 0 · note ≤ 2000 · payee ≤ 160"]:::rule
+  TR --> Ok
+</pre></div></div>
+      <figcaption>Tiền là số nguyên VND (amountMinor), không dùng số thực.</figcaption>
+    </figure>
+    <figure class="fig">
+      <div class="fig-bar"><h3>Bút toán vào sổ<span class="fig-kind">flowchart</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart LR
+  I["Thu 100.000"]:::android --> IE["Ví A +100.000"]:::data
+  X["Chi 45.000"]:::android --> XE["Ví A −45.000"]:::data
+  T["Chuyển 200.000"]:::android --> T1["Ví A −200.000"]:::data
+  T --> T2["Ví B +200.000"]:::data
+  IE & XE & T1 & T2 --> B["Số dư = số dư đầu + Σ delta của giao dịch POSTED"]:::core
+</pre></div></div>
+      <figcaption>Thu/chi có đúng một bút toán; chuyển tiền có đúng hai bút toán trái dấu. Trigger hoãn tới lúc commit để kiểm tra điều này.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Vòng đời và dữ liệu</h2><p>Xóa giao dịch là hủy mềm: bút toán vẫn còn để đối soát, nhưng view số dư bỏ qua giao dịch đã hủy.</p></div></div>
+  <div>
+    <figure class="fig">
+      <div class="fig-bar"><h3>Trạng thái giao dịch<span class="fig-kind">state</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+stateDiagram-v2
+  [*] --> POSTED: POST (201)
+  POSTED --> POSTED: PUT, xóa và ghi lại bút toán
+  POSTED --> VOIDED: DELETE, voided_at = now()
+  VOIDED --> VOIDED: DELETE lặp lại, không đổi gì
+  note right of VOIDED
+    PUT trả TRANSACTION_VOIDED
+    Không có đường quay lại POSTED
+  end note
+</pre></div></div>
+      <figcaption>Hủy một lần chuyển tiền vẫn kiểm tra số dư: ví đích không được âm sau khi bị trừ lại.</figcaption>
+    </figure>
+    <figure class="fig">
+      <div class="fig-bar"><h3>Bảng liên quan<span class="fig-kind">ER</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+erDiagram
+  WALLETS ||--o{ TRANSACTION_ENTRIES : "nhận delta"
+  TRANSACTIONS ||--|{ TRANSACTION_ENTRIES : "gồm"
+  CATEGORIES |o--o{ TRANSACTIONS : "phân loại"
+  TRANSACTIONS {
+    uuid id PK
+    uuid user_id FK
+    text transaction_type "EXPENSE INCOME TRANSFER"
+    bigint amount_minor "lớn hơn 0"
+    uuid category_id FK "null nếu TRANSFER"
+    text status "POSTED VOIDED"
+    uuid client_request_id "unique theo user"
+    char request_fingerprint "SHA-256"
+    timestamptz occurred_at
+    timestamptz voided_at
+  }
+  TRANSACTION_ENTRIES {
+    uuid transaction_id FK
+    uuid wallet_id FK
+    bigint delta_minor "khác 0"
+  }
+  WALLETS {
+    uuid id PK
+    bigint opening_balance_minor
+    timestamptz archived_at
+  }
+  CATEGORIES {
+    uuid id PK
+    text category_type "EXPENSE INCOME"
+  }
+</pre></div></div>
+      <figcaption>UNIQUE (transaction_id, wallet_id) trên bút toán; index một phần ux_transactions_idempotency trên (user_id, client_request_id).</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Màn hình</h2><p>Lịch sử là một tab của MainActivity; thêm giao dịch mở từ nút + (nhập tay, quét hóa đơn, giọng nói, chat).</p></div></div>
+  <div class="shots">
+    <figure class="shot" data-src="assets/screens/transaction-list.png"><div class="frame"></div><figcaption>Lịch sử giao dịch</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/transaction-form.png"><div class="frame"></div><figcaption>Thêm / sửa giao dịch</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/transaction-detail.png"><div class="frame"></div><figcaption>Chi tiết giao dịch</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/transaction-import.png"><div class="frame"></div><figcaption>Chọn ảnh hóa đơn</figcaption></figure>
+    <figure class="shot" data-src="assets/screens/transaction-review.png"><div class="frame"></div><figcaption>Xem lại kết quả quét</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <details class="tech"><summary>Chi tiết kỹ thuật</summary>
+    <table>
+      <thead><tr><th>Endpoint</th><th>Việc làm</th><th>Lỗi chính</th></tr></thead>
+      <tbody>
+        <tr><td><span class="verb GET">GET</span> <code>/api/v1/transactions</code></td><td>Danh sách: page, size 1–200, dateFrom, dateTo, walletId, categoryId, type, q ≤ 200 ký tự, sort occurredAt|amountMinor</td><td>400 tham số sai</td></tr>
+        <tr><td><span class="verb GET">GET</span> <code>/api/v1/transactions/{id}</code></td><td>Chi tiết một giao dịch của chính user</td><td>404</td></tr>
+        <tr><td><span class="verb POST">POST</span> <code>/api/v1/transactions</code></td><td>Tạo mới, 201; gửi lại cùng yêu cầu trả 200</td><td>TRANSACTION_REQUEST_CONFLICT, WALLET_INSUFFICIENT_FUNDS, WALLET_ARCHIVED, CATEGORY_ARCHIVED</td></tr>
+        <tr><td><span class="verb PUT">PUT</span> <code>/api/v1/transactions/{id}</code></td><td>Sửa: khóa giao dịch, ví cũ và ví mới, ghi lại bút toán</td><td>TRANSACTION_VOIDED, WALLET_INSUFFICIENT_FUNDS</td></tr>
+        <tr><td><span class="verb DELETE">DELETE</span> <code>/api/v1/transactions/{id}</code></td><td>Hủy mềm, lặp lại không đổi gì</td><td>WALLET_INSUFFICIENT_FUNDS (hủy chuyển tiền)</td></tr>
+      </tbody>
+    </table>
+    <ul class="files">
+      <li><code>android/.../transaction/ui/TransactionFormActivity.java</code></li>
+      <li><code>android/.../finance/ui/FinanceViewModel.java</code></li>
+      <li><code>android/.../finance/data/FinanceRepository.java</code></li>
+      <li><code>android/.../finance/domain/FinanceBook.java</code></li>
+      <li><code>backend/.../controller/TransactionController.java</code></li>
+      <li><code>backend/.../service/transaction/TransactionService.java</code></li>
+      <li><code>backend/.../repository/TransactionRepository.java</code></li>
+      <li><code>db/migration/V2, V3, V9</code></li>
+    </ul>
+  </details>
+</section>
+
+<nav class="pager" id="pager" aria-label="Trang trước và sau"></nav>
+<footer class="footer">Đồng Finance, NT118. Đối chiếu source tại commit efae930, ngày 11/12/2026.</footer>
+</main></div>
+<script src="../assets/vendor/mermaid.min.js"></script>
+<script>
+window.REFS = {
+  Form: ["A:transaction/ui/TransactionFormActivity", "Sinh clientRequestId bằng UUID.randomUUID() cho mỗi lần thêm mới."],
+  List: ["A:transaction/ui/TransactionListFragment", "Tab Lịch sử trong MainActivity."],
+  VM: ["A:finance/ui/FinanceViewModel", "Ghi dữ liệu qua FinanceViewModel.Command."],
+  LVM: ["A:transaction/viewmodel/TransactionListViewModel"],
+  Repo: [["A:finance/data/FinanceRepository", "A:finance/domain/FinanceBook"], "Bản thật gọi FinanceApiBundle; bản mock dùng MockFinanceStore với FinanceBook."],
+  Api: ["A:transaction/remote/TransactionApiService"],
+  Ctl: ["B:controller/TransactionController"],
+  Svc: ["B:service/transaction/TransactionService", "create, update, void đều chạy trong một DB transaction."],
+  Sup: ["B:service/finance/FinanceSupport", "LOCK_ORDER cố định để tránh deadlock khi khóa nhiều ví."],
+  TRepo: ["B:repository/TransactionRepository"],
+  T: [["M:V2__create_core_tables", "M:V9__transaction_fingerprint"]],
+  E: ["M:V2__create_core_tables"],
+  WB: [["M:V2__create_core_tables", "M:V3__rename_accounts_to_wallets"], "View cộng opening_balance_minor với Σ delta_minor của giao dịch POSTED."]
+};
+</script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

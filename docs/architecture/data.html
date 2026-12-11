@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dữ liệu &amp; bảo vệ — Kiến trúc Đồng</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="data.html" data-root="">
+<a class="skip" href="#main">Đến nội dung chính</a>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="index.html"><img src="assets/logo.png" alt="">đồng<span>Tài liệu kiến trúc</span></a><div class="actions"><button class="btn" id="print" type="button">In / Lưu PDF</button></div></div></header>
+<div class="shell"><nav class="sidebar" id="sidebar" aria-label="Các trang tài liệu"></nav>
+<main id="main">
+
+<header class="page-head">
+  <p class="crumb">Hệ thống</p>
+  <h1>Dữ liệu &amp; bảo vệ</h1>
+  <p class="lead">PostgreSQL là nguồn sự thật duy nhất cho tiền bạc. Số tiền là số nguyên VND, số dư được tính từ sổ bút toán, và các quy tắc quan trọng được giữ bằng ràng buộc ngay trong database, không chỉ trong code.</p>
+  <dl class="stats"><div><dt>Migration</dt><dd>18</dd></div><div><dt>Đơn vị tiền</dt><dd>VND, BIGINT</dd></div><div><dt>Múi giờ mặc định</dt><dd>Asia/Ho_Chi_Minh</dd></div></dl>
+</header>
+
+<section>
+  <div class="sec-head"><div><h2>Lược đồ lõi</h2><p>Mọi bảng tài chính có user_id và khóa ngoại kép (user_id, id), nên một bản ghi không thể trỏ sang dữ liệu của người khác.</p></div></div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>Sổ tài chính<span class="fig-kind">ER</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+erDiagram
+  USERS ||--|| USER_PREFERENCES : ""
+  USERS ||--o{ WALLETS : "sở hữu"
+  USERS ||--o{ CATEGORIES : "sở hữu"
+  USERS ||--o{ TRANSACTIONS : "ghi"
+  USERS ||--o{ MONTHLY_BUDGETS : "lập"
+  TRANSACTIONS ||--|{ TRANSACTION_ENTRIES : "gồm"
+  WALLETS ||--o{ TRANSACTION_ENTRIES : "nhận delta"
+  CATEGORIES |o--o{ TRANSACTIONS : "phân loại"
+  MONTHLY_BUDGETS ||--|{ BUDGETS : "chứa"
+  CATEGORIES ||--o{ BUDGETS : "giới hạn"
+  USERS {
+    uuid id PK
+    text role
+    text status
+  }
+  USER_PREFERENCES {
+    uuid user_id PK
+    text time_zone
+  }
+  WALLETS {
+    uuid id PK
+    text wallet_type
+    bigint opening_balance_minor
+  }
+  CATEGORIES {
+    uuid id PK
+    text category_type
+  }
+  TRANSACTIONS {
+    uuid id PK
+    text transaction_type
+    bigint amount_minor
+    text status
+  }
+  TRANSACTION_ENTRIES {
+    uuid transaction_id FK
+    uuid wallet_id FK
+    bigint delta_minor
+  }
+  MONTHLY_BUDGETS {
+    uuid id PK
+    date month
+  }
+  BUDGETS {
+    uuid id PK
+    bigint limit_minor
+  }
+</pre></div></div>
+    <figcaption>Bảng phiên đăng nhập, thông báo và quản trị nằm ở trang tính năng tương ứng. Xóa ví, danh mục, ngân sách đều là lưu trữ (archived_at), không xóa cứng.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Mô hình sổ bút toán</h2><p>Giao dịch lưu ý nghĩa nghiệp vụ; bút toán lưu ảnh hưởng lên từng ví.</p></div></div>
+  <div class="grid-2">
+    <figure class="fig">
+      <div class="fig-bar"><h3>Ba loại giao dịch<span class="fig-kind">flowchart</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart LR
+  I["Thu"]:::android --> I1["Ví +"]:::data
+  E["Chi"]:::android --> E1["Ví −"]:::data
+  T["Chuyển"]:::android --> T1["Ví nguồn −"]:::data
+  T --> T2["Ví đích +"]:::data
+  T1 & T2 --> Z["Tổng tài sản không đổi"]:::rule
+</pre></div></div>
+      <figcaption>Chuyển tiền đổi phân bổ, không làm tăng thu nhập hay chi tiêu.</figcaption>
+    </figure>
+    <figure class="fig">
+      <div class="fig-bar"><h3>Ba con số khác nhau<span class="fig-kind">flowchart</span></h3></div>
+      <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart TD
+  B["Số dư mỗi ví<br/>số dư đầu + Σ delta POSTED"]:::core --> T["Tổng tài sản<br/>ví include_in_assets"]:::data
+  B --> A["Tiền khả dụng<br/>trừ ví SAVINGS"]:::data
+  B --> S["Tiền tiết kiệm<br/>chỉ ví SAVINGS"]:::data
+  A --> L["Trần cho tổng hạn mức ngân sách"]:::rule
+</pre></div></div>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Các lớp bảo vệ</h2><p>Một yêu cầu ghi tiền phải đi qua tất cả các lớp dưới đây; lớp sau không tin lớp trước.</p></div></div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>Từ request tới commit<span class="fig-kind">flowchart</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart LR
+  R["Request"]:::android --> L1["Danh tính<br/>JWT RS256, user còn ACTIVE"]:::core
+  L1 --> L2["Quyền sở hữu<br/>userId từ token, không từ body"]:::core
+  L2 --> L3["Không ghi trùng<br/>clientRequestId + fingerprint,<br/>advisory lock"]:::core
+  L3 --> L4["Không ghi dở<br/>khóa ví theo thứ tự,<br/>một DB transaction"]:::core
+  L4 --> L5["Ràng buộc DB<br/>CHECK, khóa ngoại kép,<br/>trigger bút toán, EXCLUDE"]:::data
+  L5 --> OK["Commit"]:::data
+  AI["AI"]:::ai -.->|"chỉ bản nháp,<br/>không có quyền DB"| R
+  FCM["Push"]:::ext -.->|"chỉ mã định danh,<br/>không có số tiền"| R
+</pre></div></div>
+    <figcaption>Mật khẩu, refresh token và mã OTP chỉ lưu dạng hash. Token trên Android được mã hóa bằng EncryptedSharedPreferences.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Lịch sử schema</h2><p>Mỗi thay đổi là một migration Flyway; không sửa migration đã chạy.</p></div></div>
+  <figure class="fig">
+    <div class="fig-bar"><h3>V1 tới V18<span class="fig-kind">timeline</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+timeline
+  title Migration Flyway
+  section Lõi
+    V1–V3 : Schema ban đầu : Bảng lõi, sổ bút toán : Đổi accounts thành wallets
+    V4–V5 : Xác thực, OTP : Họ refresh token
+  section Tài chính
+    V6–V8 : Cài đặt thông báo : Hoàn thiện ví : Danh mục khởi tạo
+    V9–V10 : Fingerprint giao dịch : Ngân sách tháng
+  section Vận hành
+    V11–V13 : Hộp thư, outbox, trigger : Ghi nhớ đăng nhập : Danh mục mặc định
+    V14–V16 : Thông báo quản trị : Idempotency : Push FCM
+    V17–V18 : Thống kê AI : Push thông báo hệ thống
+</pre></div></div>
+  </figure>
+</section>
+
+<nav class="pager" id="pager" aria-label="Trang trước và sau"></nav>
+<footer class="footer">Đồng Finance, NT118. Đối chiếu source tại commit efae930, ngày 11/12/2026.</footer>
+</main></div>
+<script src="assets/vendor/mermaid.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
