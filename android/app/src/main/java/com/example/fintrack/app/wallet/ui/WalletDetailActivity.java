@@ -49,6 +49,7 @@ public class WalletDetailActivity extends FinanceActivity {
         FinanceUi.visible(binding.btnEditWallet, wallet.archivedAt == null);
         binding.btnDelete.setVisibility(View.GONE);
         binding.btnDisable.setText(getString(wallet.archivedAt == null ? R.string.wallet_archive : R.string.wallet_restore));
+        binding.btnDisable.setVisibility(View.VISIBLE);
     }
     @Override protected void completed() { model.refresh(); }
 }
