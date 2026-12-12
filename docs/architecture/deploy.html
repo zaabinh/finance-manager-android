@@ -7,19 +7,19 @@
 <link rel="icon" href="assets/logo.png">
 <link rel="stylesheet" href="assets/style.css">
 <style>
-.prereq-wrap{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow-x:auto}
-.prereq{margin:0;font-size:14px;min-width:640px}
-.prereq th,.prereq td{padding:10px 16px;vertical-align:middle}
-.prereq thead th{font-size:12px;font-weight:600;color:var(--muted);background:#F8FBF7}
-.prereq tr.grp th{font-size:13px;color:var(--brand);background:var(--brand-soft);padding:7px 16px}
-.prereq tbody th[scope=row]{font-weight:600;color:var(--ink);white-space:nowrap}
-.prereq img,.prereq .nologo{display:inline-block;width:22px;height:22px;vertical-align:middle;margin-right:10px}
-.prereq .nologo{border:1px dashed var(--line);border-radius:5px}
-.prereq td{color:var(--muted)}
-.prereq td code{white-space:normal}
-.prereq tbody:last-child tr:last-child>*{border-bottom:0}
+.prereq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg)}
+.pq-col{padding:14px 16px;border-left:1px solid var(--line)}
+.pq-col:first-child{border-left:0}
+.pq-col h3{font-size:13px;color:var(--brand);margin:0 0 8px}
+.pq-col ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.pq-col li{display:flex;gap:10px;align-items:flex-start}
+.pq-col img,.pq-col .nologo{width:20px;height:20px;flex:none;margin-top:1px}
+.pq-col .nologo{border:1px dashed var(--line);border-radius:5px}
+.pq-col strong{display:block;font-size:14px;line-height:1.35;color:var(--ink)}
+.pq-col span{display:block;font-size:12.5px;line-height:1.4;color:var(--muted)}
+@media (max-width:1200px){.prereq{grid-template-columns:repeat(2,minmax(0,1fr))}.pq-col:nth-child(3){border-left:0}.pq-col:nth-child(n+3){border-top:1px solid var(--line)}}
+@media (max-width:560px){.prereq{grid-template-columns:1fr}.pq-col{border-left:0}.pq-col+.pq-col{border-top:1px solid var(--line)}}
 .credit{font-size:12px;color:var(--muted);margin-top:8px}
-@media print{.prereq{min-width:0}}
 </style>
 </head>
 <body data-page="deploy.html" data-root="">
@@ -37,42 +37,46 @@
 
 <section>
   <div class="sec-head"><div><h2>Cần chuẩn bị trước</h2><p>Cài và lấy đủ những thứ dưới đây trước lần triển khai đầu tiên. Trên máy chủ chỉ cài Docker, Nginx và vài công cụ dòng lệnh; database, cache và ứng dụng đều chạy trong container.</p></div></div>
-  <div class="prereq-wrap">
-    <table class="prereq">
-      <thead><tr><th scope="col">Thành phần</th><th scope="col">Cài hoặc lấy từ</th><th scope="col">Dùng để</th></tr></thead>
-      <tbody>
-        <tr class="grp"><th colspan="3" scope="colgroup">Máy chủ</th></tr>
-        <tr><th scope="row"><img src="assets/logos/vultr.svg" alt="" width="22" height="22">VPS Vultr</th><td>Một máy amd64, mở cổng 22, 80, 443</td><td>Chạy toàn bộ backend bằng Docker Compose</td></tr>
-        <tr><th scope="row"><img src="assets/logos/ubuntu.svg" alt="" width="22" height="22">Ubuntu 24.04 LTS</th><td>Hệ điều hành của VPS, quyền root qua SSH</td><td>Nền cho các gói apt bên dưới</td></tr>
-      </tbody>
-      <tbody>
-        <tr class="grp"><th colspan="3" scope="colgroup">Gói cài trên máy chủ</th></tr>
-        <tr><th scope="row"><img src="assets/logos/docker.svg" alt="" width="22" height="22">Docker Engine</th><td><code>docker-ce</code>, <code>docker-ce-cli</code>, <code>containerd.io</code> từ kho apt của Docker</td><td>Chạy mọi dịch vụ trong container</td></tr>
-        <tr><th scope="row"><img src="assets/logos/docker.svg" alt="" width="22" height="22">Compose, Buildx</th><td><code>docker-compose-plugin</code>, <code>docker-buildx-plugin</code></td><td>Khởi động cả stack theo <code>compose.yaml</code>, build image</td></tr>
-        <tr><th scope="row"><img src="assets/logos/nginx.svg" alt="" width="22" height="22">Nginx</th><td><code>apt install nginx</code></td><td>Giữ cổng 80/443, chuyển tiếp về <code>127.0.0.1:18080</code> (API) và <code>18081</code> (Web Admin)</td></tr>
-        <tr><th scope="row"><img src="assets/logos/git.svg" alt="" width="22" height="22">Git</th><td><code>apt install git</code></td><td>Lấy source đúng commit</td></tr>
-        <tr><th scope="row"><img src="assets/logos/curl.svg" alt="" width="22" height="22">curl</th><td><code>curl</code>, <code>ca-certificates</code></td><td>Thêm kho Docker, kiểm tra health</td></tr>
-        <tr><th scope="row"><img src="assets/logos/openssl.svg" alt="" width="22" height="22">OpenSSL</th><td><code>apt install openssl</code></td><td>Sinh cặp khóa JWT RSA và chuỗi ngẫu nhiên cho <code>.env</code></td></tr>
-        <tr><th scope="row"><span class="nologo" aria-hidden="true"></span>util-linux, acl</th><td><code>flock</code>, <code>getfacl</code></td><td>Chặn hai lần deploy chạy chồng, kiểm quyền thư mục <code>/srv/dong</code></td></tr>
-      </tbody>
-      <tbody>
-        <tr class="grp"><th colspan="3" scope="colgroup">Image Docker</th></tr>
-        <tr><th scope="row"><img src="assets/logos/postgresql.svg" alt="" width="22" height="22">PostgreSQL 17</th><td><code>postgres:17-alpine</code></td><td>Sổ giao dịch và mọi dữ liệu nghiệp vụ; schema do Flyway quản lý</td></tr>
-        <tr><th scope="row"><img src="assets/logos/redis.svg" alt="" width="22" height="22">Redis 7.4</th><td><code>redis:7.4-alpine</code></td><td>Giới hạn tần suất đăng nhập, quota AI</td></tr>
-        <tr><th scope="row"><img src="assets/logos/caddy.svg" alt="" width="22" height="22">Caddy 2</th><td><code>caddy:2-alpine</code></td><td>Proxy nội bộ cho API, dùng khi kiểm tra readiness</td></tr>
-        <tr><th scope="row"><img src="assets/logos/githubactions.svg" alt="" width="22" height="22">Image ứng dụng</th><td><code>backend</code>, <code>ai-service</code>, <code>web-admin</code> gắn SHA, build trên GitHub Actions và đẩy lên GHCR</td><td>Core API, AI service và Web Admin</td></tr>
-      </tbody>
-      <tbody>
-        <tr class="grp"><th colspan="3" scope="colgroup">Tài khoản và khóa</th></tr>
-        <tr><th scope="row"><img src="assets/logos/cloudflare.svg" alt="" width="22" height="22">Cloudflare</th><td>DNS, proxy, chứng chỉ Origin CA (<code>.pem</code>, <code>.key</code>)</td><td>HTTPS cho tên miền API và Web Admin</td></tr>
-        <tr><th scope="row"><img src="assets/logos/resend.svg" alt="" width="22" height="22">Resend</th><td>API key, domain gửi đã xác minh</td><td>Email OTP và email thông báo</td></tr>
-        <tr><th scope="row"><img src="assets/logos/googlegemini.svg" alt="" width="22" height="22">Google Gemini</th><td>API key, tên model</td><td>AI service đọc giọng nói, hóa đơn và trò chuyện</td></tr>
-        <tr><th scope="row"><img src="assets/logos/firebase.svg" alt="" width="22" height="22">Firebase</th><td>File service account JSON</td><td>Gửi push qua Firebase Cloud Messaging</td></tr>
-        <tr><th scope="row"><img src="assets/logos/githubactions.svg" alt="" width="22" height="22">GitHub Actions</th><td>Khóa SSH của user <code>deploy</code>, host key đã ghim</td><td>Tự deploy khi có push vào <code>develop</code></td></tr>
-      </tbody>
-    </table>
+  <div class="prereq">
+    <div class="pq-col">
+      <h3>Máy chủ</h3>
+      <ul>
+        <li><img src="assets/logos/vultr.svg" alt="" width="20" height="20"><div><strong>VPS Vultr</strong><span>amd64, mở cổng 22, 80, 443</span></div></li>
+        <li><img src="assets/logos/ubuntu.svg" alt="" width="20" height="20"><div><strong>Ubuntu 24.04 LTS</strong><span>quyền root qua SSH</span></div></li>
+        <li><img src="assets/logos/docker.svg" alt="" width="20" height="20"><div><strong>Docker Engine, Compose</strong><span>kho apt của Docker, kèm Buildx</span></div></li>
+        <li><img src="assets/logos/nginx.svg" alt="" width="20" height="20"><div><strong>Nginx</strong><span>giữ 80/443, proxy về <code>127.0.0.1</code></span></div></li>
+      </ul>
+    </div>
+    <div class="pq-col">
+      <h3>Công cụ dòng lệnh</h3>
+      <ul>
+        <li><img src="assets/logos/git.svg" alt="" width="20" height="20"><div><strong>Git</strong><span>lấy source đúng commit</span></div></li>
+        <li><img src="assets/logos/curl.svg" alt="" width="20" height="20"><div><strong>curl</strong><span>thêm kho Docker, kiểm health</span></div></li>
+        <li><img src="assets/logos/openssl.svg" alt="" width="20" height="20"><div><strong>OpenSSL</strong><span>khóa JWT, chuỗi ngẫu nhiên cho <code>.env</code></span></div></li>
+        <li><span class="nologo" aria-hidden="true"></span><div><strong>util-linux, acl</strong><span><code>flock</code>, <code>getfacl</code></span></div></li>
+      </ul>
+    </div>
+    <div class="pq-col">
+      <h3>Image Docker</h3>
+      <ul>
+        <li><img src="assets/logos/postgresql.svg" alt="" width="20" height="20"><div><strong>PostgreSQL 17</strong><span>sổ giao dịch, migration Flyway</span></div></li>
+        <li><img src="assets/logos/redis.svg" alt="" width="20" height="20"><div><strong>Redis 7.4</strong><span>giới hạn tần suất, quota AI</span></div></li>
+        <li><img src="assets/logos/caddy.svg" alt="" width="20" height="20"><div><strong>Caddy 2</strong><span>proxy nội bộ cho API</span></div></li>
+        <li><img src="assets/logos/githubactions.svg" alt="" width="20" height="20"><div><strong>Image ứng dụng</strong><span>backend, ai-service, web-admin từ GHCR</span></div></li>
+      </ul>
+    </div>
+    <div class="pq-col">
+      <h3>Tài khoản và khóa</h3>
+      <ul>
+        <li><img src="assets/logos/cloudflare.svg" alt="" width="20" height="20"><div><strong>Cloudflare</strong><span>DNS, chứng chỉ Origin CA</span></div></li>
+        <li><img src="assets/logos/resend.svg" alt="" width="20" height="20"><div><strong>Resend</strong><span>API key, domain gửi đã xác minh</span></div></li>
+        <li><img src="assets/logos/googlegemini.svg" alt="" width="20" height="20"><div><strong>Google Gemini</strong><span>API key, tên model</span></div></li>
+        <li><img src="assets/logos/firebase.svg" alt="" width="20" height="20"><div><strong>Firebase</strong><span>service account JSON cho FCM</span></div></li>
+        <li><img src="assets/logos/githubactions.svg" alt="" width="20" height="20"><div><strong>GitHub Actions</strong><span>khóa SSH deploy, host key đã ghim</span></div></li>
+      </ul>
+    </div>
   </div>
-  <p class="credit">Logo từ <a href="https://simpleicons.org" target="_blank" rel="noopener">Simple Icons</a> (CC0), chỉ để minh họa; nhãn hiệu thuộc chủ sở hữu tương ứng.</p>
+  <p class="credit">&copy; Logo từ <a href="https://simpleicons.org" target="_blank" rel="noopener">Simple Icons</a> (CC0).</p>
 </section>
 
 <section>
