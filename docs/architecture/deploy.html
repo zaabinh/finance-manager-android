@@ -17,7 +17,7 @@
 .pq-col .nologo{border:1px dashed var(--line);border-radius:5px}
 .pq-col strong{display:block;font-size:14px;line-height:1.35;color:var(--ink)}
 .pq-col span{display:block;font-size:12.5px;line-height:1.4;color:var(--muted)}
-.pq-col em{font-style:normal;font-size:11px;font-weight:600;color:var(--muted);border:1px dashed #B9CBBE;border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:1px}
+.pq-col em,.setup em{font-style:normal;font-size:11px;font-weight:600;color:var(--muted);border:1px dashed #B9CBBE;border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:1px}
 @media (max-width:1200px){.prereq{grid-template-columns:repeat(2,minmax(0,1fr))}.pq-col:nth-child(3){border-left:0}.pq-col:nth-child(n+3){border-top:1px solid var(--line)}}
 @media (max-width:560px){.prereq{grid-template-columns:1fr}.pq-col{border-left:0}.pq-col+.pq-col{border-top:1px solid var(--line)}}
 .credit{font-size:12px;color:var(--muted);margin-top:8px}
@@ -105,6 +105,7 @@
     <li><strong>Chuẩn bị <code>/srv/dong</code></strong><p>Tạo thư mục <code>secrets</code> và <code>firebase-secrets</code> chỉ cho group 10001 của container đọc, sinh cặp khóa JWT bằng OpenSSL, đặt file service account Firebase.</p></li>
     <li><strong>Tạo <code>.env</code></strong><p>File quyền 600: mật khẩu PostgreSQL và token nội bộ AI ngẫu nhiên, khóa Resend, cấu hình Gemini, mã commit đang chạy, và cờ bật AI, email, push. Có thể để AI và push tắt ở lần chạy đầu.</p></li>
     <li><strong>Khởi động stack</strong><p><code>docker compose up</code> PostgreSQL và Redis trước, rồi backend, AI service, Web Admin. Flyway chạy migration khi backend lên; chờ <code>/actuator/health/readiness</code> trả UP mới đi tiếp.</p></li>
+    <li><strong>Nạp dữ liệu mẫu <em>tùy chọn</em></strong><p>Chạy script seed (cần Python 3) để có sẵn dữ liệu tổng hợp cho demo. Script chỉ nhận database dành cho thử nghiệm, yêu cầu tắt các cờ thông báo, hỏi hash BCrypt cost 12 cho tài khoản phụ thay vì mật khẩu thô, backup <code>pg_dump</code> trước rồi mới nạp và kiểm lại bằng SQL.</p></li>
     <li><strong>DNS, TLS và Nginx</strong><p>Trỏ hai tên miền về VPS trên Cloudflare (proxy bật, SSL Full strict), đặt chứng chỉ Origin CA, thêm site Nginx, chạy <code>nginx -t</code> rồi mới reload.</p></li>
     <li><strong>Admin đầu tiên và smoke test</strong><p>Đăng ký tài khoản qua API, xác minh OTP thật, rồi nâng quyền ADMIN bằng script. Kiểm readiness qua HTTPS, đăng nhập, giao dịch, Web Admin, AI và push.</p></li>
     <li><strong>Cập nhật và quay về</strong><p>Backup <code>pg_dump</code>, <code>.env</code> và secrets; dùng image của commit mới, khởi động lại AI service, backend (chờ readiness) rồi Web Admin. Lỗi thì quay về commit cũ nếu schema còn tương thích, không thì sửa tiếp hoặc khôi phục backup.</p></li>
