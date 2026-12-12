@@ -49,7 +49,7 @@ const NODES = {
   ai: ["AI service (FastAPI)", "Dịch vụ nội bộ, không có đường public.", ["Ba endpoint: giọng nói, hóa đơn, chat.", "Core gọi bằng X-Internal-Token trong mạng Docker.", "Không truy cập database tài chính."]],
   gemini: ["Gemini API", "Dịch vụ bên ngoài, model gemini-flash-lite-latest.", ["Gọi qua endpoint tương thích OpenAI.", "JSON đầu ra được kiểm schema, sai thì thử lại một lần.", "Lỗi 503/429 thử lại nhanh, không thử lại khi timeout."]],
   resend: ["Resend", "Dịch vụ bên ngoài, gửi email.", ["Mã OTP 4 số khi đăng ký, gửi sau khi commit.", "Email thông báo qua outbox, worker mỗi 10 giây."]],
-  gha: ["GitHub Actions", "CI/CD.", ["Mỗi pull request chạy CI cho backend, Android, Web Admin, AI service và kiểm tra deploy.", "Push lên develop thì build image và deploy staging."]],
+  gha: ["GitHub Actions", "CI/CD.", ["Mỗi pull request chạy CI cho backend, Android, Web Admin, AI service và kiểm tra deploy.", "Push lên develop thì build image và tự deploy lên VPS."]],
   ghcr: ["GitHub Container Registry", "Kho image Docker.", ["Mỗi image gắn tag bằng SHA của commit.", "deploy.sh từ chối image có nhãn khác SHA yêu cầu."]]
 };
 
@@ -77,7 +77,7 @@ const FLOWS = {
     { n: ["resend"], e: ["e-core-resend"], t: "Email qua Resend", d: "Nếu người dùng bật email, email worker mỗi 10 giây gửi qua Resend." },
     { n: ["android"], e: ["e-fcm-and", "e-and-cf"], t: "Android hiện thông báo", d: "App kiểm đúng tài khoản và phiên, đọc nội dung qua API có xác thực rồi đưa lên khay thông báo." }
   ] },
-  deploy: { title: "Triển khai bản mới", hint: "Từ một commit trên develop tới staging chạy trên Vultr, có đường lui sẵn.", steps: [
+  deploy: { title: "Triển khai bản mới", hint: "Từ một commit trên develop tới bản chạy trên Vultr, có đường lui sẵn.", steps: [
     { n: ["gha"], e: [], t: "CI trên pull request", d: "Backend, Android (4 biến thể), Web Admin, AI service và script deploy đều được kiểm trước khi merge." },
     { n: ["ghcr"], e: ["e-gha-ghcr"], t: "Build và đẩy image", d: "Push lên develop thì build image, gắn tag bằng SHA của commit, đẩy lên GHCR." },
     { n: ["core", "ai", "proxy"], e: ["e-ghcr-vps"], z: true, t: "deploy.sh trên VPS Vultr", d: "GitHub Actions SSH vào VPS. deploy.sh kéo image, kiểm nhãn khớp SHA rồi docker compose up." },

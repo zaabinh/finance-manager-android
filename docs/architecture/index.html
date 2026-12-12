@@ -198,7 +198,7 @@
   <section class="section" id="trien-khai" aria-labelledby="dep">
     <div class="wrap">
       <h2 id="dep">Triển khai lên VPS</h2>
-      <p class="sub">Staging tự deploy qua GitHub Actions như luồng Triển khai ở sơ đồ trên. Production được dựng tay trên một VPS Vultr mới theo các bước dưới đây, image build tại chỗ từ đúng commit đã qua CI.</p>
+      <p class="sub">Lần đầu dựng một VPS Vultr mới thì làm tay theo các bước dưới đây. Sau đó mỗi push vào develop tự deploy qua GitHub Actions như luồng Triển khai ở sơ đồ trên.</p>
       <div class="deploy-grid">
         <div class="deps">
           <div>
@@ -215,7 +215,7 @@
           <div>
             <h3>Image kéo về khi chạy</h3>
             <ul>
-              <li><b>postgres:17-alpine</b> và <b>redis:7.4-alpine</b>, ghim theo digest. Ba image ứng dụng (backend, AI service, Web Admin) không kéo từ registry mà build tại chỗ.</li>
+              <li><b>postgres:17-alpine</b> và <b>redis:7.4-alpine</b>, ghim theo digest. Ba image ứng dụng (backend, AI service, Web Admin) gắn SHA của commit: build ngay trên máy chủ khi dựng tay, hoặc kéo từ GHCR khi GitHub Actions deploy.</li>
             </ul>
           </div>
           <div>
@@ -224,7 +224,7 @@
               <li><b>Cloudflare</b>: tên miền API và trang quản trị, chứng chỉ Origin CA cho Nginx.</li>
               <li><b>Resend</b>: API key và domain gửi đã xác minh, thiếu thì OTP không gửi được.</li>
               <li><b>Gemini</b>: API key, base URL tương thích OpenAI và tên model.</li>
-              <li><b>Firebase</b>: file service account JSON của project production, không dùng chung với staging.</li>
+              <li><b>Firebase</b>: file service account JSON của project Firebase dùng cho bản này.</li>
             </ul>
           </div>
         </div>

@@ -6,6 +6,21 @@
 <title>Triển khai — Kiến trúc Đồng</title>
 <link rel="icon" href="assets/logo.png">
 <link rel="stylesheet" href="assets/style.css">
+<style>
+.prereq-wrap{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow-x:auto}
+.prereq{margin:0;font-size:14px;min-width:640px}
+.prereq th,.prereq td{padding:10px 16px;vertical-align:middle}
+.prereq thead th{font-size:12px;font-weight:600;color:var(--muted);background:#F8FBF7}
+.prereq tr.grp th{font-size:13px;color:var(--brand);background:var(--brand-soft);padding:7px 16px}
+.prereq tbody th[scope=row]{font-weight:600;color:var(--ink);white-space:nowrap}
+.prereq img,.prereq .nologo{display:inline-block;width:22px;height:22px;vertical-align:middle;margin-right:10px}
+.prereq .nologo{border:1px dashed var(--line);border-radius:5px}
+.prereq td{color:var(--muted)}
+.prereq td code{white-space:normal}
+.prereq tbody:last-child tr:last-child>*{border-bottom:0}
+.credit{font-size:12px;color:var(--muted);margin-top:8px}
+@media print{.prereq{min-width:0}}
+</style>
 </head>
 <body data-page="deploy.html" data-root="">
 <a class="skip" href="#main">Đến nội dung chính</a>
@@ -21,7 +36,46 @@
 </header>
 
 <section>
-  <div class="sec-head"><div><h2>Môi trường chạy staging</h2><p>Chỉ Nginx của máy chủ mở cổng 80/443. Mọi dịch vụ khác chỉ nghe trên 127.0.0.1 hoặc trong mạng Docker.</p></div>
+  <div class="sec-head"><div><h2>Cần chuẩn bị trước</h2><p>Cài và lấy đủ những thứ dưới đây trước lần triển khai đầu tiên. Trên máy chủ chỉ cài Docker, Nginx và vài công cụ dòng lệnh; database, cache và ứng dụng đều chạy trong container.</p></div></div>
+  <div class="prereq-wrap">
+    <table class="prereq">
+      <thead><tr><th scope="col">Thành phần</th><th scope="col">Cài hoặc lấy từ</th><th scope="col">Dùng để</th></tr></thead>
+      <tbody>
+        <tr class="grp"><th colspan="3" scope="colgroup">Máy chủ</th></tr>
+        <tr><th scope="row"><img src="assets/logos/vultr.svg" alt="" width="22" height="22">VPS Vultr</th><td>Ubuntu 24.04 LTS, amd64, quyền root</td><td>Chạy toàn bộ backend bằng Docker Compose</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="grp"><th colspan="3" scope="colgroup">Gói cài trên máy chủ</th></tr>
+        <tr><th scope="row"><img src="assets/logos/docker.svg" alt="" width="22" height="22">Docker Engine</th><td><code>docker-ce</code>, <code>docker-ce-cli</code>, <code>containerd.io</code> từ kho apt của Docker</td><td>Chạy mọi dịch vụ trong container</td></tr>
+        <tr><th scope="row"><img src="assets/logos/docker.svg" alt="" width="22" height="22">Compose, Buildx</th><td><code>docker-compose-plugin</code>, <code>docker-buildx-plugin</code></td><td>Khởi động cả stack theo <code>compose.yaml</code>, build image</td></tr>
+        <tr><th scope="row"><img src="assets/logos/nginx.svg" alt="" width="22" height="22">Nginx</th><td><code>apt install nginx</code></td><td>Giữ cổng 80/443, chuyển tiếp về <code>127.0.0.1:18080</code> (API) và <code>18081</code> (Web Admin)</td></tr>
+        <tr><th scope="row"><img src="assets/logos/git.svg" alt="" width="22" height="22">Git</th><td><code>apt install git</code></td><td>Lấy source đúng commit</td></tr>
+        <tr><th scope="row"><img src="assets/logos/curl.svg" alt="" width="22" height="22">curl</th><td><code>curl</code>, <code>ca-certificates</code></td><td>Thêm kho Docker, kiểm tra health</td></tr>
+        <tr><th scope="row"><img src="assets/logos/openssl.svg" alt="" width="22" height="22">OpenSSL</th><td><code>apt install openssl</code></td><td>Sinh cặp khóa JWT RSA và chuỗi ngẫu nhiên cho <code>.env</code></td></tr>
+        <tr><th scope="row"><span class="nologo" aria-hidden="true"></span>util-linux, acl</th><td><code>flock</code>, <code>getfacl</code></td><td>Chặn hai lần deploy chạy chồng, kiểm quyền thư mục <code>/srv/dong</code></td></tr>
+      </tbody>
+      <tbody>
+        <tr class="grp"><th colspan="3" scope="colgroup">Image Docker</th></tr>
+        <tr><th scope="row"><img src="assets/logos/postgresql.svg" alt="" width="22" height="22">PostgreSQL 17</th><td><code>postgres:17-alpine</code></td><td>Sổ giao dịch và mọi dữ liệu nghiệp vụ; schema do Flyway quản lý</td></tr>
+        <tr><th scope="row"><img src="assets/logos/redis.svg" alt="" width="22" height="22">Redis 7.4</th><td><code>redis:7.4-alpine</code></td><td>Giới hạn tần suất đăng nhập, quota AI</td></tr>
+        <tr><th scope="row"><img src="assets/logos/caddy.svg" alt="" width="22" height="22">Caddy 2</th><td><code>caddy:2-alpine</code></td><td>Proxy nội bộ cho API, dùng khi kiểm tra readiness</td></tr>
+        <tr><th scope="row"><img src="assets/logos/githubactions.svg" alt="" width="22" height="22">Image ứng dụng</th><td><code>backend</code>, <code>ai-service</code>, <code>web-admin</code> gắn SHA, build trên GitHub Actions và đẩy lên GHCR</td><td>Core API, AI service và Web Admin</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="grp"><th colspan="3" scope="colgroup">Tài khoản và khóa</th></tr>
+        <tr><th scope="row"><img src="assets/logos/cloudflare.svg" alt="" width="22" height="22">Cloudflare</th><td>DNS, proxy, chứng chỉ Origin CA (<code>.pem</code>, <code>.key</code>)</td><td>HTTPS cho tên miền API và Web Admin</td></tr>
+        <tr><th scope="row"><img src="assets/logos/resend.svg" alt="" width="22" height="22">Resend</th><td>API key, domain gửi đã xác minh</td><td>Email OTP và email thông báo</td></tr>
+        <tr><th scope="row"><img src="assets/logos/googlegemini.svg" alt="" width="22" height="22">Google Gemini</th><td>API key, tên model</td><td>AI service đọc giọng nói, hóa đơn và trò chuyện</td></tr>
+        <tr><th scope="row"><img src="assets/logos/firebase.svg" alt="" width="22" height="22">Firebase</th><td>File service account JSON</td><td>Gửi push qua Firebase Cloud Messaging</td></tr>
+        <tr><th scope="row"><img src="assets/logos/githubactions.svg" alt="" width="22" height="22">GitHub Actions</th><td>Khóa SSH của user <code>deploy</code>, host key đã ghim</td><td>Tự deploy khi có push vào <code>develop</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="credit">Logo từ <a href="https://simpleicons.org" target="_blank" rel="noopener">Simple Icons</a> (CC0), chỉ để minh họa; nhãn hiệu thuộc chủ sở hữu tương ứng.</p>
+</section>
+
+<section>
+  <div class="sec-head"><div><h2>Môi trường chạy</h2><p>Chỉ Nginx của máy chủ mở cổng 80/443. Mọi dịch vụ khác chỉ nghe trên 127.0.0.1 hoặc trong mạng Docker.</p></div>
   <div class="legend"><span><i class="l-android"></i>Client</span><span><i class="l-ext"></i>Cửa vào</span><span><i class="l-core"></i>Ứng dụng</span><span><i class="l-ai"></i>AI</span><span><i class="l-data"></i>Dữ liệu</span></div></div>
   <figure class="fig" data-refs>
     <div class="fig-bar"><h3>Topology<span class="fig-kind">flowchart</span></h3></div>
@@ -44,53 +98,12 @@ flowchart LR
     Be --> Rd
     Be -->|"X-Internal-Token"| Ai
   end
-  N -->|"api-staging"| Cd
+  N -->|"api"| Cd
   N -->|"admin"| WA
   Ai --> LLM["LLM provider"]:::ext
   Be --> FCM["FCM, Resend"]:::ext
 </pre></div></div>
     <figcaption>Volume postgres_data và redis_data giữ dữ liệu qua các lần triển khai. Cổng PostgreSQL chỉ mở trên localhost của VPS, không ra Internet.</figcaption>
-  </figure>
-</section>
-
-<section>
-  <div class="sec-head"><div><h2>Cài gì trên server trước</h2><p>Đọc từ trái sang phải: thứ bên trái phải có trước thì thứ bên phải mới chạy được. Ngoài Docker, Nginx và vài công cụ dòng lệnh, mọi thứ còn lại chạy trong container.</p></div>
-  <div class="legend"><span><i class="l-core"></i>Docker</span><span><i class="l-data"></i>Gói hệ thống, file</span><span><i class="l-ext"></i>Cửa vào, bên ngoài</span><span><i class="l-ai"></i>Image</span></div></div>
-  <figure class="fig" data-refs>
-    <div class="fig-bar"><h3>Dependencies tiên quyết<span class="fig-kind">flowchart</span></h3></div>
-    <div class="stage"><div class="canvas"><pre class="mermaid">
-flowchart TB
-  OS["Ubuntu 24.04 LTS, amd64, quyền root"]:::rule
-  subgraph APT["1. apt, kho Ubuntu"]
-    direction LR
-    Tls["git, curl,<br/>ca-certificates"]:::data
-    Osl["openssl"]:::data
-    Utl["util-linux, acl<br/>flock, getfacl"]:::data
-    Ngx["nginx<br/>giữ cổng 80/443"]:::ext
-  end
-  subgraph DKR["2. apt, kho của Docker"]
-    direction LR
-    Eng["docker-ce, docker-ce-cli,<br/>containerd.io"]:::core --> Cmp["docker-compose-plugin,<br/>docker-buildx-plugin"]:::core
-  end
-  Cred["Resend, LLM key,<br/>Firebase service account"]:::ext
-  Sec["3. /srv/dong<br/>khóa JWT, .env, Caddyfile"]:::data
-  Crt["Cloudflare Origin CA<br/>.pem, .key"]:::ext
-  subgraph IMG["4. Image trong Compose"]
-    direction LR
-    Base["postgres:17-alpine, redis:7.4-alpine,<br/>caddy:2-alpine"]:::ai
-    App["backend, ai-service, web-admin<br/>:SHA từ GHCR"]:::ai
-  end
-  OS --> APT
-  Tls -->|"thêm kho Docker"| Eng
-  Osl -->|"RSA, chuỗi ngẫu nhiên"| Sec
-  Cred --> Sec
-  Crt --> Ngx
-  Cmp --> IMG
-  Sec -->|"mount, env"| IMG
-  Utl -.->|"khóa deploy.sh"| App
-  Ngx -->|"proxy 127.0.0.1"| IMG
-</pre></div></div>
-    <figcaption>Thứ tự cài theo hướng dẫn staging: gói apt và Docker (mục 4), thư mục và secrets (mục 6), Compose và baseline (mục 7–8), rồi DNS, certificate và Nginx (mục 9). Docker chỉ cài từ kho chính thức; máy đã có docker.io thì kiểm tra trước, không gỡ khi đang có ứng dụng khác chạy.</figcaption>
   </figure>
 </section>
 
@@ -104,16 +117,16 @@ flowchart LR
   PR --> ACI["Android CI<br/>build + unit test 4 biến thể,<br/>lint bản mock"]:::android
   PR --> WCI["Web Admin CI<br/>lint, build, integration test"]:::admin
   PR --> PCI["AI Service CI<br/>pytest, kiểm dữ liệu đánh giá"]:::ai
-  PR --> DCI["Staging Deployment Checks<br/>kiểm deploy.sh"]:::ext
+  PR --> DCI["Deployment Checks<br/>kiểm deploy.sh"]:::ext
 </pre></div></div>
     <figcaption>Backend có JUnit, MockMvc và Testcontainers; AI service chạy với provider giả nên không tốn tiền gọi model.</figcaption>
   </figure>
 </section>
 
 <section>
-  <div class="sec-head"><div><h2>Đưa lên staging</h2><p>Chạy khi có push vào develop. Image được đánh nhãn bằng SHA đầy đủ của commit.</p></div></div>
+  <div class="sec-head"><div><h2>Tự động triển khai</h2><p>Chạy khi có push vào develop. Image được đánh nhãn bằng SHA đầy đủ của commit.</p></div></div>
   <figure class="fig">
-    <div class="fig-bar"><h3>Deploy Staging<span class="fig-kind">sequence</span></h3></div>
+    <div class="fig-bar"><h3>Deploy<span class="fig-kind">sequence</span></h3></div>
     <div class="stage"><div class="canvas"><pre class="mermaid">
 sequenceDiagram
   participant G as GitHub Actions
@@ -174,16 +187,6 @@ window.REFS = {
   Pg: ["deploy/staging/compose.yaml"],
   Rd: ["deploy/staging/compose.yaml"],
   N: ["docs/deployment/VULTR_STAGING_GUIDE.md"],
-  Ngx: ["docs/deployment/VULTR_STAGING_GUIDE.md"],
-  Tls: ["docs/deployment/VULTR_STAGING_GUIDE.md"],
-  Osl: ["docs/deployment/VULTR_STAGING_GUIDE.md"],
-  Utl: [["docs/deployment/VULTR_STAGING_GUIDE.md", "deploy/staging/deploy.sh"]],
-  Eng: ["docs/deployment/VULTR_STAGING_GUIDE.md"],
-  Cmp: ["docs/deployment/VULTR_STAGING_GUIDE.md"],
-  Base: ["deploy/staging/compose.yaml"],
-  App: [["deploy/staging/compose.yaml", ".github/workflows/deploy-staging.yml"]],
-  Sec: ["docs/deployment/VULTR_STAGING_GUIDE.md"],
-  Crt: ["docs/deployment/VULTR_STAGING_GUIDE.md"],
   BCI: [".github/workflows/backend-ci.yml"],
   ACI: [".github/workflows/android-ci.yml"],
   WCI: [".github/workflows/web-admin-ci.yml"],
