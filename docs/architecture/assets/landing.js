@@ -11,6 +11,18 @@ jump.setAttribute("aria-label", "Chuyển nhanh tới mục");
 document.body.append(jump);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let jumpObserver = null;
+// Icon nét 24x24, vẽ bằng stroke currentColor.
+const JUMP_ICONS = {
+  home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/>',
+  chart: '<path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16v-5"/><path d="M12 16V8"/><path d="M16 16v-3"/>',
+  grid: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
+  flow: '<rect x="3" y="4" width="6" height="5" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="9" y="15" width="6" height="5" rx="1"/><path d="M6 9v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V9"/><path d="M12 13v2"/>',
+  server: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01"/><path d="M7 16.5h.01"/>',
+  plug: '<path d="M9 3v5"/><path d="M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/>',
+  code: '<path d="M8 7l-5 5 5 5"/><path d="M16 7l5 5-5 5"/><path d="M13.5 5l-3 14"/>',
+  layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'
+};
 
 function buildJump() {
   const panel = document.querySelector('[role="tabpanel"]:not([hidden])');
@@ -18,6 +30,7 @@ function buildJump() {
   const buttons = targets.map(target => {
     const btn = document.createElement("button");
     btn.type = "button";
+    btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${JUMP_ICONS[target.dataset.jumpIcon] || ""}</svg>`;
     const label = document.createElement("span");
     label.textContent = target.dataset.jump;
     btn.append(label);
@@ -34,6 +47,10 @@ function buildJump() {
   }), { rootMargin: "-45% 0px -50% 0px" });
   targets.forEach(t => jumpObserver.observe(t));
 }
+
+// Ẩn thanh khi hero còn chiếm phần trên màn hình, để không che ảnh điện thoại.
+new IntersectionObserver(([entry]) => jump.classList.toggle("away", entry.isIntersecting), { rootMargin: "0px 0px -40% 0px" })
+  .observe(document.querySelector(".hero"));
 
 function selectTab(key, { focus = false, scroll = false, keepHash = false } = {}) {
   tabButtons.forEach(btn => {
