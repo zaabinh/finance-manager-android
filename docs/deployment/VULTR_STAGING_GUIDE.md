@@ -1,5 +1,7 @@
 # Deploy Finance Manager staging trên Vultr — hướng dẫn từ đầu
 
+**Dữ liệu reviewer/demo (cập nhật 12/12/2026):** dùng [Demo seed container](DEMO_SEED.md) sau khi backend chạy Flyway và readiness UP. VPS không cần Python cho luồng seed này; job độc lập, không chạy tự động cùng backend deploy. Không dùng các Python seed/reset cũ và không seed production.
+
 Đối chiếu source và tài liệu ngày **06/12/2026**. Đây là hướng dẫn thực hiện; chưa SSH, sửa cấu hình hoặc deploy lên server trong lần biên soạn này.
 
 **Server đã chạy backend/AI:** dùng mục **19** để bổ sung Web Admin và cập nhật báo cáo tài chính; giữ nguyên `.env`, JWT, volume và tên Compose project đang chạy. Hoàn tất bootstrap Web Admin trước khi merge bản tích hợp vào `develop`, vì push `develop` sẽ kích hoạt CD.

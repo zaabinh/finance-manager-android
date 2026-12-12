@@ -1,0 +1,29 @@
+name: Demo seed container
+on:
+  pull_request:
+    paths: ['deploy/demo-seed/**', 'backend/src/main/resources/db/migration/**', '.github/workflows/demo-seed-ci.yml']
+  push:
+    branches: [develop, main]
+    paths: ['deploy/demo-seed/**', 'backend/src/main/resources/db/migration/**', '.github/workflows/demo-seed-ci.yml']
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build isolated seed and real migration images
+        run: |
+          bash -n deploy/demo-seed/run.sh
+          docker build -t finance-manager-demo-seed:2026.12.12 deploy/demo-seed
+          docker build -t finance-manager-backend:demo-seed-test backend
+      - name: Verify seed safety and backup restore
+        env:
+          DEMO_TEST_BACKEND_IMAGE: finance-manager-backend:demo-seed-test
+        run: python -m unittest discover -s deploy/demo-seed/tests -v
