@@ -36,7 +36,11 @@ def check_stack(environment):
             raise ValueError('Unexpected stack')
     if 'SPRING_PROFILES_ACTIVE=' + profile not in backend['Config']['Env']:
         raise ValueError('Unexpected backend profile')
-    db = {key: value for key, value in (line.split('=', 1) for line in info['Config']['Env'] if '=' in line)}
+    db = {}
+    for line in info['Config']['Env']:
+        key, separator, value = line.partition('=')
+        if separator:
+            db[key] = value
     if db['POSTGRES_DB'] != 'finance_manager_' + environment:
         raise ValueError('Unexpected database')
     return project, db
@@ -55,11 +59,11 @@ def read_runtime_env(image):
     return config
 
 
-def job_env(args, db, config):
+def job_env(action, environment, db, config):
     env = {'PGHOST': 'postgres', 'PGPORT': '5432', 'PGDATABASE': db['POSTGRES_DB'],
            'PGUSER': db['POSTGRES_USER'], 'PGPASSWORD': db['POSTGRES_PASSWORD'],
-           'ACCOUNT_ENV': args.environment, 'ACCOUNT_EXPECTED_DATABASE': db['POSTGRES_DB']}
-    keys = ['ADMIN_USERNAME', 'ADMIN_EMAIL', 'ADMIN_PASSWORD'] if args.action == 'admin' else [
+           'ACCOUNT_ENV': environment, 'ACCOUNT_EXPECTED_DATABASE': db['POSTGRES_DB']}
+    keys = ['ADMIN_USERNAME', 'ADMIN_EMAIL', 'ADMIN_PASSWORD'] if action == 'admin' else [
         'DEMO_USERNAME', 'DEMO_PASSWORD', 'DEMO_NAMESPACE', 'DEMO_AS_OF']
     for key in keys:
         if not config.get(key) or '\n' in config[key] or '\r' in config[key]:
@@ -112,16 +116,18 @@ def main():
     args = parser.parse_args()
     if args.environment == 'production' and args.action != 'admin':
         parser.error('Demo commands are staging-only')
+    # Rebind CLI values to literals so nothing user-typed reaches a docker argument.
+    environment = 'production' if args.environment == 'production' else 'staging'
     image = seed_image()
-    project, db = check_stack(args.environment)
-    env = job_env(args, db, read_runtime_env(image))
+    project, db = check_stack(environment)
+    env = job_env(args.action, environment, db, read_runtime_env(image))
     state = Path.home() / '.local/state/dong-demo-seed'
     state.mkdir(parents=True, exist_ok=True, mode=0o700)
     os.chmod(state, 0o700)
     if args.action in ('seed', 'verify'):
-        run_dataset(args.action, env, db, state, image)
+        run_dataset('seed' if args.action == 'seed' else 'verify', env, db, state, image)
     else:
-        run_account(args.action, env, project, state, image)
+        run_account('admin' if args.action == 'admin' else 'demo-credentials', env, project, state, image)
 
 
 if __name__ == '__main__':
