@@ -1,0 +1,6 @@
+# Copy to /srv/dong/Caddyfile (mounted read-only by compose.yaml).
+# Internal HTTP only: host Nginx terminates TLS and forwards the API to 127.0.0.1:18080.
+# deploy.sh also runs `wget` inside this container to probe backend, ai-service and web-admin readiness.
+:80 {
+	reverse_proxy backend:8080
+}
