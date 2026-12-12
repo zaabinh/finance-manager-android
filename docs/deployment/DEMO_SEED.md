@@ -2,7 +2,7 @@
 
 Lưu mật khẩu thật trong `/srv/dong/.env` của từng VPS, quyền `0600`. Không commit hoặc truyền mật khẩu qua command line. `.env.example` chỉ chứa biến trống.
 
-- `DEMO_USERNAME`, `DEMO_PASSWORD`, `DEMO_NAMESPACE`, `DEMO_AS_OF`: **chỉ staging**. Cutoff phải trước hôm nay theo giờ Việt Nam.
+- `DEMO_USERNAME`, `DEMO_PASSWORD`, `DEMO_NAMESPACE`, `DEMO_AS_OF`: **chỉ staging**. Cutoff phải trước hôm nay theo giờ Việt Nam và nằm trong 2026-12-01…2026-12-31 (dữ liệu tháng 11–12/2026); đủ cả tháng 12 khi seed từ 01/01/2027.
 - `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`: staging và production. Production dùng mật khẩu ngẫu nhiên riêng. Tài khoản đã có chỉ được kiểm tra mật khẩu, không tự reset hoặc đổi role.
 
 ## Build và kiểm thử
@@ -17,7 +17,7 @@ PowerShell: đặt `$env:DEMO_TEST_BACKEND_IMAGE='finance-manager-backend:demo-s
 
 ## Cài trên VPS
 
-Chuyển image qua `docker save`, `scp`, `docker load`. Copy `manage.py` và `run.sh` cùng thư mục `~/dong-demo-seed/`. Host cần Python 3, Docker, Bash và flock; không cần thư viện seed Python trên host.
+Chuyển image qua `docker save`, `scp`, `docker load`. Copy `manage.py` và `run.sh` cùng thư mục `~/dong-demo-seed/`. Trên VPS cài mới có thể build và chạy trực tiếp từ checkout đúng release (root): `docker build -t finance-manager-demo-seed:2026.12.12-env1 <checkout>/deploy/demo-seed`, rồi `python3 <checkout>/deploy/demo-seed/manage.py ...`; state và backup nằm ở `~/.local/state/dong-demo-seed/` của user chạy lệnh. Host cần Python 3, Docker, Bash và flock; không cần thư viện seed Python trên host.
 
 Helper kiểm tra project/profile/database, đọc `.env` qua mount chỉ đọc và chỉ truyền biến cần thiết vào container UID 10001. File tạm chứa credentials có quyền `0600` và được xóa sau lệnh account. Container chạy một lần, không tự seed khi backend restart.
 

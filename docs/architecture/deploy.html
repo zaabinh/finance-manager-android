@@ -129,6 +129,8 @@ flowchart LR
     Ai["ai-service<br/>expose 8000"]:::ai
     Pg[("postgres 17<br/>127.0.0.1:15432")]:::data
     Rd[("redis 7.4")]:::data
+    Sd["demo-seed job<br/>chạy tay, một lần<br/>dữ liệu demo: chỉ staging<br/>tạo ADMIN: staging và production"]:::rule
+    Sd -.->|"manage.py, sau Flyway V18"| Pg
     Cd --> Be
     WA -->|"/api"| Be
     Be --> Pg
@@ -140,7 +142,7 @@ flowchart LR
   Ai --> LLM["LLM provider"]:::ext
   Be --> FCM["FCM, Resend"]:::ext
 </pre></div></div>
-    <figcaption>Volume postgres_data và redis_data giữ dữ liệu qua các lần triển khai. Cổng PostgreSQL chỉ mở trên localhost của VPS, không ra Internet.</figcaption>
+    <figcaption>Volume postgres_data và redis_data giữ dữ liệu qua các lần triển khai. Cổng PostgreSQL chỉ mở trên localhost của VPS, không ra Internet. Khung nét đứt là job seed: không nằm trong compose.yaml, không tự chạy khi khởi động lại, chỉ quản trị viên chạy bằng manage.py.</figcaption>
   </figure>
 </section>
 
