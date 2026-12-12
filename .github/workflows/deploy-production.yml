@@ -1,0 +1,160 @@
+name: Deploy Production
+
+# Production deploys only commits on main; staging (develop) is deploy-staging.yml.
+# Setup: docs/deployment/CD_PRODUCTION.md. The GitHub environment "production" only allows main.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'ai-service/**'
+      - 'web-admin/**'
+      - 'deploy/staging/deploy.sh'
+      - 'deploy/staging/Caddyfile'
+      - 'deploy/production/**'
+      - '.github/workflows/deploy-production.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time; a newer push waits instead of cancelling a deploy halfway.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Test merged commit
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate deployment before publishing
+        working-directory: .
+        run: |
+          bash -n deploy/staging/deploy.sh
+          python3 -m unittest discover -s deploy/staging/tests -p 'test_*.py' -v
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Run tests
+        run: bash ./mvnw -B -ntp test
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: ai-service/pyproject.toml
+      - name: Test AI service with mock provider
+        working-directory: ai-service
+        env:
+          LLM_PROVIDER: mock
+        run: |
+          pip install '.[dev]'
+          python -m pytest -q
+      - name: Check AI evaluation dataset
+        working-directory: ai-service/eval
+        run: python -X utf8 facts.py --check
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web-admin/package-lock.json
+      - name: Check Web Admin
+        working-directory: web-admin
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+
+  image:
+    name: Build and push ${{ matrix.service }}
+    if: github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        service: [backend, ai-service, web-admin]
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.service }}
+          push: true
+          tags: ghcr.io/zaabinh/finance-manager-${{ matrix.service }}:${{ github.sha }}
+          # deploy.sh refuses an image whose revision label does not match the requested SHA.
+          labels: org.opencontainers.image.revision=${{ github.sha }}
+
+  deploy:
+    name: Deploy to production
+    if: github.ref == 'refs/heads/main'
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://api-dongfinance.zaabinh.id.vn/actuator/health/readiness
+    steps:
+      - name: Show release source
+        run: |
+          echo "Deploying ${GITHUB_REF_NAME}@${GITHUB_SHA} to production"
+          [[ "$GITHUB_REF" == refs/heads/main ]] || { echo "Production deploys only from main" >&2; exit 1; }
+      - name: Validate production SSH secrets
+        env:
+          SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+          SSH_USER: ${{ secrets.PROD_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.PROD_SSH_KNOWN_HOSTS }}
+        run: |
+          for name in PROD_SSH_HOST PROD_SSH_USER PROD_SSH_PRIVATE_KEY PROD_SSH_KNOWN_HOSTS; do
+            value="${!name}"
+            if [[ -z "${value//[[:space:]]/}" ]]; then
+              echo "Missing production secret: $name" >&2
+              exit 1
+            fi
+          done
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.PROD_SSH_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
+      - name: Deploy AI, backend then Web Admin at ${{ github.sha }}
+        env:
+          SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+          SSH_USER: ${{ secrets.PROD_SSH_USER }}
+        # Pinned host key + key-only auth; the server allows this user to run only deploy.sh via sudo.
+        run: >
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes
+          "$SSH_USER@$SSH_HOST"
+          "sudo -n /usr/local/sbin/dong-deploy-production ai-service ${{ github.sha }} && sudo -n /usr/local/sbin/dong-deploy-production backend ${{ github.sha }} && sudo -n /usr/local/sbin/dong-deploy-production web-admin ${{ github.sha }}"
+      - name: Public readiness check
+        run: |
+          for i in $(seq 1 12); do
+            curl -fsS --connect-timeout 5 --max-time 10 https://api-dongfinance.zaabinh.id.vn/actuator/health/readiness | grep -q '"status":"UP"' && exit 0
+            sleep 5
+          done
+          echo "Production is not ready through Cloudflare" >&2; exit 1
