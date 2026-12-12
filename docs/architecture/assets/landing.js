@@ -4,6 +4,54 @@
 const TABS = { ui: "giao-dien", arch: "kien-truc" };
 const tabButtons = [...document.querySelectorAll('[role="tab"]')];
 
+/* ---------- Chuyển nhanh: mỗi mục [data-jump] của tab đang mở có một nút trên thanh bên phải ---------- */
+const jump = document.createElement("nav");
+jump.className = "jump";
+jump.setAttribute("aria-label", "Chuyển nhanh tới mục");
+document.body.append(jump);
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let jumpObserver = null;
+// Icon nét 24x24, vẽ bằng stroke currentColor.
+const JUMP_ICONS = {
+  home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/>',
+  chart: '<path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16v-5"/><path d="M12 16V8"/><path d="M16 16v-3"/>',
+  grid: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
+  flow: '<rect x="3" y="4" width="6" height="5" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="9" y="15" width="6" height="5" rx="1"/><path d="M6 9v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V9"/><path d="M12 13v2"/>',
+  server: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01"/><path d="M7 16.5h.01"/>',
+  plug: '<path d="M9 3v5"/><path d="M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/>',
+  code: '<path d="M8 7l-5 5 5 5"/><path d="M16 7l5 5-5 5"/><path d="M13.5 5l-3 14"/>',
+  layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'
+};
+
+function buildJump() {
+  const panel = document.querySelector('[role="tabpanel"]:not([hidden])');
+  const targets = panel ? [...panel.querySelectorAll("[data-jump]")] : [];
+  const buttons = targets.map(target => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${JUMP_ICONS[target.dataset.jumpIcon] || ""}</svg>`;
+    const label = document.createElement("span");
+    label.textContent = target.dataset.jump;
+    btn.append(label);
+    btn.addEventListener("click", () => target.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "start" }));
+    return btn;
+  });
+  jump.replaceChildren(...buttons);
+  jumpObserver?.disconnect();
+  // Mục đang cắt ngang giữa màn hình là mục hiện tại.
+  jumpObserver = new IntersectionObserver(entries => entries.forEach(entry => {
+    if (!entry.isIntersecting) return;
+    const i = targets.indexOf(entry.target);
+    buttons.forEach((b, j) => { if (j === i) b.setAttribute("aria-current", "location"); else b.removeAttribute("aria-current"); });
+  }), { rootMargin: "-45% 0px -50% 0px" });
+  targets.forEach(t => jumpObserver.observe(t));
+}
+
+// Ẩn thanh khi hero còn chiếm phần trên màn hình, để không che ảnh điện thoại.
+new IntersectionObserver(([entry]) => jump.classList.toggle("away", entry.isIntersecting), { rootMargin: "0px 0px -40% 0px" })
+  .observe(document.querySelector(".hero"));
+
 function selectTab(key, { focus = false, scroll = false, keepHash = false } = {}) {
   tabButtons.forEach(btn => {
     const on = btn.dataset.tab === key;
@@ -14,7 +62,10 @@ function selectTab(key, { focus = false, scroll = false, keepHash = false } = {}
   });
   if (!keepHash && location.hash.slice(1) !== TABS[key]) history.replaceState(null, "", "#" + TABS[key]);
   if (scroll) document.querySelector(".tabbar").scrollIntoView({ behavior: "smooth" });
+  buildJump();
 }
+
+buildJump();
 
 tabButtons.forEach((btn, i) => {
   btn.addEventListener("click", () => selectTab(btn.dataset.tab));
@@ -49,7 +100,7 @@ const NODES = {
   ai: ["AI service (FastAPI)", "Dịch vụ nội bộ, không có đường public.", ["Ba endpoint: giọng nói, hóa đơn, chat.", "Core gọi bằng X-Internal-Token trong mạng Docker.", "Không truy cập database tài chính."]],
   gemini: ["Gemini API", "Dịch vụ bên ngoài, model gemini-flash-lite-latest.", ["Gọi qua endpoint tương thích OpenAI.", "JSON đầu ra được kiểm schema, sai thì thử lại một lần.", "Lỗi 503/429 thử lại nhanh, không thử lại khi timeout."]],
   resend: ["Resend", "Dịch vụ bên ngoài, gửi email.", ["Mã OTP 4 số khi đăng ký, gửi sau khi commit.", "Email thông báo qua outbox, worker mỗi 10 giây."]],
-  gha: ["GitHub Actions", "CI/CD.", ["Mỗi pull request chạy CI cho backend, Android, Web Admin, AI service và kiểm tra deploy.", "Push lên develop thì build image và deploy staging."]],
+  gha: ["GitHub Actions", "CI/CD.", ["Mỗi pull request chạy CI cho backend, Android, Web Admin, AI service và kiểm tra deploy.", "Push lên develop thì build image và tự deploy lên VPS."]],
   ghcr: ["GitHub Container Registry", "Kho image Docker.", ["Mỗi image gắn tag bằng SHA của commit.", "deploy.sh từ chối image có nhãn khác SHA yêu cầu."]]
 };
 
@@ -77,7 +128,7 @@ const FLOWS = {
     { n: ["resend"], e: ["e-core-resend"], t: "Email qua Resend", d: "Nếu người dùng bật email, email worker mỗi 10 giây gửi qua Resend." },
     { n: ["android"], e: ["e-fcm-and", "e-and-cf"], t: "Android hiện thông báo", d: "App kiểm đúng tài khoản và phiên, đọc nội dung qua API có xác thực rồi đưa lên khay thông báo." }
   ] },
-  deploy: { title: "Triển khai bản mới", hint: "Từ một commit trên develop tới staging chạy trên Vultr, có đường lui sẵn.", steps: [
+  deploy: { title: "Triển khai bản mới", hint: "Từ một commit trên develop tới bản chạy trên Vultr, có đường lui sẵn.", steps: [
     { n: ["gha"], e: [], t: "CI trên pull request", d: "Backend, Android (4 biến thể), Web Admin, AI service và script deploy đều được kiểm trước khi merge." },
     { n: ["ghcr"], e: ["e-gha-ghcr"], t: "Build và đẩy image", d: "Push lên develop thì build image, gắn tag bằng SHA của commit, đẩy lên GHCR." },
     { n: ["core", "ai", "proxy"], e: ["e-ghcr-vps"], z: true, t: "deploy.sh trên VPS Vultr", d: "GitHub Actions SSH vào VPS. deploy.sh kéo image, kiểm nhãn khớp SHA rồi docker compose up." },
