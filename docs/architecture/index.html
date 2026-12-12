@@ -146,7 +146,7 @@
       </div>
       <h3 id="mode-title">Toàn cảnh</h3>
       <p class="hint" id="mode-hint">Bấm vào một khối trên sơ đồ để xem nó làm gì.</p>
-      <a class="hint-link" id="deploy-link" href="#trien-khai" hidden>Xem dependencies và quy trình dựng server</a>
+      <a class="hint-link" id="deploy-link" href="deploy.html#chuan-bi" hidden>Xem điều kiện tiên quyết và quy trình dựng máy chủ</a>
       <ol class="steps" id="steps" hidden></ol>
       <div class="step-nav" id="step-nav" hidden><button type="button" id="prev">Bước trước</button><button type="button" id="next">Bước sau</button></div>
       <div class="detail" id="detail" aria-live="polite"></div>
@@ -196,50 +196,21 @@
 
   <section class="section" id="trien-khai" aria-labelledby="dep" data-jump="Triển khai" data-jump-icon="server">
     <div class="wrap">
-      <h2 id="dep">Triển khai lên VPS</h2>
-      <p class="sub">Lần đầu dựng một VPS Vultr mới thì làm tay theo các bước dưới đây. Sau đó mỗi push vào develop tự deploy qua GitHub Actions như luồng Triển khai ở sơ đồ trên.</p>
-      <div class="deploy-grid">
-        <div class="deps">
-          <div>
-            <h3>Cài sẵn trên server</h3>
-            <ul>
-              <li><b>Ubuntu 24.04 LTS</b>, quyền root qua SSH. Script cài đặt từ chối chạy trên bản khác.</li>
-              <li><b>Docker Engine</b> (<code>docker-ce</code>, <code>containerd.io</code>) từ kho apt chính thức của Docker. Gặp <code>docker.io</code> hay <code>podman-docker</code> có sẵn thì script dừng để người vận hành xem, không tự gỡ.</li>
-              <li><b>Docker Compose plugin và Buildx</b> để build ba image và chạy cả stack.</li>
-              <li><b>Nginx</b> nhận HTTPS, proxy về backend <code>127.0.0.1:18080</code> và Web Admin <code>127.0.0.1:18081</code>.</li>
-              <li><b>Git, curl, OpenSSL</b> để lấy source đúng commit, kiểm health và sinh cặp khóa JWT RSA 3072-bit.</li>
-              <li><b>Python 3, python3-bcrypt, util-linux</b> cho các script kiểm cấu hình và dữ liệu ban đầu; <code>flock</code> chặn hai lần build chạy chồng.</li>
-            </ul>
-          </div>
-          <div>
-            <h3>Image kéo về khi chạy</h3>
-            <ul>
-              <li><b>postgres:17-alpine</b> và <b>redis:7.4-alpine</b>, ghim theo digest. Ba image ứng dụng (backend, AI service, Web Admin) gắn SHA của commit: build ngay trên máy chủ khi dựng tay, hoặc kéo từ GHCR khi GitHub Actions deploy.</li>
-            </ul>
-          </div>
-          <div>
-            <h3>Khóa và tài khoản chuẩn bị trước</h3>
-            <ul>
-              <li><b>Cloudflare</b>: tên miền API và trang quản trị, chứng chỉ Origin CA cho Nginx.</li>
-              <li><b>Resend</b>: API key và domain gửi đã xác minh, thiếu thì OTP không gửi được.</li>
-              <li><b>Gemini</b>: API key, base URL tương thích OpenAI và tên model.</li>
-              <li><b>Firebase</b>: file service account JSON của project Firebase dùng cho bản này.</li>
-            </ul>
-          </div>
-        </div>
-        <div>
-          <h3>Quy trình</h3>
-          <ol class="proc">
-            <li><div><b>Cài dependencies</b><p>Chạy <code>install-dependencies.sh</code> bằng root: kiểm phiên bản Ubuntu, thêm kho apt của Docker, cài các gói ở cột bên trái rồi in phiên bản Docker và Compose.</p></div></li>
-            <li><div><b>Lấy source và build image</b><p>Clone repo, <code>git checkout --detach</code> đúng SHA đã review, build <code>backend</code>, <code>ai-service</code>, <code>web-admin</code> với nhãn <code>org.opencontainers.image.revision</code> bằng SHA đó.</p></div></li>
-            <li><div><b>Chuẩn bị <code>/srv/dong</code></b><p>Tạo thư mục <code>secrets</code> và <code>firebase-secrets</code> chỉ cho group 10001 của container đọc, sinh cặp khóa JWT bằng OpenSSL, đặt file service account Firebase.</p></div></li>
-            <li><div><b>Tạo <code>.env</code></b><p>File quyền 600: mật khẩu PostgreSQL và token nội bộ AI ngẫu nhiên, khóa Resend, cấu hình Gemini, <code>RELEASE_SHA</code>, và cờ bật AI, email, push. Có thể để AI và push tắt ở lần chạy đầu.</p></div></li>
-            <li><div><b>Khởi động stack</b><p><code>docker compose up</code> PostgreSQL và Redis trước, rồi backend, AI service, Web Admin. Flyway chạy migration khi backend lên; chờ <code>/actuator/health/readiness</code> trả UP mới đi tiếp.</p></div></li>
-            <li><div><b>DNS, TLS và Nginx</b><p>Trỏ hai tên miền về IP VPS trên Cloudflare (Full strict), đặt chứng chỉ Origin CA, thêm site Nginx, chạy <code>nginx -t</code> rồi mới reload.</p></div></li>
-            <li><div><b>Admin đầu tiên và smoke test</b><p>Đăng ký tài khoản qua API, xác minh OTP thật, rồi nâng quyền ADMIN bằng script. Kiểm readiness qua HTTPS, đăng nhập, giao dịch, Web Admin, AI và push.</p></div></li>
-            <li><div><b>Cập nhật và quay về</b><p>Backup <code>pg_dump</code>, <code>.env</code> và secrets; build image SHA mới, chỉ đổi <code>RELEASE_SHA</code>, khởi động lại AI service, backend (chờ readiness) rồi Web Admin. Lỗi thì đổi về SHA cũ nếu schema còn tương thích.</p></div></li>
-          </ol>
-        </div>
+      <h2 id="dep">Từ commit tới người dùng</h2>
+      <p class="sub">Mỗi push vào develop được kiểm thử, đóng gói và đưa lên VPS tự động. <a href="deploy.html#dung-may-chu">Điều kiện tiên quyết và quy trình dựng máy chủ</a> nằm trong tài liệu chi tiết.</p>
+      <ol class="pipe">
+          <li><img src="assets/logos/githubactions.svg" alt="" width="36" height="36"><strong>GitHub Actions</strong><span>test từng phần, build 3 image</span></li>
+          <li><img src="assets/logos/docker.svg" alt="" width="36" height="36"><strong>GHCR</strong><span>image gắn mã commit</span></li>
+          <li><img src="assets/logos/vultr.svg" alt="" width="36" height="36"><strong>VPS Vultr</strong><span>Docker Compose, tự quay về nếu lỗi</span></li>
+          <li><img src="assets/logos/cloudflare.svg" alt="" width="36" height="36"><strong>Cloudflare</strong><span>HTTPS, che địa chỉ máy chủ</span></li>
+          <li><img src="assets/logo.png" alt="" width="36" height="36"><strong>Android, Web Admin</strong><span>gọi Core API qua tên miền</span></li>
+      </ol>
+      <h3 class="stack-title">Cần chuẩn bị trên máy chủ</h3>
+      <div class="stack four">
+        <div><h3>Máy chủ</h3><ul><li><img src="assets/logos/vultr.svg" alt="" width="16" height="16">VPS Vultr, amd64</li><li><img src="assets/logos/ubuntu.svg" alt="" width="16" height="16">Ubuntu 24.04 LTS</li><li><img src="assets/logos/docker.svg" alt="" width="16" height="16">Docker Engine, Compose</li><li><img src="assets/logos/nginx.svg" alt="" width="16" height="16">Nginx giữ 80/443</li></ul></div>
+        <div><h3>Công cụ dòng lệnh</h3><ul><li><img src="assets/logos/git.svg" alt="" width="16" height="16">Git</li><li><img src="assets/logos/curl.svg" alt="" width="16" height="16">curl</li><li><img src="assets/logos/openssl.svg" alt="" width="16" height="16">OpenSSL</li><li><i aria-hidden="true"></i>util-linux, acl</li><li><img src="assets/logos/python.svg" alt="" width="16" height="16">Python 3 (tùy chọn, seed dữ liệu)</li></ul></div>
+        <div><h3>Image Docker</h3><ul><li><img src="assets/logos/postgresql.svg" alt="" width="16" height="16">PostgreSQL 17</li><li><img src="assets/logos/redis.svg" alt="" width="16" height="16">Redis 7.4</li><li><img src="assets/logos/caddy.svg" alt="" width="16" height="16">Caddy 2</li><li><img src="assets/logos/githubactions.svg" alt="" width="16" height="16">backend, ai-service, web-admin</li></ul></div>
+        <div><h3>Tài khoản và khóa</h3><ul><li><img src="assets/logos/cloudflare.svg" alt="" width="16" height="16">Cloudflare, Origin CA</li><li><img src="assets/logos/resend.svg" alt="" width="16" height="16">Resend API key</li><li><img src="assets/logos/googlegemini.svg" alt="" width="16" height="16">Gemini API key</li><li><img src="assets/logos/firebase.svg" alt="" width="16" height="16">Firebase service account</li><li><img src="assets/logos/githubactions.svg" alt="" width="16" height="16">Khóa SSH cho GitHub Actions</li></ul></div>
       </div>
     </div>
   </section>
@@ -247,34 +218,14 @@
   <section class="section" aria-labelledby="ext" data-jump="Dịch vụ bên ngoài" data-jump-icon="plug">
     <div class="wrap">
       <h2 id="ext">Dịch vụ bên ngoài</h2>
-      <p class="sub">Mỗi dịch vụ một việc, một bộ khóa riêng, và không khóa nào nằm trong ứng dụng Android.</p>
-      <div class="ext-list">
-        <article class="ext-row">
-          <div><h3>Gemini API</h3><p class="what">Google, model <code>gemini-flash-lite-latest</code></p></div>
-          <div><h4>Dùng để</h4><p>Hiểu câu nói, đọc ảnh hóa đơn và trả lời chat, rồi trả về JSON có cấu trúc để dựng bản nháp giao dịch.</p></div>
-          <div><h4>Tích hợp</h4><p>AI service (FastAPI) gọi endpoint tương thích OpenAI của Gemini. Đầu ra được kiểm schema, lỗi 503 và 429 được thử lại nhanh. Core giới hạn quota mỗi người bằng Redis.</p></div>
-        </article>
-        <article class="ext-row">
-          <div><h3>Firebase Cloud Messaging</h3><p class="what">Push notification</p></div>
-          <div><h4>Dùng để</h4><p>Báo cho điện thoại khi ngân sách sắp chạm hoặc vượt hạn mức, và gửi thông báo hệ thống từ Web Admin.</p></div>
-          <div><h4>Tích hợp</h4><p>Push worker đọc outbox mỗi 5 giây và gọi FCM HTTP v1. Payload chỉ mang mã định danh; app kiểm đúng tài khoản rồi đọc nội dung qua API có xác thực.</p></div>
-        </article>
-        <article class="ext-row">
-          <div><h3>Resend</h3><p class="what">Email giao dịch</p></div>
-          <div><h4>Dùng để</h4><p>Gửi mã OTP 4 số khi đăng ký và email thông báo ngân sách khi người dùng bật.</p></div>
-          <div><h4>Tích hợp</h4><p>OTP chỉ được gửi sau khi dữ liệu đã commit. Email thông báo nằm trong outbox; worker gửi mỗi 10 giây, lỗi tạm thời thử lại sau 1 phút, 5 phút, 15 phút, 1 giờ.</p></div>
-        </article>
-        <article class="ext-row">
-          <div><h3>Cloudflare</h3><p class="what">DNS, HTTPS, proxy</p></div>
-          <div><h4>Dùng để</h4><p>Trỏ tên miền API và trang quản trị về VPS, mã hóa kết nối và che địa chỉ máy chủ.</p></div>
-          <div><h4>Tích hợp</h4><p>Proxy bật, SSL chế độ Full (strict) với chứng chỉ Origin CA trên VPS. Sau mỗi lần deploy, CI kiểm tra API sẵn sàng qua chính Cloudflare.</p></div>
-        </article>
-        <article class="ext-row">
-          <div><h3>Vultr</h3><p class="what">VPS chạy backend</p></div>
-          <div><h4>Dùng để</h4><p>Chạy Core API, AI service, PostgreSQL, Redis, Caddy và Web Admin bằng Docker Compose.</p></div>
-          <div><h4>Tích hợp</h4><p>Chỉ Nginx trên host mở cổng 80 và 443; mọi dịch vụ khác nghe trên localhost hoặc mạng Docker. GitHub Actions SSH vào chạy <code>deploy.sh</code>, tự quay về bản cũ nếu healthcheck lỗi.</p></div>
-        </article>
-      </div>
+      <p class="sub">Mỗi dịch vụ một việc, một bộ khóa riêng; không khóa nào nằm trong ứng dụng Android. <a href="deploy.html#dich-vu-ngoai">Cách tích hợp từng dịch vụ</a></p>
+      <ul class="svc-cards">
+        <li><img src="assets/logos/googlegemini.svg" alt="" width="40" height="40"><strong>Gemini</strong><span>Hiểu câu nói, đọc hóa đơn, trả lời chat</span></li>
+        <li><img src="assets/logos/firebase.svg" alt="" width="40" height="40"><strong>Firebase Cloud Messaging</strong><span>Push cảnh báo ngân sách và tin hệ thống</span></li>
+        <li><img src="assets/logos/resend.svg" alt="" width="40" height="40"><strong>Resend</strong><span>Email OTP và email thông báo</span></li>
+        <li><img src="assets/logos/cloudflare.svg" alt="" width="40" height="40"><strong>Cloudflare</strong><span>DNS, HTTPS, che địa chỉ máy chủ</span></li>
+        <li><img src="assets/logos/vultr.svg" alt="" width="40" height="40"><strong>Vultr</strong><span>VPS chạy toàn bộ backend</span></li>
+      </ul>
     </div>
   </section>
 

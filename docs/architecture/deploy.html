@@ -21,6 +21,24 @@
 @media (max-width:1200px){.prereq{grid-template-columns:repeat(2,minmax(0,1fr))}.pq-col:nth-child(3){border-left:0}.pq-col:nth-child(n+3){border-top:1px solid var(--line)}}
 @media (max-width:560px){.prereq{grid-template-columns:1fr}.pq-col{border-left:0}.pq-col+.pq-col{border-top:1px solid var(--line)}}
 .credit{font-size:12px;color:var(--muted);margin-top:8px}
+.setup{list-style:none;margin:0;padding:0;counter-reset:step;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.setup li{counter-increment:step;position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:14px 16px 14px 56px}
+.setup li::before{content:counter(step);position:absolute;left:16px;top:14px;width:28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:600}
+.setup strong{display:block;color:var(--ink);font-size:15px}
+.setup p{margin-top:4px;font-size:13.5px;color:var(--muted)}
+.svc-wrap{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow-x:auto}
+.svc{margin:0;font-size:13.5px;min-width:720px}
+.svc th,.svc td{padding:14px 16px}
+.svc thead th{font-size:12px;font-weight:600;color:var(--muted);background:#F8FBF7}
+.svc tbody th{min-width:200px;font-weight:400}
+.svc-name{display:flex;gap:10px;align-items:flex-start}
+.svc-name img{flex:none;margin-top:2px}
+.svc strong{display:block;color:var(--ink);font-size:14px}
+.svc small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.svc td{color:var(--muted)}
+.svc tbody tr:last-child>*{border-bottom:0}
+@media (max-width:900px){.setup{grid-template-columns:1fr}}
+@media print{.svc{min-width:0}}
 </style>
 </head>
 <body data-page="deploy.html" data-root="">
@@ -34,7 +52,7 @@
   <h1>Triển khai</h1>
 </header>
 
-<section>
+<section id="chuan-bi">
   <div class="sec-head"><div><h2>Cần chuẩn bị trước</h2><p>Cài và lấy đủ những thứ dưới đây trước lần triển khai đầu tiên. Trên máy chủ chỉ cài Docker, Nginx và vài công cụ dòng lệnh; database, cache và ứng dụng đều chạy trong container.</p></div></div>
   <div class="prereq">
     <div class="pq-col">
@@ -79,6 +97,20 @@
   <p class="credit">&copy; Logo từ <a href="https://simpleicons.org" target="_blank" rel="noopener">Simple Icons</a> (CC0).</p>
 </section>
 
+<section id="dung-may-chu">
+  <div class="sec-head"><div><h2>Dựng máy chủ lần đầu</h2><p>Làm tay một lần trên VPS mới. Sau đó mỗi push vào develop tự deploy qua GitHub Actions như mục "Tự động triển khai" bên dưới.</p></div></div>
+  <ol class="setup">
+    <li><strong>Cài dependencies</strong><p>Chạy script cài đặt bằng root: kiểm phiên bản Ubuntu, thêm kho apt của Docker, cài các gói ở mục trên rồi in phiên bản Docker và Compose. Máy đã có <code>docker.io</code> hay <code>podman-docker</code> thì script dừng để người vận hành xem, không tự gỡ.</p></li>
+    <li><strong>Lấy source và build image</strong><p>Clone repo, <code>git checkout --detach</code> đúng SHA đã review, build <code>backend</code>, <code>ai-service</code>, <code>web-admin</code> với nhãn <code>org.opencontainers.image.revision</code> bằng SHA đó. Khi deploy tự động, bước này do GitHub Actions làm và đẩy image lên GHCR.</p></li>
+    <li><strong>Chuẩn bị <code>/srv/dong</code></strong><p>Tạo thư mục <code>secrets</code> và <code>firebase-secrets</code> chỉ cho group 10001 của container đọc, sinh cặp khóa JWT bằng OpenSSL, đặt file service account Firebase.</p></li>
+    <li><strong>Tạo <code>.env</code></strong><p>File quyền 600: mật khẩu PostgreSQL và token nội bộ AI ngẫu nhiên, khóa Resend, cấu hình Gemini, mã commit đang chạy, và cờ bật AI, email, push. Có thể để AI và push tắt ở lần chạy đầu.</p></li>
+    <li><strong>Khởi động stack</strong><p><code>docker compose up</code> PostgreSQL và Redis trước, rồi backend, AI service, Web Admin. Flyway chạy migration khi backend lên; chờ <code>/actuator/health/readiness</code> trả UP mới đi tiếp.</p></li>
+    <li><strong>DNS, TLS và Nginx</strong><p>Trỏ hai tên miền về VPS trên Cloudflare (proxy bật, SSL Full strict), đặt chứng chỉ Origin CA, thêm site Nginx, chạy <code>nginx -t</code> rồi mới reload.</p></li>
+    <li><strong>Admin đầu tiên và smoke test</strong><p>Đăng ký tài khoản qua API, xác minh OTP thật, rồi nâng quyền ADMIN bằng script. Kiểm readiness qua HTTPS, đăng nhập, giao dịch, Web Admin, AI và push.</p></li>
+    <li><strong>Cập nhật và quay về</strong><p>Backup <code>pg_dump</code>, <code>.env</code> và secrets; dùng image của commit mới, khởi động lại AI service, backend (chờ readiness) rồi Web Admin. Lỗi thì quay về commit cũ nếu schema còn tương thích, không thì sửa tiếp hoặc khôi phục backup.</p></li>
+  </ol>
+</section>
+
 <section>
   <div class="sec-head"><div><h2>Môi trường chạy</h2><p>Chỉ Nginx của máy chủ mở cổng 80/443. Mọi dịch vụ khác chỉ nghe trên 127.0.0.1 hoặc trong mạng Docker.</p></div>
   <div class="legend"><span><i class="l-android"></i>Client</span><span><i class="l-ext"></i>Cửa vào</span><span><i class="l-core"></i>Ứng dụng</span><span><i class="l-ai"></i>AI</span><span><i class="l-data"></i>Dữ liệu</span></div></div>
@@ -110,6 +142,22 @@ flowchart LR
 </pre></div></div>
     <figcaption>Volume postgres_data và redis_data giữ dữ liệu qua các lần triển khai. Cổng PostgreSQL chỉ mở trên localhost của VPS, không ra Internet.</figcaption>
   </figure>
+</section>
+
+<section id="dich-vu-ngoai">
+  <div class="sec-head"><div><h2>Dịch vụ bên ngoài</h2><p>Mỗi dịch vụ một việc, một bộ khóa riêng, và không khóa nào nằm trong ứng dụng Android.</p></div></div>
+  <div class="svc-wrap">
+    <table class="svc">
+      <thead><tr><th scope="col">Dịch vụ</th><th scope="col">Dùng để</th><th scope="col">Tích hợp</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><div class="svc-name"><img src="assets/logos/googlegemini.svg" alt="" width="22" height="22"><span><strong>Gemini API</strong><small>Google, model <code>gemini-flash-lite-latest</code></small></span></div></th><td>Hiểu câu nói, đọc ảnh hóa đơn và trả lời chat, rồi trả về JSON có cấu trúc để dựng bản nháp giao dịch.</td><td>AI service (FastAPI) gọi endpoint tương thích OpenAI của Gemini. Đầu ra được kiểm schema, lỗi 503 và 429 được thử lại nhanh. Core giới hạn quota mỗi người bằng Redis.</td></tr>
+        <tr><th scope="row"><div class="svc-name"><img src="assets/logos/firebase.svg" alt="" width="22" height="22"><span><strong>Firebase Cloud Messaging</strong><small>Push notification</small></span></div></th><td>Báo cho điện thoại khi ngân sách sắp chạm hoặc vượt hạn mức, và gửi thông báo hệ thống từ Web Admin.</td><td>Push worker đọc outbox mỗi 5 giây và gọi FCM HTTP v1. Payload chỉ mang mã định danh; app kiểm đúng tài khoản rồi đọc nội dung qua API có xác thực.</td></tr>
+        <tr><th scope="row"><div class="svc-name"><img src="assets/logos/resend.svg" alt="" width="22" height="22"><span><strong>Resend</strong><small>Email giao dịch</small></span></div></th><td>Gửi mã OTP 4 số khi đăng ký và email thông báo ngân sách khi người dùng bật.</td><td>OTP chỉ được gửi sau khi dữ liệu đã commit. Email thông báo nằm trong outbox; worker gửi mỗi 10 giây, lỗi tạm thời thử lại sau 1 phút, 5 phút, 15 phút, 1 giờ.</td></tr>
+        <tr><th scope="row"><div class="svc-name"><img src="assets/logos/cloudflare.svg" alt="" width="22" height="22"><span><strong>Cloudflare</strong><small>DNS, HTTPS, proxy</small></span></div></th><td>Trỏ tên miền API và trang quản trị về VPS, mã hóa kết nối và che địa chỉ máy chủ.</td><td>Proxy bật, SSL chế độ Full (strict) với chứng chỉ Origin CA trên VPS. Sau mỗi lần deploy, CI kiểm tra API sẵn sàng qua chính Cloudflare.</td></tr>
+        <tr><th scope="row"><div class="svc-name"><img src="assets/logos/vultr.svg" alt="" width="22" height="22"><span><strong>Vultr</strong><small>VPS chạy backend</small></span></div></th><td>Chạy Core API, AI service, PostgreSQL, Redis, Caddy và Web Admin bằng Docker Compose.</td><td>Chỉ Nginx trên host mở cổng 80 và 443; mọi dịch vụ khác nghe trên localhost hoặc mạng Docker. GitHub Actions SSH vào chạy <code>deploy.sh</code>, tự quay về bản cũ nếu healthcheck lỗi.</td></tr>
+      </tbody>
+    </table>
+  </div>
 </section>
 
 <section>
