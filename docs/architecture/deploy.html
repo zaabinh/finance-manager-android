@@ -54,6 +54,47 @@ flowchart LR
 </section>
 
 <section>
+  <div class="sec-head"><div><h2>Cài gì trên server trước</h2><p>Đọc từ trái sang phải: thứ bên trái phải có trước thì thứ bên phải mới chạy được. Ngoài Docker, Nginx và vài công cụ dòng lệnh, mọi thứ còn lại chạy trong container.</p></div>
+  <div class="legend"><span><i class="l-core"></i>Docker</span><span><i class="l-data"></i>Gói hệ thống, file</span><span><i class="l-ext"></i>Cửa vào, bên ngoài</span><span><i class="l-ai"></i>Image</span></div></div>
+  <figure class="fig" data-refs>
+    <div class="fig-bar"><h3>Dependencies tiên quyết<span class="fig-kind">flowchart</span></h3></div>
+    <div class="stage"><div class="canvas"><pre class="mermaid">
+flowchart TB
+  OS["Ubuntu 24.04 LTS, amd64, quyền root"]:::rule
+  subgraph APT["1. apt, kho Ubuntu"]
+    direction LR
+    Tls["git, curl,<br/>ca-certificates"]:::data
+    Osl["openssl"]:::data
+    Utl["util-linux, acl<br/>flock, getfacl"]:::data
+    Ngx["nginx<br/>giữ cổng 80/443"]:::ext
+  end
+  subgraph DKR["2. apt, kho của Docker"]
+    direction LR
+    Eng["docker-ce, docker-ce-cli,<br/>containerd.io"]:::core --> Cmp["docker-compose-plugin,<br/>docker-buildx-plugin"]:::core
+  end
+  Cred["Resend, LLM key,<br/>Firebase service account"]:::ext
+  Sec["3. /srv/dong<br/>khóa JWT, .env, Caddyfile"]:::data
+  Crt["Cloudflare Origin CA<br/>.pem, .key"]:::ext
+  subgraph IMG["4. Image trong Compose"]
+    direction LR
+    Base["postgres:17-alpine, redis:7.4-alpine,<br/>caddy:2-alpine"]:::ai
+    App["backend, ai-service, web-admin<br/>:SHA từ GHCR"]:::ai
+  end
+  OS --> APT
+  Tls -->|"thêm kho Docker"| Eng
+  Osl -->|"RSA, chuỗi ngẫu nhiên"| Sec
+  Cred --> Sec
+  Crt --> Ngx
+  Cmp --> IMG
+  Sec -->|"mount, env"| IMG
+  Utl -.->|"khóa deploy.sh"| App
+  Ngx -->|"proxy 127.0.0.1"| IMG
+</pre></div></div>
+    <figcaption>Thứ tự cài theo hướng dẫn staging: gói apt và Docker (mục 4), thư mục và secrets (mục 6), Compose và baseline (mục 7–8), rồi DNS, certificate và Nginx (mục 9). Docker chỉ cài từ kho chính thức; máy đã có docker.io thì kiểm tra trước, không gỡ khi đang có ứng dụng khác chạy.</figcaption>
+  </figure>
+</section>
+
+<section>
   <div class="sec-head"><div><h2>Kiểm thử theo thành phần</h2><p>Mỗi pull request chỉ chạy workflow của phần đã thay đổi.</p></div></div>
   <figure class="fig" data-refs>
     <div class="fig-bar"><h3>Workflow CI<span class="fig-kind">flowchart</span></h3></div>
@@ -133,6 +174,16 @@ window.REFS = {
   Pg: ["deploy/staging/compose.yaml"],
   Rd: ["deploy/staging/compose.yaml"],
   N: ["docs/deployment/VULTR_STAGING_GUIDE.md"],
+  Ngx: ["docs/deployment/VULTR_STAGING_GUIDE.md"],
+  Tls: ["docs/deployment/VULTR_STAGING_GUIDE.md"],
+  Osl: ["docs/deployment/VULTR_STAGING_GUIDE.md"],
+  Utl: [["docs/deployment/VULTR_STAGING_GUIDE.md", "deploy/staging/deploy.sh"]],
+  Eng: ["docs/deployment/VULTR_STAGING_GUIDE.md"],
+  Cmp: ["docs/deployment/VULTR_STAGING_GUIDE.md"],
+  Base: ["deploy/staging/compose.yaml"],
+  App: [["deploy/staging/compose.yaml", ".github/workflows/deploy-staging.yml"]],
+  Sec: ["docs/deployment/VULTR_STAGING_GUIDE.md"],
+  Crt: ["docs/deployment/VULTR_STAGING_GUIDE.md"],
   BCI: [".github/workflows/backend-ci.yml"],
   ACI: [".github/workflows/android-ci.yml"],
   WCI: [".github/workflows/web-admin-ci.yml"],
