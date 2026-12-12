@@ -147,6 +147,7 @@
       </div>
       <h3 id="mode-title">Toàn cảnh</h3>
       <p class="hint" id="mode-hint">Bấm vào một khối trên sơ đồ để xem nó làm gì.</p>
+      <a class="hint-link" id="deploy-link" href="#trien-khai" hidden>Xem dependencies và quy trình dựng server</a>
       <ol class="steps" id="steps" hidden></ol>
       <div class="step-nav" id="step-nav" hidden><button type="button" id="prev">Bước trước</button><button type="button" id="next">Bước sau</button></div>
       <div class="detail" id="detail" aria-live="polite"></div>
@@ -193,6 +194,56 @@
       </svg>
     </div>
   </div>
+
+  <section class="section" id="trien-khai" aria-labelledby="dep">
+    <div class="wrap">
+      <h2 id="dep">Triển khai lên VPS</h2>
+      <p class="sub">Staging tự deploy qua GitHub Actions như luồng Triển khai ở sơ đồ trên. Production được dựng tay trên một VPS Vultr mới theo các bước dưới đây, image build tại chỗ từ đúng commit đã qua CI.</p>
+      <div class="deploy-grid">
+        <div class="deps">
+          <div>
+            <h3>Cài sẵn trên server</h3>
+            <ul>
+              <li><b>Ubuntu 24.04 LTS</b>, quyền root qua SSH. Script cài đặt từ chối chạy trên bản khác.</li>
+              <li><b>Docker Engine</b> (<code>docker-ce</code>, <code>containerd.io</code>) từ kho apt chính thức của Docker. Gặp <code>docker.io</code> hay <code>podman-docker</code> có sẵn thì script dừng để người vận hành xem, không tự gỡ.</li>
+              <li><b>Docker Compose plugin và Buildx</b> để build ba image và chạy cả stack.</li>
+              <li><b>Nginx</b> nhận HTTPS, proxy về backend <code>127.0.0.1:18080</code> và Web Admin <code>127.0.0.1:18081</code>.</li>
+              <li><b>Git, curl, OpenSSL</b> để lấy source đúng commit, kiểm health và sinh cặp khóa JWT RSA 3072-bit.</li>
+              <li><b>Python 3, python3-bcrypt, util-linux</b> cho các script kiểm cấu hình và dữ liệu ban đầu; <code>flock</code> chặn hai lần build chạy chồng.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Image kéo về khi chạy</h3>
+            <ul>
+              <li><b>postgres:17-alpine</b> và <b>redis:7.4-alpine</b>, ghim theo digest. Ba image ứng dụng (backend, AI service, Web Admin) không kéo từ registry mà build tại chỗ.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Khóa và tài khoản chuẩn bị trước</h3>
+            <ul>
+              <li><b>Cloudflare</b>: tên miền API và trang quản trị, chứng chỉ Origin CA cho Nginx.</li>
+              <li><b>Resend</b>: API key và domain gửi đã xác minh, thiếu thì OTP không gửi được.</li>
+              <li><b>Gemini</b>: API key, base URL tương thích OpenAI và tên model.</li>
+              <li><b>Firebase</b>: file service account JSON của project production, không dùng chung với staging.</li>
+            </ul>
+          </div>
+        </div>
+        <div>
+          <h3>Quy trình</h3>
+          <ol class="proc">
+            <li><div><b>Cài dependencies</b><p>Chạy <code>install-dependencies.sh</code> bằng root: kiểm phiên bản Ubuntu, thêm kho apt của Docker, cài các gói ở cột bên trái rồi in phiên bản Docker và Compose.</p></div></li>
+            <li><div><b>Lấy source và build image</b><p>Clone repo, <code>git checkout --detach</code> đúng SHA đã review, build <code>backend</code>, <code>ai-service</code>, <code>web-admin</code> với nhãn <code>org.opencontainers.image.revision</code> bằng SHA đó.</p></div></li>
+            <li><div><b>Chuẩn bị <code>/srv/dong</code></b><p>Tạo thư mục <code>secrets</code> và <code>firebase-secrets</code> chỉ cho group 10001 của container đọc, sinh cặp khóa JWT bằng OpenSSL, đặt file service account Firebase.</p></div></li>
+            <li><div><b>Tạo <code>.env</code></b><p>File quyền 600: mật khẩu PostgreSQL và token nội bộ AI ngẫu nhiên, khóa Resend, cấu hình Gemini, <code>RELEASE_SHA</code>, và cờ bật AI, email, push. Có thể để AI và push tắt ở lần chạy đầu.</p></div></li>
+            <li><div><b>Khởi động stack</b><p><code>docker compose up</code> PostgreSQL và Redis trước, rồi backend, AI service, Web Admin. Flyway chạy migration khi backend lên; chờ <code>/actuator/health/readiness</code> trả UP mới đi tiếp.</p></div></li>
+            <li><div><b>DNS, TLS và Nginx</b><p>Trỏ hai tên miền về IP VPS trên Cloudflare (Full strict), đặt chứng chỉ Origin CA, thêm site Nginx, chạy <code>nginx -t</code> rồi mới reload.</p></div></li>
+            <li><div><b>Admin đầu tiên và smoke test</b><p>Đăng ký tài khoản qua API, xác minh OTP thật, rồi nâng quyền ADMIN bằng script. Kiểm readiness qua HTTPS, đăng nhập, giao dịch, Web Admin, AI và push.</p></div></li>
+            <li><div><b>Cập nhật và quay về</b><p>Backup <code>pg_dump</code>, <code>.env</code> và secrets; build image SHA mới, chỉ đổi <code>RELEASE_SHA</code>, khởi động lại AI service, backend (chờ readiness) rồi Web Admin. Lỗi thì đổi về SHA cũ nếu schema còn tương thích.</p></div></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <section class="section" aria-labelledby="ext">
     <div class="wrap">

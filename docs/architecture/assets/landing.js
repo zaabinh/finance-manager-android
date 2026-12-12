@@ -4,7 +4,7 @@
 const TABS = { ui: "giao-dien", arch: "kien-truc" };
 const tabButtons = [...document.querySelectorAll('[role="tab"]')];
 
-function selectTab(key, { focus = false, scroll = false } = {}) {
+function selectTab(key, { focus = false, scroll = false, keepHash = false } = {}) {
   tabButtons.forEach(btn => {
     const on = btn.dataset.tab === key;
     btn.setAttribute("aria-selected", String(on));
@@ -12,7 +12,7 @@ function selectTab(key, { focus = false, scroll = false } = {}) {
     document.getElementById(TABS[btn.dataset.tab]).hidden = !on;
     if (on && focus) btn.focus();
   });
-  if (location.hash.slice(1) !== TABS[key]) history.replaceState(null, "", "#" + TABS[key]);
+  if (!keepHash && location.hash.slice(1) !== TABS[key]) history.replaceState(null, "", "#" + TABS[key]);
   if (scroll) document.querySelector(".tabbar").scrollIntoView({ behavior: "smooth" });
 }
 
@@ -29,8 +29,12 @@ document.querySelectorAll("[data-tab-link]").forEach(a => a.addEventListener("cl
   e.preventDefault();
   selectTab(a.dataset.tabLink, { scroll: true });
 }));
-const fromHash = Object.keys(TABS).find(k => TABS[k] === location.hash.slice(1));
-if (fromHash) selectTab(fromHash);
+const hashTarget = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+const hashPanel = hashTarget && hashTarget.closest('[role="tabpanel"]');
+if (hashPanel) {
+  selectTab(Object.keys(TABS).find(k => TABS[k] === hashPanel.id), { keepHash: hashTarget !== hashPanel });
+  if (hashTarget !== hashPanel) hashTarget.scrollIntoView();
+}
 
 /* ---------- Sơ đồ kiến trúc: toàn cảnh + từng luồng chạy trên cùng một bản đồ ---------- */
 const NODES = {
@@ -139,6 +143,7 @@ function paintStep() {
 function setMode(next) {
   mode = next;
   document.querySelectorAll(".mode").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === next)));
+  document.getElementById("deploy-link").hidden = next !== "deploy";
   Object.values(nodeEls).forEach(g => g.classList.remove("sel"));
   if (next === "overview") {
     clearFlow();
