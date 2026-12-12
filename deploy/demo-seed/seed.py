@@ -11,7 +11,7 @@ import bcrypt
 from dataset import MAX_AS_OF, NAMESPACE, ZONE, build
 
 
-def settings(env):
+def check_database(env):
     database = env.get("PGDATABASE", "")
     mode = env.get("DEMO_ENV", "")
     if "prod" in database.lower() or not re.fullmatch(r"[a-z][a-z0-9_]{0,62}", database):
@@ -26,6 +26,21 @@ def settings(env):
             raise ValueError("Local mode requires an isolated demo database")
     else:
         raise ValueError("Only local and staging modes are supported")
+    return database
+
+
+def rename_main(data, username):
+    if not re.fullmatch(r'\w{3,50}', username, re.ASCII):
+        raise ValueError('Invalid DEMO_USERNAME')
+    main_id = data['accounts']['main']['id']
+    data['accounts']['main']['username'] = username
+    for user in data['tables']['users']:
+        if user['id'] == main_id:
+            user['username'] = username
+
+
+def settings(env):
+    database = check_database(env)
     cutoff = date.fromisoformat(env.get("DEMO_AS_OF", ""))
     # A complete past day keeps reruns deterministic and avoids future postings.
     if cutoff >= datetime.now(ZONE).date():
@@ -34,13 +49,7 @@ def settings(env):
     data = build(namespace, cutoff)
     username = env.get('DEMO_USERNAME')
     if username:
-        if not re.fullmatch(r'[A-Za-z0-9_]{3,50}', username):
-            raise ValueError('Invalid DEMO_USERNAME')
-        main_id = data['accounts']['main']['id']
-        data['accounts']['main']['username'] = username
-        for user in data['tables']['users']:
-            if user['id'] == main_id:
-                user['username'] = username
+        rename_main(data, username)
     return database, data
 
 
