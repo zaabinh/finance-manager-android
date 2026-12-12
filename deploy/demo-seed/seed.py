@@ -32,6 +32,15 @@ def settings(env):
         raise ValueError("DEMO_AS_OF must be before today in Asia/Ho_Chi_Minh")
     namespace = env.get("DEMO_NAMESPACE", NAMESPACE)
     data = build(namespace, cutoff)
+    username = env.get('DEMO_USERNAME')
+    if username:
+        if not re.fullmatch(r'[A-Za-z0-9_]{3,50}', username):
+            raise ValueError('Invalid DEMO_USERNAME')
+        main_id = data['accounts']['main']['id']
+        data['accounts']['main']['username'] = username
+        for user in data['tables']['users']:
+            if user['id'] == main_id:
+                user['username'] = username
     return database, data
 
 
@@ -168,8 +177,8 @@ def main():
         if os.environ.get("DEMO_BACKUP_CONFIRMED") != "BACKUP_VERIFIED":
             raise ValueError("Use run.sh: a verified backup is required before seed")
         password = os.environ.pop("DEMO_PASSWORD", "").encode("utf-8")
-        if not 12 <= len(password) <= 72:
-            raise ValueError("DEMO_PASSWORD must be 12-72 UTF-8 bytes; no default password is supplied")
+        if not 8 <= len(password) <= 72:
+            raise ValueError("DEMO_PASSWORD must be 8-72 UTF-8 bytes; no default password is supplied")
         password_hash = bcrypt.hashpw(password, bcrypt.gensalt(rounds=12)).decode("ascii")
     psql(render(database, data, password_hash))
     print(json.dumps({"status": "PASS", "action": action, "namespace": data["namespace"],

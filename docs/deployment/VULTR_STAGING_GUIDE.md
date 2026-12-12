@@ -1,6 +1,6 @@
 # Deploy Finance Manager staging trên Vultr — hướng dẫn từ đầu
 
-**Dữ liệu reviewer/demo (cập nhật 12/12/2026):** dùng [Demo seed container](DEMO_SEED.md) sau khi backend chạy Flyway và readiness UP. VPS không cần Python cho luồng seed này; job độc lập, không chạy tự động cùng backend deploy. Không dùng các Python seed/reset cũ và không seed production.
+**Dữ liệu reviewer/demo (cập nhật 12/12/2026):** dùng [Demo seed container](DEMO_SEED.md) sau khi backend chạy Flyway và readiness UP. VPS cần Python 3 để chạy helper `manage.py`; thư viện seed nằm trong container. Credentials lấy từ `/srv/dong/.env`; job độc lập, không chạy tự động cùng backend deploy. Không dùng các Python seed/reset cũ và không seed production.
 
 Đối chiếu source và tài liệu ngày **06/12/2026**. Đây là hướng dẫn thực hiện; chưa SSH, sửa cấu hình hoặc deploy lên server trong lần biên soạn này.
 
@@ -983,7 +983,9 @@ Kiểm tra Flyway đã qua V14, backend readiness và web health. Chưa cấp qu
 chưa qua migration. Nếu CD fail sau một service, đọc log và đánh giá trạng thái từng tag;
 không giả định cả bộ đã rollback.
 
-Không có tài khoản admin mặc định. Dùng tài khoản quản trị đã đăng ký bằng luồng thông thường,
+Không có tài khoản admin mặc định. Để tạo ADMIN mới, cấu hình `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` trong `/srv/dong/.env` rồi chạy `python3 ~/dong-demo-seed/manage.py admin --environment staging` theo [hướng dẫn bootstrap](DEMO_SEED.md). Helper backup trước khi tạo; tài khoản đã có chỉ được kiểm tra mật khẩu, không tự reset hoặc đổi role. Production dùng lệnh tương ứng `--environment production` trên VPS riêng và mật khẩu ngẫu nhiên riêng.
+
+Nếu cần cấp role thủ công cho tài khoản đã tồn tại, dùng tài khoản quản trị đã đăng ký bằng luồng thông thường,
 xác minh email thật, trạng thái `ACTIVE`. Trên root VPS mở psql:
 
 ```bash

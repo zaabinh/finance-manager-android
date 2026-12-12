@@ -3,7 +3,7 @@
 > Hướng dẫn thực hiện hiện tại cho Vultr: [VULTR_STAGING_GUIDE.md](VULTR_STAGING_GUIDE.md).
 > Nội dung bên dưới giữ làm lịch sử; không dùng mẫu Compose/Android cũ để dựng server mới.
 
-Seed dữ liệu reviewer hiện dùng [container chạy một lần](DEMO_SEED.md), không yêu cầu Python trên VPS hoặc thay đổi dịch vụ đang chạy.
+Seed dữ liệu reviewer hiện dùng [container chạy một lần](DEMO_SEED.md), dùng helper `manage.py` (cần Python 3 trên VPS, không cần thư viện seed), đọc credentials từ `/srv/dong/.env` và không restart dịch vụ đang chạy. Demo chỉ dùng staging; bootstrap ADMIN hỗ trợ staging và production.
 
 Tài liệu này là hướng dẫn triển khai thủ công, không phải xác nhận đã có staging server.
 Chưa cần ứng dụng hoàn chỉnh hoặc CD production. Backend Spring Boot, PostgreSQL, Flyway,

@@ -11,7 +11,7 @@ import unittest
 import uuid
 
 
-IMAGE = os.environ.get("DEMO_SEED_IMAGE", "finance-manager-demo-seed:2026.12.12")
+IMAGE = os.environ.get("DEMO_SEED_IMAGE", "finance-manager-demo-seed:2026.12.12-env1")
 BACKEND = os.environ.get("DEMO_TEST_BACKEND_IMAGE", "finance-manager-backend:local")
 POSTGRES = "postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73"
 
@@ -25,6 +25,24 @@ def docker(*args, input=None, check=True, binary=False):
 
 
 class ContainerTest(unittest.TestCase):
+    def test_account_bootstrap_and_password_preservation(self):
+        def account(password='integration-admin-only', mode='local', action='admin'):
+            return docker('run', '--rm', '--network', self.prefix, '--entrypoint', 'python3',
+                          '-e', 'PGHOST=postgres', '-e', 'PGDATABASE=finance_manager_demo_container',
+                          '-e', 'PGUSER=finance_demo', '-e', 'PGPASSWORD=integration-only-password',
+                          '-e', 'ACCOUNT_EXPECTED_DATABASE=finance_manager_demo_container',
+                          '-e', 'ACCOUNT_ENV=' + mode, '-e', 'ADMIN_USERNAME=it_admin',
+                          '-e', 'ADMIN_EMAIL=it_admin@example.invalid', '-e', 'ADMIN_PASSWORD=' + password,
+                          '-e', 'ACCOUNT_BACKUP_CONFIRMED=BACKUP_VERIFIED', IMAGE,
+                          '/app/accounts.py', action, check=False)
+        self.assertEqual(account().returncode, 0)
+        before = self.sql("SELECT password_hash FROM fintrack.users WHERE username='it_admin'")
+        self.assertEqual(account().returncode, 0)
+        self.assertNotEqual(account('different-password').returncode, 0)
+        self.assertNotEqual(account(mode='production', action='demo-credentials').returncode, 0)
+        self.assertEqual(before, self.sql("SELECT password_hash FROM fintrack.users WHERE username='it_admin'"))
+        self.assertEqual(self.sql("SELECT role FROM fintrack.users WHERE username='it_admin'"), 'ADMIN')
+
     @classmethod
     def setUpClass(cls):
         cls.prefix = "dong-seed-it-" + uuid.uuid4().hex[:8]
