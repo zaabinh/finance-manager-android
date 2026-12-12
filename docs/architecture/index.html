@@ -57,7 +57,7 @@
 <!-- ============ TAB GIAO DIỆN ============ -->
 <section id="giao-dien" role="tabpanel" aria-labelledby="tab-ui" tabindex="-1">
 
-  <section class="chapter ch-paper" aria-labelledby="c1">
+  <section class="chapter ch-paper" aria-labelledby="c1" data-jump="Trang chủ">
     <div class="wrap">
       <div class="copy">
         <h2 id="c1">Mở app là biết tiền đang ở đâu</h2>
@@ -75,7 +75,7 @@
     </div>
   </section>
 
-  <section class="chapter ch-dusk flip" aria-labelledby="c2">
+  <section class="chapter ch-dusk flip" aria-labelledby="c2" data-jump="Nhập bằng AI">
     <div class="wrap">
       <div class="copy">
         <h2 id="c2">Ghi chi tiêu bằng một câu nói</h2>
@@ -95,7 +95,7 @@
     </div>
   </section>
 
-  <section class="chapter ch-cocoa" aria-labelledby="c3">
+  <section class="chapter ch-cocoa" aria-labelledby="c3" data-jump="Báo cáo cuối tháng">
     <div class="wrap">
       <div class="copy">
         <h2 id="c3">Cuối tháng là một câu chuyện, không phải một bảng số</h2>
@@ -112,7 +112,7 @@
     </div>
   </section>
 
-  <section class="more" aria-labelledby="c4">
+  <section class="more" aria-labelledby="c4" data-jump="Các phần còn lại">
     <div class="wrap">
       <h2 id="c4">Các phần còn lại</h2>
       <p>Mỗi tính năng có một trang riêng trong tài liệu kiến trúc, gồm sơ đồ các tầng, sơ đồ trình tự và danh sách endpoint.</p>
@@ -131,7 +131,7 @@
 
 <!-- ============ TAB KIẾN TRÚC ============ -->
 <section id="kien-truc" role="tabpanel" aria-labelledby="tab-arch" tabindex="-1" hidden>
-  <div class="wrap arch-head">
+  <div class="wrap arch-head" data-jump="Sơ đồ và luồng">
     <h2>Một hệ thống, bốn luồng chính</h2>
     <p>Ứng dụng Android và Web Admin chỉ nói chuyện với <strong>Core API</strong> (Spring Boot, 71 endpoint REST). Core là nơi duy nhất ghi vào PostgreSQL, gọi AI service nội bộ và gửi thông báo. Toàn bộ backend chạy bằng Docker Compose trên một <strong>VPS Vultr</strong>, đứng sau <strong>Cloudflare</strong>. Chọn một luồng để xem từng bước đi qua đâu.</p>
   </div>
@@ -194,7 +194,7 @@
     </div>
   </div>
 
-  <section class="section" id="trien-khai" aria-labelledby="dep">
+  <section class="section" id="trien-khai" aria-labelledby="dep" data-jump="Triển khai">
     <div class="wrap">
       <h2 id="dep">Triển khai lên VPS</h2>
       <p class="sub">Lần đầu dựng một VPS Vultr mới thì làm tay theo các bước dưới đây. Sau đó mỗi push vào develop tự deploy qua GitHub Actions như luồng Triển khai ở sơ đồ trên.</p>
@@ -244,7 +244,7 @@
     </div>
   </section>
 
-  <section class="section" aria-labelledby="ext">
+  <section class="section" aria-labelledby="ext" data-jump="Dịch vụ bên ngoài">
     <div class="wrap">
       <h2 id="ext">Dịch vụ bên ngoài</h2>
       <p class="sub">Mỗi dịch vụ một việc, một bộ khóa riêng, và không khóa nào nằm trong ứng dụng Android.</p>
@@ -278,7 +278,7 @@
     </div>
   </section>
 
-  <section class="section" aria-labelledby="dec">
+  <section class="section" aria-labelledby="dec" data-jump="Điểm đáng xem">
     <div class="wrap">
       <h2 id="dec">Những chỗ đáng xem trong code</h2>
       <p class="sub">Các quyết định giữ cho số liệu tài chính đúng, kể cả khi mạng chập chờn hay AI trả lời sai.</p>
@@ -293,7 +293,7 @@
     </div>
   </section>
 
-  <section class="section" aria-labelledby="stk">
+  <section class="section" aria-labelledby="stk" data-jump="Công nghệ">
     <div class="wrap">
       <h2 id="stk">Công nghệ</h2>
       <div class="stack">

@@ -4,6 +4,37 @@
 const TABS = { ui: "giao-dien", arch: "kien-truc" };
 const tabButtons = [...document.querySelectorAll('[role="tab"]')];
 
+/* ---------- Chuyển nhanh: mỗi mục [data-jump] của tab đang mở có một nút trên thanh bên phải ---------- */
+const jump = document.createElement("nav");
+jump.className = "jump";
+jump.setAttribute("aria-label", "Chuyển nhanh tới mục");
+document.body.append(jump);
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let jumpObserver = null;
+
+function buildJump() {
+  const panel = document.querySelector('[role="tabpanel"]:not([hidden])');
+  const targets = panel ? [...panel.querySelectorAll("[data-jump]")] : [];
+  const buttons = targets.map(target => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    const label = document.createElement("span");
+    label.textContent = target.dataset.jump;
+    btn.append(label);
+    btn.addEventListener("click", () => target.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "start" }));
+    return btn;
+  });
+  jump.replaceChildren(...buttons);
+  jumpObserver?.disconnect();
+  // Mục đang cắt ngang giữa màn hình là mục hiện tại.
+  jumpObserver = new IntersectionObserver(entries => entries.forEach(entry => {
+    if (!entry.isIntersecting) return;
+    const i = targets.indexOf(entry.target);
+    buttons.forEach((b, j) => { if (j === i) b.setAttribute("aria-current", "location"); else b.removeAttribute("aria-current"); });
+  }), { rootMargin: "-45% 0px -50% 0px" });
+  targets.forEach(t => jumpObserver.observe(t));
+}
+
 function selectTab(key, { focus = false, scroll = false, keepHash = false } = {}) {
   tabButtons.forEach(btn => {
     const on = btn.dataset.tab === key;
@@ -14,7 +45,10 @@ function selectTab(key, { focus = false, scroll = false, keepHash = false } = {}
   });
   if (!keepHash && location.hash.slice(1) !== TABS[key]) history.replaceState(null, "", "#" + TABS[key]);
   if (scroll) document.querySelector(".tabbar").scrollIntoView({ behavior: "smooth" });
+  buildJump();
 }
+
+buildJump();
 
 tabButtons.forEach((btn, i) => {
   btn.addEventListener("click", () => selectTab(btn.dataset.tab));
