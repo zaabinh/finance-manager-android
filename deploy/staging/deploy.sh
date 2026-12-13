@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Deploy one service image to the staging stack in /srv/dong. Called by GitHub Actions as:
+# Deploy one service image to the Compose stack in /srv/dong. Called by GitHub Actions as:
 #   sudo /usr/local/sbin/dong-deploy-staging <backend|ai-service|web-admin> <40-char commit SHA>
+# Production installs this same file as /usr/local/sbin/dong-deploy-production (docs/deployment/CD_PRODUCTION.md).
 # The legacy single-SHA invocation still deploys backend.
 # Installed root-owned (0755) and allowed via sudoers for the deploy user only; see docs/deployment/CD_STAGING.md.
 # Pulls and verifies the image, switches only that service's tag, and attempts rollback on failure.

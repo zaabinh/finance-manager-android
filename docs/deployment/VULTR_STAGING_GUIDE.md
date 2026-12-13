@@ -1,5 +1,7 @@
 # Deploy Finance Manager staging trên Vultr — hướng dẫn từ đầu
 
+**Dữ liệu reviewer/demo (cập nhật 12/12/2026):** dùng [Demo seed container](DEMO_SEED.md) sau khi backend chạy Flyway và readiness UP. VPS cần Python 3 để chạy helper `manage.py`; thư viện seed nằm trong container. Credentials lấy từ `/srv/dong/.env`; job độc lập, không chạy tự động cùng backend deploy. Không dùng các Python seed/reset cũ và không seed production.
+
 Đối chiếu source và tài liệu ngày **06/12/2026**. Đây là hướng dẫn thực hiện; chưa SSH, sửa cấu hình hoặc deploy lên server trong lần biên soạn này.
 
 **Server đã chạy backend/AI:** dùng mục **19** để bổ sung Web Admin và cập nhật báo cáo tài chính; giữ nguyên `.env`, JWT, volume và tên Compose project đang chạy. Hoàn tất bootstrap Web Admin trước khi merge bản tích hợp vào `develop`, vì push `develop` sẽ kích hoạt CD.
@@ -231,43 +233,14 @@ fi
 
 Nếu đã có một file key nhưng thiếu file còn lại, phục hồi đúng cặp từ backup trước khi tiếp tục; không sinh nửa cặp mới. Backend Dockerfile chạy UID/GID `10001:10001`; bind mount thư mục read-only vào `/run/finance-jwt`. JWT RSA không phải SSH key hoặc Cloudflare TLS key.
 
-Sinh password DB và internal token riêng (hai chuỗi khác nhau), rồi điền vào editor; không dùng lại secret của Shortener:
+Tạo `.env` từ mẫu trong repo (nguồn duy nhất cho danh sách biến: [`deploy/staging/.env.example`](../../deploy/staging/.env.example)), rồi điền bằng editor. Sinh password DB và internal token riêng (hai chuỗi khác nhau); không dùng lại secret của Shortener:
 
 ```bash
+install -o root -g root -m 600 /home/deploy/finance-manager-android/deploy/staging/.env.example /srv/dong/.env
 openssl rand -hex 32
 openssl rand -hex 32
-touch /srv/dong/.env
-chmod 600 /srv/dong/.env
 nano /srv/dong/.env
-```
-
-Nội dung `.env` cho cài mới:
-
-```dotenv
-BACKEND_TAG=DIEN_FULL_SHA_40_KY_TU_O_BUOC_5
-POSTGRES_DB=finance_manager_staging
-POSTGRES_USER=finance_staging
-POSTGRES_PASSWORD=DIEN_CHUOI_HEX_VUA_SINH
-AUTH_JWT_ISSUER=fintrack-staging-api
-RESEND_API_KEY=DIEN_RESEND_KEY_THAT
-MAIL_FROM="FinTrack <EMAIL_GUI_THUOC_DOMAIN_DA_XAC_MINH>"
-CORS_ALLOWED_ORIGINS=
-AI_ENABLED=true
-AI_INTERNAL_TOKEN=DIEN_CHUOI_HEX_THU_HAI_TOI_THIEU_32_BYTE
-AI_SERVICE_TAG=DIEN_CUNG_FULL_SHA_40_KY_TU_O_BUOC_5
-WEB_ADMIN_TAG=DIEN_CUNG_FULL_SHA_40_KY_TU_O_BUOC_5
-LLM_PROVIDER=mock
-LLM_API_KEY=
-LLM_BASE_URL=
-LLM_MODEL=
-LLM_TIMEOUT_SECONDS=15
-NOTIFICATION_PRODUCERS_ENABLED=false
-NOTIFICATION_EMAIL_ENABLED=false
-NOTIFICATION_ACTION_ORIGIN=
-NOTIFICATION_PUSH_ENABLED=false
-NOTIFICATION_FCM_PROJECT_ID=
-NOTIFICATION_PUSH_DELAY_MS=5000
-GOOGLE_APPLICATION_CREDENTIALS=/run/finance-firebase/service-account.json
+grep -n '=<' /srv/dong/.env || echo 'OK: không còn placeholder'
 ```
 
 Phải thay ba SHA, DB password, internal token, Resend key và sender trước khi chạy. Token nội bộ phải là secret ngẫu nhiên thật, tối thiểu 32 byte;
@@ -407,12 +380,10 @@ volumes:
   redis_data:
 ```
 
-Tạo `/srv/dong/Caddyfile`:
+Tạo `/srv/dong/Caddyfile` từ mẫu [`deploy/staging/Caddyfile`](../../deploy/staging/Caddyfile) (`:80 { reverse_proxy backend:8080 }`):
 
-```caddyfile
-:80 {
-    reverse_proxy backend:8080
-}
+```bash
+install -o root -g root -m 644 /home/deploy/finance-manager-android/deploy/staging/Caddyfile /srv/dong/Caddyfile
 ```
 
 Đặt quyền và kiểm tra cú pháp, không in expanded Compose vì có secrets:
@@ -508,7 +479,7 @@ docker compose --env-file .env -f compose.yaml exec -T postgres sh -c \
 docker compose --env-file .env -f compose.yaml restart backend
 ```
 
-Chờ readiness UP lại. Migrations hiện có tới **V12** ở checkout được đối chiếu; release khác có thể có version mới hơn. Chỉ so với migration files của đúng release, không giới hạn nghiệm thu ở V1–V3 như tài liệu cũ. Restart không thêm lần chạy trùng migration. V10 có thể từ chối DB cũ có budget chưa reconcile: backup và xử lý dữ liệu/migration có kiểm soát; không xóa DB, sửa migration đã áp dụng hoặc `repair` để che lỗi.
+Chờ readiness UP lại. Migrations hiện có tới **V18** (đối chiếu 13/12/2026); release khác có thể có version mới hơn. Chỉ so với migration files của đúng release, không giới hạn nghiệm thu ở V1–V3 như tài liệu cũ. Restart không thêm lần chạy trùng migration. V10 có thể từ chối DB cũ có budget chưa reconcile: backup và xử lý dữ liệu/migration có kiểm soát; không xóa DB, sửa migration đã áp dụng hoặc `repair` để che lỗi.
 
 ## 9. DNS, origin certificate và Nginx
 
@@ -527,7 +498,7 @@ chmod 600 /etc/nginx/ssl/finance-staging.key
 
 File `.pem` chứa Origin Certificate; `.key` chứa private key TLS tương ứng, đầy đủ BEGIN/END. Cloudflare Origin CA chỉ được Cloudflare tin cậy; giữ record Proxied khi kiểm tra public. Không dùng `curl -k`, không chuyển DNS-only rồi mong trình duyệt tin Origin CA. [Origin CA](https://developers.cloudflare.com/ssl/origin-configuration/origin-ca/)
 
-Kiểm tra site đã có trước khi tạo: `nginx -T` và `ls -l /etc/nginx/sites-enabled`. Nếu hostname chưa khai báo, tạo `/etc/nginx/sites-available/finance-staging`:
+VPS mới không chạy chung ứng dụng khác có thể dùng một file cho cả API và Admin: [`deploy/staging/nginx-dong-staging.conf`](../../deploy/staging/nginx-dong-staging.conf). Server dùng chung giữ hai site riêng như dưới đây. Kiểm tra site đã có trước khi tạo: `nginx -T` và `ls -l /etc/nginx/sites-enabled`. Nếu hostname chưa khai báo, tạo `/etc/nginx/sites-available/finance-staging`:
 
 ```nginx
 server {
@@ -577,7 +548,7 @@ Finance phải UP. Kiểm tra Shortener nếu dịch vụ này đang được v�
 
 ## 10. Xác nhận Auth và Android trước CD
 
-Trong Postman chọn environment `dong-finance-api-staging`; `BASE-URL=https://api-staging-dongfinance.zaabinh.id.vn`, không slash cuối, không `/api/v1`.
+Dùng collection/environment Postman trong gói bàn giao (`Others/Postman/`, không commit lên Git); `base_url=https://api-staging-dongfinance.zaabinh.id.vn`, không slash cuối, không `/api/v1`.
 
 Chỉ dùng tài khoản test, thực hiện riêng từng request:
 
@@ -587,7 +558,7 @@ Chỉ dùng tài khoản test, thực hiện riêng từng request:
 4. Refresh → token mới nằm trong `data`; kiểm tra session và Logout 204.
 5. Request ví không Bearer → 401. Khi đã login, kiểm tra Wallet/Category bằng tài khoản test.
 
-Không chạy toàn bộ collection 76 requests một lần: có các request đổi password/vô hiệu hóa user/void transaction và negative/manual cases. Xem folder và prerequisites trước khi Send. Health UP không thay thế nghiệm thu email, ownership hay số dư.
+Không chạy toàn bộ folder Integration một lần: có các request gửi OTP, ghi giao dịch, gọi LLM và gửi thông báo. Xem folder và prerequisites trước khi Send. Health UP không thay thế nghiệm thu email, ownership hay số dư.
 
 **Windows**, trong repo đã có staging flavor:
 
@@ -981,7 +952,9 @@ Kiểm tra Flyway đã qua V14, backend readiness và web health. Chưa cấp qu
 chưa qua migration. Nếu CD fail sau một service, đọc log và đánh giá trạng thái từng tag;
 không giả định cả bộ đã rollback.
 
-Không có tài khoản admin mặc định. Dùng tài khoản quản trị đã đăng ký bằng luồng thông thường,
+Không có tài khoản admin mặc định. Để tạo ADMIN mới, cấu hình `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` trong `/srv/dong/.env` rồi chạy `python3 ~/dong-demo-seed/manage.py admin --environment staging` theo [hướng dẫn bootstrap](DEMO_SEED.md). Helper backup trước khi tạo; tài khoản đã có chỉ được kiểm tra mật khẩu, không tự reset hoặc đổi role. Production dùng lệnh tương ứng `--environment production` trên VPS riêng và mật khẩu ngẫu nhiên riêng.
+
+Nếu cần cấp role thủ công cho tài khoản đã tồn tại, dùng tài khoản quản trị đã đăng ký bằng luồng thông thường,
 xác minh email thật, trạng thái `ACTIVE`. Trên root VPS mở psql:
 
 ```bash

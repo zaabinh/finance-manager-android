@@ -7,6 +7,8 @@ are the only deployable database schema source.
 
 Deploy lại staging trên Vultr từ đầu: [hướng dẫn thống nhất cho server 139.180.156.175](deployment/VULTR_STAGING_GUIDE.md).
 
+Nạp dữ liệu reviewer và bootstrap ADMIN từ `.env` bằng Docker job, với helper Python 3 trên VPS (demo chỉ staging, ADMIN hỗ trợ cả production): [Demo seed container](deployment/DEMO_SEED.md).
+
 Current finance scope and API decisions: [Finance CRUD contract](api/FINANCE_CRUD_CONTRACT.md).
 Implementation plans: [Wallet CRUD](development/wallet-crud-plan.md),
 [Category CRUD](development/category-crud-plan.md), [Budget CRUD](development/budget-crud-plan.md),

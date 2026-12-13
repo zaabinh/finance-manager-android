@@ -3,6 +3,7 @@
 | Workflow | Trigger | Steps | Required check name |
 | --- | --- | --- | --- |
 | `backend-ci.yml` | PR targeting `develop` / `main`, manual dispatch | JDK 21 → Maven tests → package jar | `Backend Build and Test` |
+| `demo-seed-ci.yml` | Seed-tool/migration changes on PRs or `develop` / `main` | Build seed/backend images → isolated PostgreSQL/Flyway seed and backup/restore tests | `Demo seed container / integration` (path-filtered; no deployment or image publication) |
 | `android-ci.yml` | PR targeting `develop` / `main`, Android/workflow pushes, manual dispatch | JDK 25 → debug APK → JVM unit tests | `Android Build and Test` |
 | `deploy-staging-checks.yml` | Deployment-code pushes / PRs targeting `develop` / `main`, manual dispatch | Bash syntax → mock-Docker regression tests | `Validate staging deployment` (path-filtered; do not require globally) |
 | `deploy-staging.yml` | Backend/AI/Web Admin/deployment-code pushes to `develop`, manual dispatch on `develop` | Maven + AI mock tests + Web Admin lint/build → three GHCR full-SHA images → AI, backend, Web Admin SSH deployment → public readiness | Deployment workflow; not a PR check |
