@@ -15,6 +15,11 @@ Production therefore has the same layout as staging: [deploy/production/compose.
 with Caddy on `127.0.0.1:18080` in front of `backend`, and per-service tags `BACKEND_TAG`, `AI_SERVICE_TAG`, `WEB_ADMIN_TAG`.
 Host Nginx, certificates, volumes and secrets are unchanged.
 
+
+> **SOURCE-VERIFIED blocker (13/12/2026):** the step "Validate production SSH secrets" exports `SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS`, but its loop dereferences `PROD_SSH_*`. Those shell variables are not exported by the step, so the validation reports them missing even when the GitHub secrets exist. Fix the loop/environment names in a separate reviewed runtime change before relying on this workflow. This documentation audit did not deploy or modify the workflow.
+
+Both Backend Video (redeploy) and Reproduce Video (fresh deployment) use staging. These production commands are for a separate maintenance procedure; they are not video instructions. Workflow source alone does not prove that GitHub environment policies, secrets or the live VPS have been configured.
+
 ## One-time setup (admin)
 
 These steps change the live production server. Run them in a maintenance window; step 3 restarts backend, AI and Web Admin.
@@ -72,7 +77,7 @@ Rollback: copy back the two `*.before-caddy-*` files, remove `Caddyfile`, run `u
 
 GitHub → Actions → Deploy Production → Run workflow → `main`. Or merge a `develop` → `main` pull request that touches a deploy path.
 
-## Proof for the backend video
+## Operational proof for production (outside both staging videos)
 
 ```bash
 git fetch origin && git rev-parse origin/main                      # SHA of main

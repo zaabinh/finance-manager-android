@@ -6,10 +6,11 @@
 | `demo-seed-ci.yml` | Seed-tool/migration changes on PRs or `develop` / `main` | Build seed/backend images → isolated PostgreSQL/Flyway seed and backup/restore tests | `Demo seed container / integration` (path-filtered; no deployment or image publication) |
 | `android-ci.yml` | PR targeting `develop` / `main`, Android/workflow pushes, manual dispatch | JDK 25 → debug APK → JVM unit tests | `Android Build and Test` |
 | `deploy-staging-checks.yml` | Deployment-code pushes / PRs targeting `develop` / `main`, manual dispatch | Bash syntax → mock-Docker regression tests | `Validate staging deployment` (path-filtered; do not require globally) |
+| `deploy-production.yml` | App/deploy pushes to `main`, manual dispatch on `main` | Tests → three full-SHA GHCR images → production SSH deployment → public readiness | Source configured; see [CD_PRODUCTION.md](../../docs/deployment/CD_PRODUCTION.md). Runtime environment/secrets require separate verification. |
 | `deploy-staging.yml` | Backend/AI/Web Admin/deployment-code pushes to `develop`, manual dispatch on `develop` | Maven + AI mock tests + Web Admin lint/build → three GHCR full-SHA images → AI, backend, Web Admin SSH deployment → public readiness | Deployment workflow; not a PR check |
 
 Staging CD code is configured; [Vultr setup and existing-server upgrade](../../docs/deployment/VULTR_STAGING_GUIDE.md) are required before use, including the Web Admin baseline image, Compose service, `WEB_ADMIN_TAG` and updated privileged script.
-Production deployment, auto-merge, release signing and app publication are not configured. Backend/Android CI
+Production CD source now exists for `main`; staging remains `develop`. Auto-merge, release signing and app publication are not configured. Backend/Android CI
 use read-only repository permissions and do not depend on a running backend/database/emulator. They cancel
 superseded runs and retain reports/build artifacts for seven days.
 
@@ -67,7 +68,7 @@ feature branch alone does not make a new workflow discoverable for manual dispat
 Download APK, jar and test reports from Actions run artifacts. A local build or actionlint pass does not
 prove Ubuntu-hosted SDK setup, GitHub caching or artifact uploads; verify those in the first pushed run.
 
-Admin CI and browser integration are added when the admin application and its lint/test/build scripts exist.
+Web Admin CI already runs Node24 lint/build and an Admin Integration Tests job; AI Service CI runs Python3.12 mock-provider tests and dataset validation. These workflows exist in source; this audit did not verify hosted runs.
 
 References: [required status checks](https://docs.github.com/en/pull-requests/reference/status-checks)
 and [skipped required workflows](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks).
