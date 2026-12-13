@@ -1,6 +1,6 @@
 # Đồng bộ Postman — dong-finance
 
-Cập nhật 07/12/2026 theo develop `965032cd293d6e431f08a8cb6ce336efda439eff`.
+Cập nhật 13/12/2026 theo controllers/DTO hiện tại; kết quả đồng bộ cloud ở POSTMAN_MCP_RESULT.md.
 AI v1 đã chốt và có public gateway/runtime. Các ghi chú AI chưa triển khai/DRAFT của bản 04/12 đã được thay thế.
 Nguồn: CONTRACT.md, AI_CONTRACT.md, FINANCE_CRUD_CONTRACT.md, NOTIFICATIONS.md và controller/DTO hiện tại.
 Cấu hình collection không đồng nghĩa đã kiểm chứng provider, email hoặc deployment thật.
@@ -27,13 +27,14 @@ Không đặt BASE-URL ở collection/global để tránh shadow cấu hình mô
 
 Mỗi environment có các biến riêng; không copy token/ID từ môi trường này sang môi trường khác:
 ACCESS_TOKEN, REFRESH_TOKEN, USER_ID,
-USERNAME, EMAIL, PASSWORD, NEW_PASSWORD, OTP, RESET_OTP,
+USERNAME, USERNAME_OR_EMAIL, EMAIL, PASSWORD, NEW_PASSWORD, OTP, RESET_OTP,
 WALLET_ID, DESTINATION_WALLET_ID, CATEGORY_ID, INCOME_CATEGORY_ID,
 MONTHLY_BUDGET_ID, BUDGET_ID, TRANSACTION_ID,
 MONTH = 2026-12, CONVERSATION_ID, CLIENT_REQUEST_ID, OCCURRED_AT,
 PENDING_DRAFT_JSON = null.
 Bổ sung riêng từng environment: NOTIFICATION_ID, NOTIFICATION_SNAPSHOT_AT, ADMIN_NOTIFICATION_ID,
-NOTIFICATION_RECIPIENT_USER_ID, ADMIN_USERNAME_OR_EMAIL, ADMIN_PASSWORD, ADMIN_ACCESS_TOKEN, ADMIN_REFRESH_TOKEN.
+NOTIFICATION_RECIPIENT_USER_ID, ADMIN_USERNAME_OR_EMAIL, ADMIN_PASSWORD, ADMIN_ACCESS_TOKEN, ADMIN_REFRESH_TOKEN,
+ADMIN_USER_ID, ADMIN_IDEMPOTENCY_KEY, LAST_ADMIN_NOTIFICATION_JSON, LAST_CREATE_EXPENSE_JSON.
 Nếu cập nhật transport push của nhánh này, thêm riêng PUSH_INSTALLATION_ID, PUSH_BINDING_ID, FCM_DEVICE_TOKEN
 ban đầu trống; FCM_DEVICE_TOKEN là secret. Không thay token/binding do APK đang dùng để thử thủ công.
 Các biến mới để trống; password/token đánh dấu secret. Chỉ thêm biến thiếu, không ghi đè giá trị hiện có.
@@ -60,7 +61,7 @@ Tạo request theo bảng suffix | JSON body | expected HTTP:
 register | {"username":"{{USERNAME}}","email":"{{EMAIL}}","password":"{{PASSWORD}}"} | 201 body rỗng
 verify-email | {"email":"{{EMAIL}}","otp":"{{OTP}}"} | 204
 resend-verification | {"email":"{{EMAIL}}"} | 202 body rỗng
-login | {"usernameOrEmail":"{{EMAIL}}","password":"{{PASSWORD}}"} | 200
+login | {"usernameOrEmail":"{{USERNAME_OR_EMAIL}}","password":"{{PASSWORD}}","rememberMe":true} | 200
 refresh | {"refreshToken":"{{REFRESH_TOKEN}}"} | 200
 logout | {"refreshToken":"{{REFRESH_TOKEN}}"} | 204
 forgot-password | {"email":"{{EMAIL}}"} | 202 body rỗng
@@ -78,7 +79,7 @@ Không thêm automatic refresh/retry có thể lặp vô hạn hoặc gửi lạ
 
 5. Folder 02 - User and Settings
 Bearer; URL prefix {{BASE-URL}}/api/v1/users/me.
-GET /me (không nối thêm /me lần nữa): 200 ApiResponse<UserProfile>, lưu data.id vào USER_ID khi thành công.
+GET /me (không nối thêm /me lần nữa): 200 ApiResponse<UserProfile>, lưu data.id vào USER_ID khi thành công; nếu NOTIFICATION_RECIPIENT_USER_ID trống thì điền cùng ID.
 PATCH /me: {"displayName":"Người dùng test","timeZone":"Asia/Ho_Chi_Minh"}, 200 envelope.
 GET /me/settings: 200 envelope, data gồm profile, preferences, notificationSettings.
 GET /me/preferences: 200 envelope.
@@ -208,8 +209,9 @@ Prompt hiện tại voice-v2/receipt-v2/chat-v2; model mock/... chỉ là fixtur
 LLM_PROVIDER=openai_compat cùng key/base URL/model hợp lệ; không đặt các secret đó vào Postman.
 Không chain AI->transactions. Chỉ sau khi user review mới map type->transactionType và tạo clientRequestId.
 
-13. Folder 09 - Negative and Manual Cases
-Tạo negative requests riêng, không đổi happy-path requests. Mỗi case ghi expected status/errorCode theo contract:
+13. Không tạo lại folder 09 - Negative and Manual Cases
+Folder 09 đã được người dùng yêu cầu xóa ngày 13/12/2026. Không tạo lại negative/manual requests riêng.
+Các tình huống sau chỉ là tham chiếu để kiểm thử thủ công khi cần, không thêm vào collection:
 - Finance UUID sai định dạng -> 400 BAD_REQUEST; money âm/zero sai quy tắc -> 422; foreign/missing resource UUID -> 404 NOT_FOUND; insufficient funds -> 409 WALLET_INSUFFICIENT_FUNDS.
 - AI transcript rỗng/quá 500, alternatives >3, message rỗng/quá 1000, receipt thiếu image -> 400 VALIDATION_ERROR.
 - Receipt >6MB hoặc >25MP -> 413 AI_IMAGE_TOO_LARGE; sai magic bytes/header không đọc được kích thước -> 415 AI_IMAGE_UNSUPPORTED. File cases để Manual, người dùng tự chọn fixture thật; không giả file đã upload.
@@ -221,6 +223,8 @@ Assert hành vi hiện tại: không OPEN_SCREEN, follow-up edit tắt, UNPAID k
 14. Scripts, examples và bàn giao
 - Mỗi request có mô tả mục đích, auth, prerequisite, expected HTTP, response convention, trạng thái contract.
 - Happy path assert đúng status. Không dùng pm.response.code in [200,400,401,404,500] để cho mọi response pass. Transaction Create mới assert 201; Replay assert 200.
+- List Wallets/Categories/Monthly Budgets/Category Budgets/Transactions/Admin Notifications tự lưu ID đúng DTO, giữ lựa chọn hiện tại nếu còn hợp lệ, xóa ID nếu không còn mục phù hợp. Ví nguồn/đích phải khác nhau. List danh mục tách EXPENSE và INCOME.
+- Kiểm tra BASE-URL ở collection và các biến cần dùng ở từng request; không thêm biến môi trường chứa credential/ID nhập cứng vào URL hoặc body. Login chỉ lưu token hợp lệ; response lỗi giữ token cũ. USER và ADMIN không ghi đè phiên nhau.
 - 204 không parse JSON và kiểm tra body rỗng. 201/202 auth body rỗng cũng không parse JSON.
 - Auth/User 200 assert success=true và data tồn tại; Finance/AI assert DTO trực tiếp, không buộc data envelope. Health native payload.
 - AI assert cấu trúc ổn định, không assert draft có ID/amount/date cụ thể từ model hoặc văn bản answer cố định.
@@ -229,7 +233,7 @@ Assert hành vi hiện tại: không OPEN_SCREEN, follow-up edit tắt, UNPAID k
 - Không lưu token/password/OTP thật vào saved examples; không console.log secret, transcript hay ảnh.
 - Không đưa POST /internal/v1/voice/extract, /internal/v1/receipts/extract, /internal/v1/chat/turn hoặc FastAPI GET /health vào collection public. Chúng cần host và secret riêng, chưa nằm trong yêu cầu này.
 - Giữ Dashboard/First Setup ngoài phạm vi nếu chưa có đặc tả; Notifications/V2/Admin theo mục 15–17 dưới đây.
-- Ghi collection description: source develop 965032c, AI v1 đã triển khai/chốt, notification đã tích hợp; nêu giới hạn runtime/provider/email, không giả kết quả live.
+- Ghi collection description: ngày rà soát, AI v1 đã triển khai/chốt, notification đã tích hợp, folder 09 đã xóa; nêu giới hạn runtime/provider/email, không giả kết quả live.
 - Kết thúc bằng danh sách folders/requests đã tạo, environments, biến cần điền/chọn file, phần chưa thực hiện được và các TODO contract.
 
 15. Folder 10 - Notifications
@@ -258,7 +262,7 @@ Admin Login POST /api/v1/auth/login No Auth với
 với {"refreshToken":"{{ADMIN_REFRESH_TOKEN}}"}: 200 data là token pair, thay cả hai ADMIN_*.
 Admin Logout cùng refresh token POST /api/v1/auth/logout ->204, chỉ xóa hai ADMIN_*.
 Verify Admin Profile GET /api/v1/users/me dùng ADMIN_ACCESS_TOKEN, assert data.role=ADMIN/status=ACTIVE;
-không ghi đè USER_ID. Mọi route dưới đây dùng Bearer ADMIN_ACCESS_TOKEN.
+không ghi đè USER_ID, lưu ADMIN_USER_ID khi role/status hợp lệ. Mọi route dưới đây dùng Bearer ADMIN_ACCESS_TOKEN.
 GET /api/v1/admin/notifications?page=0&size=10&keyword=&targetType=ANY&period=ALL ->200 envelope
 {items,page,size,totalElements,totalPages}; targetType ANY|ALL|SPECIFIC, period ALL|TODAY|7D|30D|3M.
 GET /api/v1/admin/notifications/{{ADMIN_NOTIFICATION_ID}} ->200 envelope.
@@ -266,17 +270,20 @@ Send To One User POST /api/v1/admin/notifications với
 {"title":"Thông báo test Postman","body":"Thông báo minh họa để kiểm tra Android.",
 "targetType":"SPECIFIC","recipientIds":["{{NOTIFICATION_RECIPIENT_USER_ID}}"]} ->201 envelope.
 Title 1..300, body 1..500. SPECIFIC 1..1000 UUID, chỉ USER ACTIVE hợp lệ.
+Hai request gửi thông báo bắt buộc có Idempotency-Key: {{ADMIN_IDEMPOTENCY_KEY}} (UUID).
+Pre-request giữ key khi retry cùng title/body/targetType/recipientIds; đổi UUID khi nội dung/người nhận thay đổi.
+Lưu snapshot chuẩn hóa vào LAST_ADMIN_NOTIFICATION_JSON. Muốn chủ động gửi thông báo mới có nội dung giống hệt, xóa ADMIN_IDEMPOTENCY_KEY trước khi Send. Không tự retry mutation.
 Send To All Users (Manual Broadcast) cùng URL/body nhưng targetType=ALL, recipientIds=[].
 Không chạy cả folder/collection trên dữ liệu thật. ADMIN không thuộc người nhận.
 Response data {id,senderId,title,body,targetType,recipientCount,sentAt,status:"SENT"}; lưu id vào
 ADMIN_NOTIFICATION_ID, không gán vào NOTIFICATION_ID vì hai loại ID khác nhau.
 DELETE /api/v1/admin/notifications/{{ADMIN_NOTIFICATION_ID}} ->204, chỉ xóa lịch sử Admin, không thu hồi inbox.
 SYSTEM không tạo email; FCM background push cần APK/backend đã cấu hình riêng theo FIREBASE_PUSH.md.
-SENT của Admin chỉ nói đã ghi inbox, không phải FCM acceptance/display. Chưa có idempotency, không tự retry Send.
+SENT của Admin chỉ nói đã ghi inbox, không phải FCM acceptance/display. Có idempotency; không tự retry Send.
 Recipient query hiện chưa áp notificationsEnabled/otherNotificationsEnabled; ghi rõ hạn chế này.
 
 17. Negative cases và test thủ công
-Thêm inbox Missing Bearer ->401; read=false ->400 BAD_REQUEST; non-UTC through ->400 BAD_REQUEST;
+Không thêm lại các request negative đã xóa ở folder 09. Tham chiếu kiểm thử thủ công: inbox Missing Bearer ->401; read=false ->400 BAD_REQUEST; non-UTC through ->400 BAD_REQUEST;
 USER gọi GET /api/v1/admin/notifications ->403; AI conversation UUID sai ->400 VALIDATION_ERROR;
 AI Missing Bearer ->401. Không tự gửi request khi tạo cấu hình.
 Flow: USER Login -> Get My Profile -> điền NOTIFICATION_RECIPIENT_USER_ID=data.id -> Admin Login ->

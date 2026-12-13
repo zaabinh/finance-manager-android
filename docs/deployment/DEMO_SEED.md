@@ -21,6 +21,8 @@ Chuyển image qua `docker save`, `scp`, `docker load`. Copy `manage.py` và `ru
 
 Helper kiểm tra project/profile/database, đọc `.env` qua mount chỉ đọc và chỉ truyền biến cần thiết vào container UID 10001. File tạm chứa credentials có quyền `0600` và được xóa sau lệnh account. Container chạy một lần, không tự seed khi backend restart.
 
+Trong hai video staging, dùng cùng image/helper này: Backend Video chỉ redeploy và giữ dữ liệu hiện tại; Reproduce Video chạy lệnh `seed` sau Flyway/READY trên DB mới. “Docker tự nạp dataset theo lệnh” không có nghĩa seed tự chạy cùng `compose up`; source chưa có hook đó. Không thêm SQL seed ngoài container để thay thế.
+
 ```bash
 python3 ~/dong-demo-seed/manage.py admin --environment staging
 python3 ~/dong-demo-seed/manage.py demo-credentials --environment staging
