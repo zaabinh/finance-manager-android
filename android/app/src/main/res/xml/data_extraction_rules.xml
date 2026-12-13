@@ -4,6 +4,8 @@
     <!-- Sao lưu lên Google Cloud -->
     <cloud-backup>
         <exclude domain="sharedpref" path="fintrack_push_binding.xml" />
+        <!-- Cache FCM token: khôi phục sau cài lại sẽ trả token cũ đã bị FCM huỷ (UNREGISTERED) -->
+        <exclude domain="sharedpref" path="com.google.android.gms.appid.xml" />
         <!-- Không sao lưu file chứa token/session đăng nhập để tránh lộ tài khoản -->
         <exclude domain="sharedpref" path="fintrack_session_pref.xml" />
         <!-- Lịch sử chatbot chứa số dư/giao dịch dạng văn bản thường -->
@@ -13,6 +15,7 @@
     <!-- Chuyển dữ liệu trực tiếp sang máy mới (Device-to-Device) -->
     <device-transfer>
         <exclude domain="sharedpref" path="fintrack_push_binding.xml" />
+        <exclude domain="sharedpref" path="com.google.android.gms.appid.xml" />
         <!-- Bỏ qua file session đăng nhập -->
         <exclude domain="sharedpref" path="fintrack_session_pref.xml" />
         <!-- Lịch sử chatbot chứa số dư/giao dịch dạng văn bản thường -->
