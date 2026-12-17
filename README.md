@@ -1,5 +1,11 @@
 # Đồng — Personal Finance Manager
 
+## Project links
+
+- [Introduction](https://dongfinance-introduction.zaabinh.id.vn/)
+
+The page was reachable over public HTTP on 17 December 2026. End-to-end inference and parity with the current repository revision have not been verified.
+
 A mobile-first personal finance platform for managing everyday transactions, wallets and budgets, supported by a Java Spring Boot backend.
 
 **Stack:** Android (Java/XML) · Spring Boot · Spring Security · PostgreSQL · Flyway · Docker
